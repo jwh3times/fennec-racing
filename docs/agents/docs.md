@@ -2,6 +2,7 @@
 
 ## Doc map
 
+- `docs/research/insights.md` records the Insights hostname and identity dependencies at the cited revision. `frozen`.
 - `README.md`: what Fennec Racing and its two products are, and that this repository holds only
   the plan until the cutover. Update when a product is renamed or moves here, or when the
   repository's role changes.
