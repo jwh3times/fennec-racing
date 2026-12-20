@@ -24,7 +24,8 @@ this repository, delete it during cleanup or include it in build or publication 
 Keep private operational records, research and follow-ups in that workspace. See
 [workspace settings](docs/agents/workspace.md) for access and recovery.
 
-The repository scripts need only Node 26 (`.nvmrc`), with nothing to install:
+Run these checks with Node 26 (`.nvmrc`) from the repository root before pushing.
+No package installation is needed.
 
 ```bash
 node scripts/sync-agents.mjs --check     # agent config is in sync
@@ -34,7 +35,7 @@ node scripts/check-docs.mjs              # doc links resolve and docs/agents/doc
 node --test "scripts/*.test.mjs"         # tests for the scripts
 ```
 
-Run these before pushing. For brand changes also follow the
+For brand changes also follow the
 [brand verification steps](assets/brand/README.md) with the external kit.
 
 The script tests rehearse independent product releases in temporary Git repositories.

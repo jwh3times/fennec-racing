@@ -2,7 +2,7 @@
 
 Use Identity 2.0 B2 Pursuit, the revised dark-tile edition. [The manifest](kit.json)
 pins the SHA-256 from [decision #8](https://github.com/jwh3times/fennec-racing/issues/8)
-and each of the 135 files used by the products and site. Treat a change to these hashes
+and the hash of each of the 135 files in the bundle. Treat a change to these hashes
 as a new kit review. Never refresh them to make a failed check pass.
 
 ## Build and verify
