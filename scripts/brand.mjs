@@ -24,6 +24,10 @@ function verified(name, bytes) {
   return bytes;
 }
 
+function readVerified(directory, name) {
+  return verified(name, readFileSync(path.join(directory, name)));
+}
+
 function generated(name) {
   return name.endsWith(".ico") || name === "tokens.css";
 }
@@ -42,7 +46,7 @@ function importKit(input, output) {
       { cwd: temp, windowsHide: true });
     const files = new Map();
     for (const name of Object.keys(kit.files)) {
-      const bytes = verified(name, readFileSync(path.join(temp, "Kit", name)));
+      const bytes = readVerified(path.join(temp, "Kit"), name);
       if (!generated(name)) files.set(name, bytes);
     }
     writeTree(output, files);
@@ -86,7 +90,7 @@ function build(source) {
   const files = new Map();
   for (const name of Object.keys(kit.files)) {
     if (generated(name)) continue;
-    files.set(name, verified(name, readFileSync(path.join(source, name))));
+    files.set(name, readVerified(source, name));
   }
   for (const product of ["master", "insights", "overlays"]) {
     const name = `icons/${product}/favicon.ico`;
@@ -105,7 +109,7 @@ function check(directory) {
         visit(name + "/");
       } else {
         if (!entry.isFile() || !missing.delete(name)) throw new Error(`unexpected: ${name}`);
-        verified(name, readFileSync(path.join(directory, name)));
+        readVerified(directory, name);
       }
     }
   }
