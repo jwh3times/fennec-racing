@@ -1,0 +1,8 @@
+# The private companion repository, checked out here on machines that have it.
+/private/
+
+.claude/settings.local.json
+
+# Local tooling.
+node_modules/
+*.log
