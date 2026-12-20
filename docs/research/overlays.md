@@ -21,8 +21,11 @@ Test that first launch with a customized ZIP profile, then test an automatic upd
 - [Release builds](https://github.com/jwh3times/RaceEngineerOverlays/blob/v0.1.65/docs/agents/releases.md) stamp `reo-app.exe` and `reo.exe`
   from the tag. [Version calculation](https://github.com/jwh3times/RaceEngineerOverlays/blob/v0.1.65/scripts/next-version.mjs) takes the line and
   build floor from `VERSION` and increments the highest matching three-part tag.
-  Carry forward the last Overlays build when changing repositories and isolate the counter
-  from Insights tags.
+  Under [ADR 0001](../adr/0001-one-monorepo-for-both-products.md), both products restart
+  at v0.1.0 with independent tags, `overlays/vX.Y.Z` and `insights/vX.Y.Z`.
+  The legacy ZIP has no updater. Ship the first installer and update feed only from
+  fennec-racing so no installed updater has to accept a lower version. Increase versions
+  independently for each product after the reset.
 - [fennecracing.com](https://github.com/jwh3times/RaceEngineerOverlays/blob/v0.1.65/site/public/main.js) queries the old repository's latest release.
   The [picker](https://github.com/jwh3times/RaceEngineerOverlays/blob/v0.1.65/site/public/release.js) requires `v<major>.<minor>.<build>` and exact
   tag-specific URLs for a positive-size [Windows x64 ZIP](https://github.com/jwh3times/RaceEngineerOverlays/releases/download/v0.1.65/race-engineer-overlays-v0.1.65-windows-x64.zip)
