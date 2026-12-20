@@ -1,0 +1,104 @@
+<!doctype html>
+<!-- Throwaway review. Place beside the extracted Kit folder and open locally.
+Three variants of Fennec Racing product hierarchy via ?variant=A, B or C. -->
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fennec Racing • Identity prototype</title>
+<link rel="stylesheet" href="Kit/tokens.css">
+<style>
+@font-face{font-family:Barlow;src:url(Kit/fonts/barlow-condensed/barlow-condensed-700-italic.woff2)}
+@font-face{font-family:Inter;src:url(Kit/fonts/inter/inter-variable.woff2)}
+@font-face{font-family:DM;src:url(Kit/fonts/dm-mono/dm-mono-400.woff2)}
+*{box-sizing:border-box}body{margin:0 auto;background:var(--fr-background);color:var(--fr-text);font:16px/1.5 Inter,sans-serif;padding-bottom:125px;max-width:1550px}
+header,nav,.row,.axis,footer{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+header,section,footer{padding:26px 5%}header img{width:min(240px,60vw)}
+button,a,select{background:none;border:0;color:inherit;font:600 15px Inter;cursor:pointer;text-underline-offset:5px}
+button,select{padding:10px;background:var(--fr-surface);border:1px solid currentColor;border-radius:5px}
+:focus-visible{outline:3px solid var(--fr-brand);outline-offset:4px}
+h1,h2,h3{font:normal clamp(44px,7vw,106px)/.95 Barlow;text-transform:uppercase;margin:16px 0}
+h2{font-size:clamp(34px,4vw,58px)}h3{font-size:30px}
+small,.axis,label,output{font:14px DM;letter-spacing:.03em}
+p{max-width:52ch}small{color:var(--fr-secondary)}
+.hero{background:linear-gradient(90deg,#0b1119 3%,#0b1119d9 32%,#0b111914 95%),url(Kit/media/chase.png) center/cover;color:#f5f7f2;padding-block:6vw}
+.hero small{color:#d8e5ee}.hero span{color:#50f2c2}
+nav{justify-content:start;margin:24px 0 0}
+.cta{display:inline-block;background:var(--accent);color:var(--fr-onAccent);padding:14px 20px;text-decoration:none;border-radius:4px}
+.web{--accent:var(--fr-insights)}.win{--accent:var(--fr-overlays)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+article{padding:clamp(18px,3vw,48px);background:var(--fr-surface);min-width:0;border-top:3px solid var(--accent)}
+.lock{width:min(270px,100%);height:48px;object-fit:contain;object-position:left}
+.track{background:url(Kit/media/chase.png) center/cover;min-height:255px;padding:24px;display:grid;place-items:center}
+.track img{max-width:100%}.chart{padding:24px 16px;background:var(--fr-background);color:var(--fr-text)}
+.bars{display:flex;gap:1%;height:140px;align-items:end;margin-bottom:12px}
+.bars i{flex:1;background:#526575}.bars i:nth-child(7){background:#00e0ff}
+input{width:100%;accent-color:var(--accent);margin:20px 0}
+output{display:block;margin:10px 0;color:var(--accent)}
+.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:18px 4px;align-items:center;text-align:center}
+.tiles img{display:block;margin:0 auto 8px}.tiles span{font:12px DM}
+.strip{display:flex;gap:16px;align-items:center}
+.stack{display:grid;grid-template-columns:1.5fr 1fr;gap:30px;align-items:center}
+.stack>*{min-width:0}.stack .track{min-height:340px}
+#switch{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:12px;align-items:center;justify-content:space-between;padding:8px 12px;background:white;color:#0b1119;border-radius:40px;box-shadow:0 4px 36px #0008;max-width:96%;width:330px;font:14px DM}
+#switch button{color:white;background:#0b1119;border-radius:50%;width:40px;height:40px}
+#switch :focus-visible{outline-color:#00765c}
+details{margin:18px 0}summary{cursor:pointer;font-weight:650}
+@media(max-width:800px){.grid,.stack{grid-template-columns:1fr}.hero{padding-block:48px}.axis{font-size:12px}.track{padding:12px}.hero{background-position:62%}.tiles{gap:1px}header{gap:12px}}
+</style>
+<body data-theme="dark">
+<header><img data-logo="master" alt="Fennec Racing"><div class="strip"><small>Identity prototype</small><button id="mode">Light theme</button></div></header>
+<main id="view"></main>
+<section id="setup" class="grid">
+<article class="win"><small>WINDOWS • INSTALLER PREVIEW</small>
+<h2>Install Fennec Overlays</h2>
+<div class="strip"><img width="64" src="Kit/icons/overlays/64.png" alt=""><p>Windows x64 · Alpha<br>No sign-in required</p></div>
+<details><summary>Moving from Race Engineer Overlays?</summary><p>Close the ZIP version before setup. Check your saved layout and theme before racing.</p></details>
+<p>Preview only. No installer will run.</p></article>
+<article class="win"><small>NOTIFICATION AREA • SIMULATION</small><h2>Tray visibility</h2>
+<div id="trays"></div><p>Fennec Overlays · Tooltip and accessible name</p><small>Compare at 100% browser zoom. Real Windows tray behavior still needs verification.</small></article></section>
+<section class="grid"><div><small>CAMPAIGN • LINK PREVIEW</small><h2>Know the field.<br>See the gap.</h2><p>Compare weekly iRacing lap times with Insights. See gaps to nearby drivers with Overlays.</p><small>Synthetic demo data</small></div>
+<img style="width:100%" src="Kit/campaign/github-preview.png" alt="Fennec Racing tools for iRacing on the web and Windows"></section>
+<footer><small>Prototype only · No data saved</small><a href="#">Back to top</a></footer>
+<div id="switch" aria-label="Prototype layout"><button aria-label="Previous layout" id="prev">←</button><strong aria-live="polite" id="name"></strong><button aria-label="Next layout" id="next">→</button></div>
+<script>
+const $=id=>document.getElementById(id), names=['Suite first','Product split','Race sequence']
+let index=Math.max(0,['A','B','C'].indexOf(new URLSearchParams(location.search).get('variant')))
+const sizes=[16,20,24,28,32]
+$('trays').innerHTML=['Dark','Light','High contrast'].map((t,j)=>`<div class="tiles" style="background:${['#202124','#eee','#000'][j]};color:${['white','black','yellow'][j]}"><span style="grid-column:1/-1">${t}</span>${sizes.map((s,k)=>`<span><img src="Kit/icons/overlays/${s}.png" width="${s}" title="Fennec Overlays" alt="Fennec Overlays">${100+k*25}%</span>`).join('')}</div>`).join('')
+const chart=`<div class="chart" role="img" aria-label="Twenty half-second intervals. The demo lap of 1 minute 43.220 seconds falls in the seventh interval. The ninth is most common."><div class="bars">${[2,4,7,13,22,36,55,65,72,68,57,48,36,29,23,14,9,7,5,2].map(n=>`<i style="height:${n/72*100}%"></i>`).join('')}</div><div class="axis"><span>1:40.000</span><span>1:50.000</span></div></div>
+<label for="lap">Demo lap · Change with arrow keys</label><input type="range" id="lap" min="0" max="9990" value="3220" step="10"><output id="readout" for="lap"></output>`
+const relative=`<div class="track"><img src="Kit/media/relative.png" alt="Relative widget in its existing theme. Morgan Reed is seventh, 0.6 seconds behind the next car."></div><p>Demo data · Relative · Default theme</p><a href="#setup">Review Windows setup ↓</a>`
+const web='<img class="lock" data-logo="insights" alt="Fennec Insights"><h2>Where does your lap land?</h2><p>Compare your time with the weekly field. Demo data.</p>'
+const win='<img class="lock" data-logo="overlays" alt="Fennec Overlays"><h2>Who’s within reach?</h2><p>See nearby gaps on track. Windows x64 · Alpha</p>'
+const A=`<section class="hero"><small>iRACING / WEB + WINDOWS</small><h1>Know the field.<br><span>See the gap.</span></h1><nav><a class="web cta" href="#insights">Explore the demo</a><a class="win cta" href="#setup">Preview Windows setup</a></nav></section>
+<section class="grid"><article class="web" id="insights">${web}${chart}</article><article class="win">${win}${relative}</article></section>`
+const B=`<section class="grid"><article class="web">${web}${chart}</article><article class="win">${win}${relative}</article></section>`
+const C=`<section><small>01 / BEFORE THE RACE</small><article class="stack web"><div>${web}<a href="#race">Continue to the grid ↓</a></div><div>${chart}</div></article></section><section id="race"><small>02 / ON TRACK</small><article class="stack win"><div>${relative}</div><div>${win}</div></article></section>`
+function logos(){
+const t=document.body.dataset.theme
+document.querySelectorAll('[data-logo]').forEach(img=>img.src='Kit/identity/'+img.dataset.logo+'-'+t+'.svg')
+$('mode').textContent=t==='dark'?'Light theme':'Dark theme'
+}
+function show(step){
+index=(index+step+3)%3
+const key='ABC'[index]
+if(step){location.replace('?variant='+key+'&theme='+document.body.dataset.theme);return}
+$('view').innerHTML=[A,B,C][index]
+$('name').textContent=key+' · '+names[index]
+logos()
+const lap=$('lap')
+lap.oninput=()=>{
+const v=Number(lap.value),bin=Math.floor(v/500)
+$('readout').textContent='1:'+(40+v/1000).toFixed(3)+' · Interval '+(bin+1)+' of 20'
+lap.setAttribute('aria-valuetext',$('readout').textContent)
+document.querySelectorAll('.bars i').forEach((b,j)=>b.style.background=j===bin?'var(--fr-insights)':'color-mix(in srgb,var(--fr-text) 36%,var(--fr-background))')
+document.querySelector('.chart').setAttribute('aria-label','Demo distribution. Interval 9 is most common. Selected '+$('readout').textContent)
+}
+lap.oninput()
+}
+$('mode').onclick=()=>{document.body.dataset.theme=document.body.dataset.theme==='dark'?'light':'dark';logos()}
+$('prev').onclick=()=>show(-1)
+$('next').onclick=()=>show(1)
+onkeydown=e=>{if(e.target.matches('input,textarea,select,[contenteditable]')||e.altKey||e.ctrlKey||e.metaKey)return
+if(e.key==='ArrowRight'||e.key==='ArrowLeft')show(e.key==='ArrowRight'?1:-1)}
+if(new URLSearchParams(location.search).get('theme')==='light')document.body.dataset.theme='light'
+show(0)
+</script></body></html>
