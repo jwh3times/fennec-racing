@@ -2,6 +2,9 @@
 
 ## Doc map
 
+- `docs/research/overlays-update-compatibility.md` records the Rust update review. Recheck
+  when changing the update client or installer version.
+
 - `README.md`: what Fennec Racing and its two products are, and that this repository holds only
   the plan until the cutover. Update when a product is renamed or moves here, or when the
   repository's role changes.
