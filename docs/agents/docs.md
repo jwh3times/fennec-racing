@@ -2,8 +2,8 @@
 
 ## Doc map
 
-- `README.md`: what Fennec Racing and its two products are, and that this repository holds only
-  the plan until the cutover. Update when a product is renamed or moves here, or when the
+- `README.md`: what Fennec Racing and its two products are, and what this repository holds
+  before the cutover. Update when a product is renamed or moves here, or when the
   repository's role changes.
 - `AGENTS.md`: what applies to every change here: what this is, the commands, the flow and the
   shared skills. Its marked blocks are written by `scripts/sync-agents.mjs`. Update when a command
@@ -17,3 +17,10 @@
   never edit an accepted one to say something else.
 - `docs/agents/*.md`: the settings the shared skills read, one topic per file
   (`.agents/skills/open-pr/settings/README.md`). Update when a fact they record changes.
+
+## Drift probes
+
+- Compare the commands in `AGENTS.md` and the fast checks with the scripts in `scripts/`
+  and the runtime in `.nvmrc`.
+- Check product locations and glossary links against `GLOSSARY-MAP.md` and the current
+  repository layout. Check the release scheme against the workflows present.

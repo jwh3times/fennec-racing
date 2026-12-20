@@ -7,8 +7,8 @@ Sim-racing tools for iRacing, under one brand:
 - **Fennec Insights**: a web app comparing a driver's weekly lap times with the whole field's.
   Formerly ApexRacers, developed in [jwh3times/apexracers](https://github.com/jwh3times/apexracers).
 
-This repository will hold both products. Until the cutover it is private and holds only the plan:
-the decision records in [`docs/adr/`](docs/adr/) and the [glossary map](GLOSSARY-MAP.md). Each
-product is still built, released and deployed from its own repository.
+Until the cutover, this private repository holds the [decision records](docs/adr/), the
+[glossary map](GLOSSARY-MAP.md) and scripts for rehearsing how each product will be versioned
+and released. Each product is still built, released and deployed from its own repository.
 
 Licensed AGPL-3.0-only, like both products.

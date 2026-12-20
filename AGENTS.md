@@ -9,11 +9,10 @@ Engineer Overlays, in `jwh3times/RaceEngineerOverlays`) is the overlay a driver 
 while racing. **Fennec Insights** (formerly ApexRacers, in `jwh3times/apexracers`) is a web app
 comparing a driver's weekly lap times with the whole field's. Licensed AGPL-3.0-only.
 
-Until the cutover this repository is private and holds only the plan for bringing both products
+Until the cutover this private repository holds the plan and tooling for bringing both products
 here ([ADR 0001](docs/adr/0001-one-monorepo-for-both-products.md)). Each product is still built,
-released and deployed from its own repository, and code changes go there. Product work here is
-planning: the decision records in `docs/adr/`, the [glossary map](GLOSSARY-MAP.md), and the issues
-and board that track the move.
+released and deployed from its own repository, and product code changes go there. The issues and
+board track the move.
 
 [`GLOSSARY-MAP.md`](GLOSSARY-MAP.md) points to each product's glossary. Use their terms, and say
 which product's sense of "Driver" you mean.
@@ -31,6 +30,9 @@ node --test "scripts/*.test.mjs"         # tests for the scripts
 ```
 
 There is no CI yet: run them before pushing.
+
+The script tests rehearse independent product releases in temporary Git repositories.
+See [release settings](docs/agents/releases.md) for the active scheme.
 
 ## Development flow
 
