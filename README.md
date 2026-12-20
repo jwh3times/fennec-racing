@@ -8,7 +8,8 @@ Sim-racing tools for iRacing, under one brand:
   Formerly ApexRacers, developed in [jwh3times/apexracers](https://github.com/jwh3times/apexracers).
 
 Until the cutover, this private repository holds the [decision records](docs/adr/), the
-[glossary map](GLOSSARY-MAP.md) and scripts for rehearsing how each product will be versioned
+[glossary map](GLOSSARY-MAP.md), [brand asset pipeline](assets/brand/README.md)
+and scripts for rehearsing how each product will be versioned
 and released. Each product is still built, released and deployed from its own repository.
 
 Licensed AGPL-3.0-only, like both products.
