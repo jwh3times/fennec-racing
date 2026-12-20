@@ -6,6 +6,23 @@
 Use the owner's authenticated access without logging remote URLs. Public builds, tests and
 contributor workflows must work without this checkout.
 
+## Sync with main
+
+Run `node scripts/sync-main.mjs` after checking both histories. The shared helper updates
+checkouts sequentially. A fetch or fast-forward failure on the second can leave the first
+already updated.
+
+1. Check the outer checkout and, when installed, the companion from their respective roots.
+   Require independent clean checkouts on `main` with no pending operations. Stop on a
+   detached HEAD, another branch, a linked companion or a non-Git directory at `private/`.
+2. Run `git fetch --prune origin` and `git merge-base --is-ancestor main origin/main`
+   in each. Stop before syncing either checkout if any command fails. Keep the companion's
+   output private.
+3. Run the helper once from the outer root. Verify each checkout with
+   `git rev-list --left-right --count HEAD...origin/main` and `git status --porcelain`.
+   Expect two zero counts and no changes. If a remote moved or a step failed, inspect
+   both states before retrying. Never reset one tree to compensate for a partial update.
+
 ## Companion restore command
 
 none
