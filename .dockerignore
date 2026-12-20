@@ -1,0 +1,6 @@
+.git
+private/
+**/private/
+.env
+**/.env*
+.claude/settings.local.json

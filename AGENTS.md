@@ -19,6 +19,11 @@ which product's sense of "Driver" you mean.
 
 ## Commands
 
+The optional maintainer checkout under `private/` has its own history. Never stage it in
+this repository, delete it during cleanup or include it in build or publication outputs.
+Keep private operational records, research and follow-ups in that workspace. See
+[workspace settings](docs/agents/workspace.md) for access and recovery.
+
 The repository scripts need only Node 26 (`.nvmrc`), with nothing to install:
 
 ```bash
