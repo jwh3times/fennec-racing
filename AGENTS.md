@@ -34,7 +34,8 @@ node scripts/check-docs.mjs              # doc links resolve and docs/agents/doc
 node --test "scripts/*.test.mjs"         # tests for the scripts
 ```
 
-There is no CI yet: run them before pushing.
+Run these before pushing. For brand changes also follow the
+[brand verification steps](assets/brand/README.md) with the external kit.
 
 The script tests rehearse independent product releases in temporary Git repositories.
 See [release settings](docs/agents/releases.md) for the active scheme.

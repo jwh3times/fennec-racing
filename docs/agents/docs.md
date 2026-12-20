@@ -2,6 +2,9 @@
 
 ## Doc map
 
+- `assets/brand/README.md` covers the approved kit, redistribution and bundle checks.
+  Update when the manifest, asset commands or rights change.
+
 - `README.md`: what Fennec Racing and its two products are, and what this repository holds
   before the cutover. Update when a product is renamed or moves here, or when the
   repository's role changes.
