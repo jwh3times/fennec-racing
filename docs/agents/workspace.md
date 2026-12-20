@@ -2,15 +2,18 @@
 
 ## Private companion
 
-`private/` — optional independent Git checkout. discover: `git -C private remote get-url origin`.
+`private/` — optional independent Git checkout. discover: First verify that `private/` and
+`private/.git/` are real directories, neither linked nor redirected. Only then read
+`git -C private remote get-url origin` locally. In a plain subdirectory Git can return
+the outer repository's origin.
 Use the owner's authenticated access without logging remote URLs. Public builds, tests and
 contributor workflows must work without this checkout.
 
 ## Sync with main
 
-Run `node scripts/sync-main.mjs` after checking both histories. The shared helper updates
-checkouts sequentially. A fetch or fast-forward failure on the second can leave the first
-already updated.
+Run `node scripts/sync-main.mjs` after checking each installed checkout. The helper skips
+an absent companion. After preflight it attempts both updates in sequence, even if the
+first update fails. Either checkout can advance on its own.
 
 1. Check the outer checkout and, when installed, the companion from their respective roots.
    Require independent clean checkouts on `main` with no pending operations. Stop on a

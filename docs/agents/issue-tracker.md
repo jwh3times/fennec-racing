@@ -6,7 +6,7 @@ jwh3times/fennec-racing
 
 ## Private issue repository
 
-discover: Read the optional companion's origin locally with `git -C private remote get-url origin`.
+discover: Follow the [private companion checks](workspace.md#private-companion) to read its origin.
 Verify private visibility before writing. If unavailable, hold confidential work until access
 is restored. Keep private references out of public branches, commits, issues and PRs.
 
