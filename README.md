@@ -10,7 +10,10 @@ Sim-racing tools for iRacing, under one brand:
 The [Overlays snapshot](products/overlays/README.md) builds independently on Windows.
 From the root, run `node scripts/product.mjs build overlays` to build the app and CLI,
 then `node scripts/product.mjs test overlays` to run the workspace tests.
-Insights is pending import.
+For the [Insights snapshot](products/insights/README.md), run
+`npm ci` in `products/insights/web/`, then `node scripts/product.mjs build insights`
+and `node scripts/product.mjs test insights` from the root. See the
+[import record](products/insights/IMPORT.md) for test prerequisites.
 
 Until the cutover, this private repository holds the [decision records](docs/adr/), the
 [glossary map](GLOSSARY-MAP.md), [brand asset pipeline](assets/brand/README.md),

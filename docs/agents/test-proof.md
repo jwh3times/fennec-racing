@@ -2,6 +2,17 @@
 
 ## Test commands
 
+- In `products/insights/` use `dotnet test --filter-method <fully-qualified-method>`
+  or `--filter-class <fully-qualified-class>`. Verify the Microsoft.Testing.Platform
+  summary counts. Docker is required for PostgreSQL and Azurite. The migration
+  restore test needs GitHub access to archive the pinned legacy API in isolation.
+  Run research probes on Linux using `python3 -m unittest discover -s scripts -p '*_tests.py'`.
+- In `products/insights/web/` run `npm ci` before creating the scratch worktree.
+  Link `products/insights/web/node_modules` into it. Use `npx vitest run <file> -t "<name>"`
+  with the bare test name or suite names joined by ` > `. Check Vitest's executed count.
+  Browser tests require a separate, isolated seeded stack. See the
+  [frontend guide](../../products/insights/web/README.md).
+
 - On Windows, from `products/overlays/`, use the pinned toolchain and
   `cargo test --workspace --locked`. For one test use
   `cargo test --locked -p <package> --test <target> <full-name> -- --exact`

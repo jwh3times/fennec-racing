@@ -2,6 +2,25 @@
 
 ## Doc map
 
+- `products/insights/README.md`, `products/insights/IMPORT.md` and
+  `products/insights/GLOSSARY.md` cover setup, pin reconciliation and domain terms.
+  Review when the product, source pin or terminology changes.
+- `products/insights/AGENTS.md`, `products/insights/src/AGENTS.md`,
+  `products/insights/web/AGENTS.md`, `products/insights/src/CLAUDE.md`,
+  `products/insights/web/CLAUDE.md` and `products/insights/docs/agents/verification.md`
+  guide work on the backend and client. Update with architecture and test procedures.
+- `products/insights/CHANGELOG.md`, `products/insights/changelog.d/README.md`
+  and `products/insights/THIRD_PARTY_NOTICES.md` preserve release history and attribution.
+- `products/insights/docs/*.md`, `products/insights/docs/design/*.md`,
+  `products/insights/docs/adr/*.md` and `products/insights/docs/research/*.md`
+  describe behavior and decisions. Preserve original numbering and evidence.
+- `products/insights/web/README.md`, `products/insights/web/public/README.md` and
+  `products/insights/web/public/licenses/README.md` cover the SPA and its assets.
+  Update alongside frontend setup, assets and license notices.
+- `products/insights/scripts/async-coverage-minimal/README.md` and
+  `products/insights/scripts/async-coverage-probe/UPSTREAM.md` describe the
+  coverage reproductions. Revisit when their inputs change.
+
 - `products/overlays/README.md`, `products/overlays/AGENTS.md` and
   `products/overlays/IMPORT.md` cover use, native checks and snapshot provenance.
   Review when the toolchain, setup or pin changes.
@@ -39,7 +58,7 @@
   or the repository's role changes.
 - `CLAUDE.md`: points Claude Code at `AGENTS.md`. `frozen`.
 - `GLOSSARY-MAP.md`: where each product's glossary lives and how their terms relate. Update when a
-  glossary moves (at the cutover, to `products/<product>/GLOSSARY.md`) or a shared term's meaning
+  glossary moves or a shared term's meaning
   differs between the products.
 - `docs/adr/*.md`: the decisions behind the move and the brand, one per file. Add one for a
   decision that is hard to reverse, surprising without context and the result of a real trade-off;

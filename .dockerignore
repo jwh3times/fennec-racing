@@ -6,6 +6,13 @@ private/
 **/*.secrets.json
 **/docker-compose.override.yml
 **/tapes/
+products/insights/**/bin/
+products/insights/**/obj/
+products/insights/**/TestResults/
+products/insights/web/node_modules/
+products/insights/web/dist/
+products/insights/web/playwright-report/
+products/insights/web/test-results/
 **/*.reo-tape
 **/*.irdt
 **/*.lmudt
