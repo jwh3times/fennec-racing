@@ -42,6 +42,8 @@ independently current enforcement and release history remain required.
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download)
 - [Node.js 26+](https://nodejs.org/)
+- Git with read access to the [original repository](https://github.com/jwh3times/apexracers)
+  for the [legacy API restore test](IMPORT.md#verify-independently).
 - Docker with Compose: either [Docker Desktop](https://www.docker.com/products/docker-desktop/) or
   [Docker Engine](https://docs.docker.com/engine/install/) plus the
   [Compose plugin](https://docs.docker.com/compose/install/linux/) (the native Engine setup is
