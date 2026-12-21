@@ -2,6 +2,9 @@
 
 ## Doc map
 
+- `site/README.md` covers the local Worker preview. Update when site inputs,
+  routes, build commands or verification steps change.
+
 - `assets/brand/README.md` covers the approved kit, redistribution and bundle checks.
   Update when the manifest, asset commands or rights change.
 

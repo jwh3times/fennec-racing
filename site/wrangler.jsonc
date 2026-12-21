@@ -1,0 +1,7 @@
+// Static assets only. Keep the existing Workers Builds preview contract.
+{
+  "name": "fennec-racing-site",
+  "compatibility_date": "2026-12-18",
+  "assets": { "directory": "./public" },
+  "previews": {}
+}

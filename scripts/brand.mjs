@@ -32,7 +32,7 @@ function generated(name) {
   return name.endsWith(".ico") || name === "tokens.css";
 }
 
-function importKit(input, output) {
+export function withVerifiedKit(input, consume) {
   const archive = readFileSync(input);
   if (digest(archive) !== kit.archiveSha256) throw new Error("archive SHA-256 mismatch");
   const temp = mkdtempSync(path.join(tmpdir(), "pursuit-"));
@@ -44,15 +44,21 @@ function importKit(input, output) {
     const extractor = windows ? path.join(process.env.SystemRoot, "System32", "tar.exe") : "unzip";
     execFileSync(extractor, windows ? ["-xf", "kit.zip"] : ["-q", "kit.zip"],
       { cwd: temp, windowsHide: true });
-    const files = new Map();
-    for (const name of Object.keys(kit.files)) {
-      const bytes = readVerified(path.join(temp, "Kit"), name);
-      if (!generated(name)) files.set(name, bytes);
-    }
-    writeTree(output, files);
+    return consume(path.join(temp, "Kit"));
   } finally {
     rmSync(temp, { recursive: true, force: true });
   }
+}
+
+function importKit(input, output) {
+  withVerifiedKit(input, (directory) => {
+    const files = new Map();
+    for (const name of Object.keys(kit.files)) {
+      const bytes = readVerified(directory, name);
+      if (!generated(name)) files.set(name, bytes);
+    }
+    writeTree(output, files);
+  });
 }
 
 // Preserve the pixel cuts. Windows ICO entries contain the original PNG bytes.
@@ -128,7 +134,7 @@ function main([command, first, second, ...extra]) {
 }
 
 try {
-  main(process.argv.slice(2));
+  if (import.meta.main) main(process.argv.slice(2));
 } catch (error) {
   console.error(`brand: ${error.message}`);
   process.exitCode = 1;
