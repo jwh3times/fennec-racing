@@ -8,6 +8,10 @@ Run from the repository root with Node 26, in order.
 - `node scripts/check-skills.mjs` (reinstall the locked skills if they differ).
 - `node scripts/lint-agent-neutrality.mjs` (correct the authored source and regenerate).
 - `node scripts/check-docs.mjs` (repair links and the doc map).
+- For workflow, Dependabot or security checker changes run
+  `python -B scripts/security.py check` and
+  `python -B -m unittest discover -s scripts -p test_security.py` with
+  [PyYAML installed](../../SECURITY.md#repository-control-rehearsal).
 - `node --test "scripts/*.test.mjs"` when scripts, their tests or brand assets change.
 - For Overlays changes run `node products/overlays/scripts/check-cargo-version.mjs`
   and `node --test products/overlays/scripts/check-cargo-version.test.mjs`.

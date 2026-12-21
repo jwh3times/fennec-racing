@@ -2,6 +2,11 @@
 
 ## Test commands
 
+- For the [repository controls](../../SECURITY.md#repository-control-rehearsal), install
+  PyYAML 6.0.3 in a Python 3 environment. From the root use
+  `python -B -m unittest discover -s scripts -p test_security.py -k <test_name>`.
+  Omit the filter for all controls. Check the `Ran N tests` count.
+
 - In `products/insights/` use `dotnet test --filter-method <fully-qualified-method>`
   or `--filter-class <fully-qualified-class>`. Verify the Microsoft.Testing.Platform
   summary counts. Docker is required for PostgreSQL and Azurite. The migration
