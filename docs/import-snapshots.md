@@ -13,7 +13,8 @@ evidence only in the approved private workspace.
 ## Create and compare
 
 From a clean Fennec Racing checkout, set `$source` to the root of a local clone with
-the pinned commit. Choose `insights` for apexracers or `overlays` for RaceEngineerOverlays.
+the pinned commit and no local Git attribute overrides. Choose `insights` for
+apexracers or `overlays` for RaceEngineerOverlays.
 Set `$work` to an existing private directory. Use fresh destinations for each run.
 
 ```powershell
@@ -31,7 +32,8 @@ actual bytes, Git index and effective attributes. A tree mismatch writes a separ
 in a new directory. Never adapt a failed snapshot.
 
 - `manifest.json` records source path, SHA-256, mode, line endings, binary handling,
-  text, EOL and diff attributes, destination and output digest. Binary classification
+  text, EOL, diff, filter, encoding, ident and crlf attributes, destination and output digest.
+  Binary classification
   uses the Git binary attribute or a NUL in the first 8,000 bytes. Actual bytes are
   compared for every file regardless of classification.
 - `tree/products/<product>/` contains raw committed bytes. A CRLF checkout rule can

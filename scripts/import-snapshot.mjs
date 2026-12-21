@@ -14,6 +14,7 @@ function requireThat(condition, message) {
 
 // Inherited hook variables must never redirect writes to another checkout's index.
 const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^GIT_/i.test(key)));
+env.GIT_ATTR_NOSYSTEM = "1";
 
 function git(cwd, args, input) {
   return execFileSync("git", ["--no-replace-objects", "-c", "core.attributesFile=",
@@ -39,19 +40,22 @@ function endings(bytes) {
 }
 
 function attributes(repo, revision, names) {
-  const values = git(repo, ["check-attr", revision, "-z", "--stdin", "text", "eol", "binary", "diff"],
+  const keys = ["text", "eol", "binary", "diff", "filter", "working-tree-encoding", "ident", "crlf"];
+  const values = git(repo, ["check-attr", revision, "-z", "--stdin", ...keys],
     names.join("\0") + "\0").toString().split("\0");
-  return names.map((_, i) => {
-    const start = i * 12;
-    return { text: values[start + 2], eol: values[start + 5],
-      binary: values[start + 8], diff: values[start + 11] };
-  });
+  let cursor = 0;
+  return names.map(name => Object.fromEntries(keys.map(key => {
+    const [file, attribute, value] = values.slice(cursor, cursor + 3);
+    cursor += 3;
+    requireThat(file === name && attribute === key && value !== undefined, "invalid Git attributes");
+    return [attribute, value];
+  })));
 }
 
 function inventory(repo, commit) {
   requireThat(/^[a-f0-9]{40}$/.test(commit) &&
     git(repo, ["cat-file", "-t", commit]).toString().trim() === "commit", "expected a full commit pin");
-  const rows = records(git(repo, ["ls-tree", "-rz", commit])).map(row => {
+  const rows = records(git(repo, ["ls-tree", "-rz", "--full-tree", commit])).map(row => {
     const meta = row.slice(0, row.indexOf("\t"));
     const name = row.slice(meta.length + 1);
     const [mode, type, oid] = meta.split(" ");
@@ -211,6 +215,9 @@ function main([action, product, repo, output, ...args]) {
   requireThat(["create", "check", "delta"].includes(action) && ["insights", "overlays"].includes(product)
     && output && args.length <= 1, "expected create|check|delta PRODUCT SOURCE OUTPUT [CANDIDATE for delta] [PLAN]");
   privateOutput(output);
+  requireThat(!git(repo, ["rev-parse", "--show-prefix"]).toString().trim(), "expected source root");
+  const localAttrs = git(repo, ["rev-parse", "--path-format=absolute", "--git-path", "info/attributes"]);
+  requireThat(!existsSync(localAttrs.toString().trim()), "use a clean source without local attributes");
   const plan = args[0] ?? path.join(import.meta.dirname, "import-pins.json");
   const { commit, rules } = JSON.parse(readFileSync(plan))[product];
   if (action === "delta") return delta(repo, product, commit, candidate, output);

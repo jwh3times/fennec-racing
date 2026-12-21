@@ -9,6 +9,7 @@ import test from "node:test";
 const script = path.join(import.meta.dirname, "import-snapshot.mjs");
 const hash = bytes => createHash("sha256").update(bytes).digest("hex");
 const binary = Buffer.from([255, 0, 13, 10, 128]);
+const attributes = "*.bin binary\n*.txt -text\n*.sh text eol=lf\n";
 const text = "one\r\ntwo\n";
 const git = (cwd, ...args) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
 const json = file => JSON.parse(readFileSync(file));
@@ -20,7 +21,7 @@ function fixture(t) {
   const plan = path.join(root, "plan.json");
   mkdirSync(source);
   git(source, "init", "-q");
-  writeFileSync(path.join(source, ".gitattributes"), "*.bin binary\n*.txt -text\n*.sh text eol=lf\n");
+  writeFileSync(path.join(source, ".gitattributes"), attributes);
   writeFileSync(path.join(source, "sample.bin"), binary);
   writeFileSync(path.join(source, "notes file.txt"), text);
   writeFileSync(path.join(source, "hook.sh"), "#!/bin/sh\n");
@@ -138,9 +139,19 @@ test("snapshot refuses unsafe or stale exceptions before export", t => {
 
 test("snapshot blocks changed checkout rules even with identical file bytes", t => {
   const { first, pin, run, out } = fixture(t);
-  pin(first, [{ path: ".gitattributes", sha256: hash("*.bin binary\n*.txt -text\n*.sh text eol=lf\n"),
+  pin(first, [{ path: ".gitattributes", sha256: hash(attributes),
     reason: "replace attributes", exclude: true }]);
   assert.match(run("create", out).stderr, /attribute drift/);
+});
+
+test("snapshot checks checkout filters and working tree encoding independently", t => {
+  const { source, root, run, pin, commit } = fixture(t);
+  for (const attr of ["filter=custom", "working-tree-encoding=UTF-8"]) {
+    const rule = "*.sh " + attr + "\n";
+    writeFileSync(path.join(source, ".gitattributes"), rule);
+    pin(commit(), [{ path: ".gitattributes", sha256: hash(rule), exclude: true, reason: "shared" }]);
+    assert.match(run("create", path.join(root, attr)).stderr, /attribute drift/);
+  }
 });
 
 test("snapshot detects a later source change until the reviewed pin is reconciled", t => {
@@ -174,8 +185,15 @@ test("snapshot detects a later source change until the reviewed pin is reconcile
 });
 
 test("snapshot keeps inventories outside checkouts and hides source paths on failure", t => {
-  const { source, run, pin, out } = fixture(t);
+  const { source, run, pin, out, commit } = fixture(t);
   assert.match(run("create", path.join(source, "private-output")).stderr, /outside/);
+  const nested = path.join(source, "nested");
+  mkdirSync(nested);
+  writeFileSync(path.join(nested, "partial"), "one path");
+  pin(commit());
+  const partial = spawnSync(process.execPath, [script, "create", "insights", nested, out,
+    path.join(source, "../plan.json")], { encoding: "utf8" });
+  assert.match(partial.stderr, /source root/);
   pin("HEAD");
   assert.match(run("create", out).stderr, /full commit pin/);
   pin("0".repeat(40));
