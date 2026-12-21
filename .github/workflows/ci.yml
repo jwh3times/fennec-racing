@@ -20,6 +20,23 @@ jobs:
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
+      - name: Check repository controls
+        run: |
+          python3 -m venv "$RUNNER_TEMP/security-check"
+          source "$RUNNER_TEMP/security-check/bin/activate"
+          python3 -m pip install --disable-pip-version-check PyYAML==6.0.3
+          python3 -B scripts/security.py check
+          python3 -B -m unittest discover -s scripts -p test_security.py
+      - name: Scan proposed commits
+        shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          curl -fsSL https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz -o "$RUNNER_TEMP/scan.tgz"
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/scan.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/scan.tgz" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP"/gitleaks git --redact --log-opts="$BASE..$HEAD_SHA" .
       - id: scope
         shell: bash
         env:
@@ -47,6 +64,19 @@ jobs:
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
+      - name: Install verified RustSec scanner
+        shell: pwsh
+        run: |
+          $asset = 'cargo-audit-x86_64-pc-windows-msvc-v0.23.0'
+          $archive = Join-Path $env:RUNNER_TEMP 'audit.zip'
+          Invoke-WebRequest "https://github.com/rustsec/rustsec/releases/download/cargo-audit/v0.23.0/$asset.zip" -OutFile $archive
+          if ((Get-FileHash -LiteralPath $archive).Hash -ne 'aafeb61206730029601a72e669a12231f8674427e6248d02f6cb382cb36d56b4') {
+            throw 'Unexpected cargo-audit digest'
+          }
+          Expand-Archive -LiteralPath $archive -DestinationPath $env:RUNNER_TEMP
+          Join-Path $env:RUNNER_TEMP $asset | Out-File -Append -FilePath $env:GITHUB_PATH
+      - run: cargo audit
+        working-directory: products/overlays
       - run: node products/overlays/scripts/check-cargo-version.mjs
       - run: node --test products/overlays/scripts/check-cargo-version.test.mjs
       - run: node scripts/product.mjs validate overlays
@@ -80,6 +110,10 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
+      - run: dotnet restore ApexRacers.sln -p:NuGetAudit=true -p:NuGetAuditMode=all -p:NuGetAuditLevel=high -warnaserror:NU1900,NU1903,NU1904,NU1905
+        working-directory: products/insights
+      - run: npm audit --audit-level=high
+        working-directory: products/insights/web
       - run: npm ci
         working-directory: products/insights/web
       - run: node scripts/product.mjs validate insights

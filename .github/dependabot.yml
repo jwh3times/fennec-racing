@@ -1,0 +1,80 @@
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /products/overlays
+    schedule:
+      interval: daily
+      time: "05:00"
+      timezone: America/New_York
+    groups:
+      cargo-versions:
+        applies-to: version-updates
+        patterns: ["*"]
+      cargo-security:
+        applies-to: security-updates
+        patterns: ["*"]
+  - package-ecosystem: nuget
+    directory: /products/insights
+    schedule:
+      interval: daily
+      time: "05:00"
+      timezone: America/New_York
+    groups:
+      nuget-versions:
+        applies-to: version-updates
+        patterns: ["*"]
+      nuget-security:
+        applies-to: security-updates
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /products/insights/web
+    schedule:
+      interval: daily
+      time: "05:00"
+      timezone: America/New_York
+    groups:
+      npm-versions:
+        applies-to: version-updates
+        patterns: ["*"]
+      npm-security:
+        applies-to: security-updates
+        patterns: ["*"]
+  - package-ecosystem: docker
+    directory: /products/insights
+    schedule:
+      interval: daily
+      time: "05:00"
+      timezone: America/New_York
+    groups:
+      docker-versions:
+        applies-to: version-updates
+        patterns: ["*"]
+      docker-security:
+        applies-to: security-updates
+        patterns: ["*"]
+  - package-ecosystem: docker-compose
+    directory: /products/insights
+    schedule:
+      interval: daily
+      time: "05:00"
+      timezone: America/New_York
+    groups:
+      docker-compose-versions:
+        applies-to: version-updates
+        patterns: ["*"]
+      docker-compose-security:
+        applies-to: security-updates
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: daily
+      time: "05:00"
+      timezone: America/New_York
+    groups:
+      github-actions-versions:
+        applies-to: version-updates
+        patterns: ["*"]
+      github-actions-security:
+        applies-to: security-updates
+        patterns: ["*"]

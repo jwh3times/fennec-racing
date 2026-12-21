@@ -13,7 +13,7 @@ suite decisions, tooling and [snapshot imports](docs/import-snapshots.md).
 
 ## Running the suite tools
 
-Use Node 26 at the root. No root package install is needed. The
+The root Node 26 scripts need no package installation. The
 [Overlays](products/overlays/IMPORT.md) and [Insights](products/insights/IMPORT.md)
 rehearsals support all three actions. Run
 `node --test scripts/product.test.mjs` for both products with temporary workspaces.
@@ -39,6 +39,10 @@ and the native CI gates for changes in those products.
 ### Pull request checks
 
 Use **Unified CI** as the single required check. Every PR runs the root checks.
+CI scans proposed commits with Gitleaks and checks the repository controls.
+For workflow, Dependabot or security checker changes, also run the
+[Python checks](SECURITY.md#repository-control-rehearsal) locally.
+The selected product jobs audit Cargo for Overlays and npm and NuGet for Insights.
 Include a new [release fragment](docs/agents/releases.md#release-inputs) for each
 product the change releases. Shared tooling alone needs no fragment.
 Product code and lockfiles select their native jobs. Changes spanning products,
