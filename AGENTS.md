@@ -19,6 +19,11 @@ which product's sense of "Driver" you mean.
 
 ## Commands
 
+Read [CONTRIBUTING.md](CONTRIBUTING.md) for the native commands and the
+`node scripts/product.mjs <build|test|validate> <overlays|insights|both>` entry point.
+Before import the product trees are absent. Exercise delegation with
+`node --test scripts/product.test.mjs` using the isolated fixtures.
+
 The optional maintainer checkout under `private/` has its own history. Never stage it in
 this repository, delete it during cleanup or include it in build or publication outputs.
 Keep private operational records, research and follow-ups in that workspace. See
@@ -96,6 +101,21 @@ whenever no ready issue exists. `/ask-matt` maps the flow itself.
 <!-- /shared:development-flow -->
 
 ## Agent skills
+
+Keep one suite installation. Both pinned sources used the same guard and skill
+trees as each other. Retain the current root lock and regenerate from here.
+The seven specialist briefs in `.claude/agents/` are authored here. Run
+`node scripts/sync-agents.mjs` to generate `.codex/agents/` after editing them.
+Keep operational details private. Do not merge source permission lists or copy
+the Insights session hook that installs .NET through apt. SDK setup is explicit
+and specific to Insights.
+
+On each verified import retain product and nested AGENTS guidance and native
+lockfiles. Reconcile duplicate policies, skills, mirrors, agent definitions,
+settings, hooks and shared scripts against the root before adaptation. Record
+each move or exclusion using the [snapshot guide](docs/import-snapshots.md).
+Keep product-specific instructions local and guard settings in
+[the root guard configuration](docs/agents/guard.md).
 
 Skills are authored in `.agents/skills/` (Codex reads it directly); `.claude/skills/` is a
 generated mirror for Claude Code. Never edit the mirror: run `node scripts/sync-agents.mjs`.

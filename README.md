@@ -13,4 +13,11 @@ Until the cutover, this private repository holds the [decision records](docs/adr
 and scripts for rehearsing how each product will be versioned
 and released. Each product is still built, released and deployed from its own repository.
 
-Licensed AGPL-3.0-only, like both products.
+## Contributing
+
+Start with the [contributor guide](CONTRIBUTING.md) for ownership, setup and
+commands for either product or both. For help see [Support](SUPPORT.md),
+[Security](SECURITY.md) and the [code of conduct](CODE_OF_CONDUCT.md).
+
+Licensed [AGPL-3.0-only](LICENSE), like both products. Retain the
+[third-party notices](THIRD_PARTY_NOTICES.md).

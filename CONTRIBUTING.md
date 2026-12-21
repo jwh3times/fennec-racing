@@ -1,0 +1,76 @@
+# Contributing to Fennec Racing
+
+[@jwh3times](https://github.com/jwh3times) reviews both products and shared
+tooling. See [CODEOWNERS](.github/CODEOWNERS), [Support](SUPPORT.md) and
+[the code of conduct](CODE_OF_CONDUCT.md). Report vulnerabilities
+[privately](SECURITY.md). Use synthetic examples in issues, tests and screenshots.
+
+Until cutover, submit product changes in
+[Overlays](https://github.com/jwh3times/RaceEngineerOverlays/blob/main/CONTRIBUTING.md)
+or [Insights](https://github.com/jwh3times/apexracers/blob/main/CONTRIBUTING.md).
+Follow the local AGENTS.md and release process there. This repository owns
+suite decisions, tooling and [snapshot imports](docs/import-snapshots.md).
+
+## Running the suite tools
+
+Use Node 26 at the root. No root package install is needed. Before import,
+run `node --test scripts/product.test.mjs` to exercise the command routing
+with temporary workspaces. The CLI reports a missing manifest until the
+selected product is present.
+
+After import, choose one action and one target. For example, run
+`node scripts/product.mjs build overlays`, `node scripts/product.mjs test insights`
+or `node scripts/product.mjs validate both`. Each action accepts all three targets.
+The CLI checks the selected manifests first, runs Overlays before Insights
+when both are selected and stops at the first failure. Set up only the
+toolchains you select. Keep dependencies and lockfiles local to each product.
+
+You can also run the same commands directly from these directories.
+
+| Directory | Build | Test | Validate |
+| --- | --- | --- | --- |
+| `products/overlays` | `cargo build --workspace --release --locked` | `cargo test --workspace --locked` | `cargo fmt --all --check` then `cargo clippy --workspace --all-targets --locked -- -D warnings` |
+| `products/insights` | `dotnet build --configuration Release` | `dotnet test` | `dotnet build --configuration Release` |
+| `products/insights/web` | `npm run build` | `npm run test` | `npm run lint` then `npm run format:check` |
+
+Validation is a quick local check. Keep the product-specific checks below
+and the native CI gates for changes in those products.
+
+### Fennec Overlays
+
+Use Windows and the Rust toolchain in `rust-toolchain.toml` with rustfmt,
+Clippy and the checked-in Cargo.lock. Check the windowless executable's
+`--version` output through a pipe. Preserve account-free, non-admin operation.
+
+Copy validated data out of shared memory. Keep the adapter boundary at
+`crates/model`, use SI units and represent missing values with `None`.
+Avoid per-tick allocation. Use synthetic fixtures and keep recordings out of Git.
+
+### Fennec Insights
+
+Use the .NET 10 SDK selected by `global.json`, Microsoft.Testing.Platform
+and Docker for PostgreSQL integration tests. Manage versions in
+`Directory.Packages.props`. Include EF migrations and their model snapshot
+together. Keep measured backend line and branch coverage each above 85%.
+
+In `web/`, use Node 26 and `npm ci` with its own package-lock.json.
+Run `npx prettier --check .` and `npx vitest run --coverage` (85% thresholds).
+Run `npm run test:e2e` with the local application and Playwright browsers.
+Check keyboard navigation and accessible labels. Refresh visual baselines
+through the Linux workflow.
+
+## Submitting a change
+
+Follow [AGENTS.md](AGENTS.md) and the [development flow](docs/agents/dev-flow.md).
+Start code changes from a ready issue unless exempt. Use a branch like
+`feat/31-suite-tooling`, conventional commits and the
+[pull request template](.github/PULL_REQUEST_TEMPLATE.md). Open the description
+with `Closes #N` or `Part of #N` for public work. Keep private references out.
+Run the [repository checks](docs/agents/open-pr.md) and the affected product
+checks. Include test results, documentation and release notes as applicable.
+
+Contributions carry the same [AGPL-3.0-only license](LICENSE) as the suite.
+For Overlays contributions, sign off commits with `git commit -s` to certify
+the [Developer Certificate of Origin](https://developercertificate.org/).
+Retain copyright and license notices. Check dependency licenses and update
+[third-party notices](THIRD_PARTY_NOTICES.md) when adding bundled work.

@@ -1,0 +1,6 @@
+# Shared tooling, policies, brand and site
+* @jwh3times
+
+# Keep each product independently assignable as ownership changes.
+/products/insights/ @jwh3times
+/products/overlays/ @jwh3times
