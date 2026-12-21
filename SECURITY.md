@@ -75,8 +75,10 @@ links and exceptions privately. Stop on missing access, exposure or a failed che
    current **Unified CI** from GitHub Actions. In a disposable repository demonstrate
    that a stale head, failing check, unresolved thread and direct user push are blocked.
    There is no general reviewer-count requirement. Keep auto-merge and Actions PR approval
-   disabled. Require explicit maintainer approval for each Dependabot merge, including
-   grouped updates. A successful check alone never authorizes a merge.
+   disabled. Use `/dependabot` for review. Require explicit maintainer authorization
+   naming the PRs before `/land` merges them, including grouped updates. This is a
+   maintainer decision, separate from GitHub's approving-review count. Check installed
+   Apps and repository workflows for automatic merge paths as well.
 2. Install the dedicated release App only on the intended repository with minimum contents
    access. Only its release job may obtain a short-lived token. Verify the App can write a
    release commit and create product tags. In isolation prove neither App nor maintainer
@@ -85,8 +87,9 @@ links and exceptions privately. Stop on missing access, exposure or a failed che
 3. Configure separate production, release and signing environments. Select only the
    **branch** main in each and disable admin bypass. Keep credentials scoped to their
    own environment. Never expose them through repository secrets. For future privileged
-   jobs require both a push or manual dispatch and the exact main ref before entering
-   the matching environment. Use synthetic markers to prove feature branches, tags,
+   jobs allow only push or manual dispatch events and set the job condition
+   `if: github.ref == 'refs/heads/main'` before entering the matching named environment.
+   Use synthetic markers to prove feature branches, tags,
    PRs (including base-context PR events) and cross-environment requests are denied.
    Verify the actual OIDC issuer, audience, subject, immutable repository and owner IDs,
    workflow identity, environment and ref against the intended Azure trust policy before

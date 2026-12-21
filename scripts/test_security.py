@@ -10,7 +10,8 @@ class Controls(unittest.TestCase):
         security.verify(policy, 456)
         gate, safety, tags, creation = policy["rulesets"]
         self.assertEqual(gate["conditions"]["ref_name"]["include"], ["refs/heads/main"])
-        self.assertEqual(gate["rules"][1]["parameters"]["required_status_checks"],
+        checks = next(rule for rule in gate["rules"] if rule["type"] == "required_status_checks")
+        self.assertEqual(checks["parameters"]["required_status_checks"],
                          [{"context": "Unified CI", "integration_id": 15368}])
         self.assertEqual(tags["conditions"]["ref_name"]["include"],
                          ["refs/tags/overlays/v*", "refs/tags/insights/v*"])
@@ -22,15 +23,20 @@ class Controls(unittest.TestCase):
                 {"actor_type": "Integration", "actor_id": 456, "bypass_mode": "always"}])
         for rule in (safety, tags):
             self.assertEqual(rule["bypass_actors"], [])
-        for index, edit in enumerate([
-            lambda r: r[0]["rules"][0]["parameters"].update(required_review_thread_resolution=False),
-            lambda r: r[0]["rules"][1]["parameters"].update(strict_required_status_checks_policy=False),
-            lambda r: r[0]["bypass_actors"][0].update(actor_id=789),
-            lambda r: r[1].update(enforcement="disabled"),
-            lambda r: r[2]["conditions"]["ref_name"]["include"].pop(),
-            lambda r: r[2]["bypass_actors"].append({"actor_type": "RepositoryRole"}),
-        ]):
-            with self.subTest(index=index):
+        def parameters(ruleset, kind):
+            return next(rule["parameters"] for rule in ruleset["rules"] if rule["type"] == kind)
+
+        for case, edit in {
+            "unresolved": lambda r: parameters(r[0], "pull_request").update(
+                required_review_thread_resolution=False),
+            "stale": lambda r: parameters(r[0], "required_status_checks").update(
+                strict_required_status_checks_policy=False),
+            "wrong app": lambda r: r[0]["bypass_actors"][0].update(actor_id=789),
+            "disabled": lambda r: r[1].update(enforcement="disabled"),
+            "missing tags": lambda r: r[2]["conditions"]["ref_name"]["include"].pop(),
+            "role bypass": lambda r: r[2]["bypass_actors"].append({"actor_type": "RepositoryRole"}),
+        }.items():
+            with self.subTest(case=case):
                 changed = deepcopy(policy)
                 edit(changed["rulesets"])
                 with self.assertRaises(ValueError):
@@ -136,3 +142,40 @@ class Controls(unittest.TestCase):
             changed["jobs"][job].update(changes)
             with self.subTest(job=job), self.assertRaises(ValueError):
                 security.workflow(changed)
+
+    def test_privileged_workflows(self):
+        for environment in ("production", "release", "signing"):
+            job = {"environment": environment, "if": "github.ref == 'refs/heads/main'",
+                   "permissions": {"id-token": "write"}, "steps": [{"run": "echo rehearsal"}]}
+            config = {"on": {"push": {"branches": ["main"]}, "workflow_dispatch": ""},
+                      "permissions": {"contents": "read"}, "jobs": {"example": job}}
+            security.automation(config)
+            for field, value in [("if", "always()"), ("environment", "shared"),
+                                 ("environment", None), ("if", "startsWith(github.ref, 'refs/heads/main')")]:
+                changed = deepcopy(config)
+                changed["jobs"]["example"][field] = value
+                with self.assertRaises(ValueError):
+                    security.automation(changed)
+            for event in ("pull_request_target", "schedule", "pull_request", "workflow_run"):
+                with self.subTest(event=event), self.assertRaises(ValueError):
+                    security.automation({**config, "on": {**config["on"], event: ""}})
+
+    def test_disabled_commands(self):
+        ci = security.load(".github/workflows/ci.yml")
+        for command in ("# cargo audit", "echo cargo audit", "cargo audit || true"):
+            changed = deepcopy(ci)
+            steps = changed["jobs"]["overlays"]["steps"]
+            step = next(step for step in steps if step.get("run") == "cargo audit")
+            step["run"] = command
+            with self.assertRaises(ValueError):
+                security.workflow(changed)
+
+    def test_merge_authority(self):
+        config = {"on": "schedule", "jobs": {"bot": {"steps": [{"run": "gh pr merge --auto"}]}}}
+        with self.assertRaises(ValueError):
+            security.automation(config)
+        policy = security.plan(456)
+        for change in ({"allow_auto_merge": True}, {"actions": {
+            "default_workflow_permissions": "read", "can_approve_pull_request_reviews": True}}):
+            with self.assertRaises(ValueError):
+                security.verify({**policy, **change}, 456)

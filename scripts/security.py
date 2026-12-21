@@ -1,5 +1,6 @@
 """Offline GitHub control plan and checks. Never reads credentials or writes settings."""
 import json
+import re
 from pathlib import Path
 
 import yaml
@@ -98,6 +99,29 @@ def verify(snapshot, app):
             raise ValueError(f"Control mismatch in {key}")
 
 
+def automation(config):
+    """Reject privileged automation outside explicitly guarded main jobs."""
+    if re.search(r"gh\s+pr\s+merge\b|enablepullrequestautomerge|mergepullrequest|"
+                 r"pulls\.merge\b|automerge-action|enable-pull-request-automerge",
+                 json.dumps(config), re.IGNORECASE):
+        raise ValueError("Merge authorization belongs to the maintainer")
+    triggers = config["on"]
+    events = {triggers} if isinstance(triggers, str) else set(triggers)
+    if "pull_request_target" in events:
+        raise ValueError("Base-context PR automation is not permitted")
+    for name, job in config["jobs"].items():
+        permissions = job.get("permissions", config.get("permissions", {}))
+        environment = job.get("environment")
+        writable = permissions == "write-all" or (
+            isinstance(permissions, dict) and "write" in permissions.values())
+        if environment is None and not writable and "secrets" not in json.dumps(job).lower():
+            continue
+        if (environment not in ("production", "release", "signing")
+                or not events or not events <= {"push", "workflow_dispatch"}
+                or job.get("if") != "github.ref == 'refs/heads/main'"):
+            raise ValueError("Missing main-only privilege boundary for " + name)
+
+
 def workflow(ci):
     if ci["on"] != "pull_request" or ci["permissions"] != {"contents": "read"}:
         raise ValueError("Expected a read-only pull_request workflow")
@@ -120,34 +144,42 @@ def workflow(ci):
                 step.get("with", {}).get("persist-credentials") != "false"
             ):
                 raise ValueError("Unsafe PR step " + name)
-    if "secrets" in json.dumps(ci).lower() or "gh pr merge" in json.dumps(ci).lower():
-        raise ValueError("PRs cannot use secrets or merge automatically")
+    if "secrets" in json.dumps(ci).lower():
+        raise ValueError("PRs cannot use secrets")
 
     required = {
-        "gate": ["node scripts/ci.mjs gate"],
-        "plan": ["python3 -B scripts/security.py check", "gitleaks git --redact"],
+        "gate": ['node scripts/ci.mjs gate <<< "$RESULTS"'],
+        "plan": ["python3 -B scripts/security.py check",
+                 '"$RUNNER_TEMP"/gitleaks git --redact --log-opts="$BASE..$HEAD_SHA" .'],
         "overlays": ["cargo audit"],
-        "insights": ["npm audit --audit-level=high", "NuGetAuditMode=all", "NU1900,NU1903,NU1904,NU1905",
-                     "driver-privacy-contract.py start", "playwright.privacy.config.ts",
-                     "driver-privacy-contract.py collect"],
+        "insights": [
+            "npm audit --audit-level=high",
+            "dotnet restore ApexRacers.sln -p:NuGetAudit=true -p:NuGetAuditMode=all "
+            "-p:NuGetAuditLevel=high -warnaserror:NU1900,NU1903,NU1904,NU1905",
+            'python3 scripts/driver-privacy-contract.py start "$DRIVER_PRIVACY_EVIDENCE_DIR"',
+            "npx playwright test --config playwright.privacy.config.ts --reporter=json",
+            'python3 scripts/driver-privacy-contract.py collect "$DRIVER_PRIVACY_EVIDENCE_DIR" '
+            '--backend-exit 0 --browser-exit 0',
+        ],
     }
     for job, commands in required.items():
-        scripts = [step["run"] for step in jobs[job]["steps"] if "run" in step and "if" not in step]
+        lines = {line.strip() for step in jobs[job]["steps"] if "if" not in step
+                 for line in step.get("run", "").splitlines()}
         for command in commands:
-            if not any(command in script for script in scripts):
+            if command not in lines:
                 raise ValueError("Missing required step " + command)
 
 
 def check():
     dependabot(load(".github/dependabot.yml"))
     primary = Path(".github/workflows/ci.yml")
-    workflow(load(primary))
+    if not primary.is_file():
+        raise ValueError("Missing Unified CI workflow")
     for path in primary.parent.glob("*.y*ml"):
-        if path == primary:
-            continue
         config = load(path)
+        automation(config)
         events = config["on"]
-        if "pull_request" in str(events):
+        if path == primary or "pull_request" in str(events):
             workflow(config)
 
 
