@@ -43,7 +43,13 @@ adapting. Keep reports and the scratch index outside the monorepo.
 
 From the suite root, compare with the selected tree using
 `git diff 40e8890f81e1ba1947c9ca5eda738f3138c4b7d1 HEAD -- products/overlays`.
-The import changes only documentation after selection.
+The initial import changed only documentation after selection.
+
+- For the CI rehearsal, the thread priority test in
+  [threads.rs](apps/reo-app/src/threads.rs) waits for its worker to start before
+  sampling. Reconcile this test-only adaptation against
+  [Overlays issue #136](https://github.com/jwh3times/RaceEngineerOverlays/issues/136)
+  on the next refresh. The source pin and runtime code are unchanged.
 
 - [README](README.md) and [agent guidance](AGENTS.md) point to suite policy,
   describe the rehearsal and omit the legacy site and duplicate agent setup.
