@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { withVerifiedKit } from "../scripts/brand.mjs";
 import kit from "../assets/brand/kit.json" with { type: "json" };
@@ -9,7 +9,13 @@ const assets = [
   ...Object.keys(kit.files).filter(name => name.startsWith("fonts/")),
 ];
 
-export function buildSite(output) {
+const pages = {
+  "index.html": "Fennec Racing — Insights and Overlays for iRacing",
+  "insights.html": "Demo lap — Fennec Insights",
+  "download.html": "Windows downloads — Fennec Overlays",
+};
+
+function buildSite(output) {
   const archive = process.env.FENNEC_BRAND_KIT;
   if (!archive) throw new Error("Set FENNEC_BRAND_KIT to the approved ZIP");
   withVerifiedKit(archive, directory => {
@@ -20,10 +26,16 @@ export function buildSite(output) {
       mkdirSync(path.dirname(target), { recursive: true });
       copyFileSync(path.join(directory, name), target);
     }
-    for (const name of ["index.html", "insights.html", "download.html", "site.css", "_headers"]) {
+    for (const name of ["site.css", "_headers"]) {
       copyFileSync(path.join(import.meta.dirname, name), path.join(output, name));
+    }
+    const layout = readFileSync(path.join(import.meta.dirname, "layout.html"), "utf8");
+    for (const [name, title] of Object.entries(pages)) {
+      const main = readFileSync(path.join(import.meta.dirname, name), "utf8").trim();
+      const html = layout.replace("{{title}}", title).replace("{{main}}", () => main);
+      writeFileSync(path.join(output, name), html);
     }
   });
 }
 
-if (import.meta.main) buildSite(path.join(import.meta.dirname, "public"));
+buildSite(path.join(import.meta.dirname, "public"));

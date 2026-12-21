@@ -151,6 +151,11 @@ footer { justify-content: space-between; font-size: .875rem; flex-wrap: wrap }
 }
 @media (forced-colors: active) {
   .button { border: 2px solid LinkText }
-  .hero img { visibility: hidden }
+  .hero img, .hero::after, .label::before { display: none }
+  .hero .label { margin-top: 0 }
+  .logo img, figure img {
+    forced-color-adjust: none;
+    background: var(--fr-background);
+  }
   a:focus-visible { outline-color: Highlight }
 }
