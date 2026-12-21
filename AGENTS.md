@@ -40,7 +40,9 @@ For brand changes also follow the
 For site changes, follow the [local preview checks](site/README.md). Keep the generated
 `site/public/` directory local.
 
-The script tests rehearse independent product releases in temporary Git repositories.
+The script tests rehearse snapshot imports and independent product releases in temporary
+Git repositories. For real pins, follow the [snapshot rehearsal guide](docs/import-snapshots.md).
+Keep snapshots and path inventories outside the checkout.
 See [release settings](docs/agents/releases.md) for the active scheme.
 
 ## Development flow

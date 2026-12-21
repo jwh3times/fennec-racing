@@ -14,8 +14,8 @@ evidence only in the approved private workspace.
 
 From a clean Fennec Racing checkout, set `$source` to the root of a local clone with
 the pinned commit and no local Git attribute overrides. Choose `insights` for
-apexracers or `overlays` for RaceEngineerOverlays.
-Set `$work` to an existing private directory. Use fresh destinations for each run.
+apexracers or `overlays` for RaceEngineerOverlays. Set `$work` to an existing private
+directory. Use fresh destinations for each run and a separate directory per product.
 
 ```powershell
 $product = 'insights'
@@ -33,10 +33,9 @@ in a new directory. Never adapt a failed snapshot.
 
 - `manifest.json` records source path, SHA-256, mode, line endings, binary handling,
   text, EOL, diff, filter, encoding, ident and crlf attributes, destination and output digest.
-  Binary classification
-  uses the Git binary attribute or a NUL in the first 8,000 bytes. Actual bytes are
-  compared for every file regardless of classification.
-- `tree/products/<product>/` contains raw committed bytes. A CRLF checkout rule can
+  Binary classification uses the Git binary attribute or a NUL in the first 8,000 bytes.
+  The check compares every included file with its expected bytes after any declared transformation.
+- With empty rules, `tree/products/<product>/` contains raw committed bytes. A CRLF checkout rule can
   accompany an LF blob. No checkout filters, export rules or working-copy edits apply.
 - `tree/.git` is an independent staging index and object store with no source commits
   or remotes. Use `git -C "$work/first/tree" ls-files --stage` privately to inspect
@@ -52,7 +51,7 @@ command has a 256 MiB output limit. Review the process before importing larger t
 
 Start with empty rules and verify the untouched snapshot first. For a second pass,
 make a private copy of the pin file and append its path as the final argument to
-each command. In the product's `rules` array give each exception one exact source
+each `create`, `check` and `delta` command. In the product's `rules` array give each exception one exact source
 `path`, its original `sha256` from the inventory and a specific `reason`.
 
 | Field | Effect |
@@ -71,7 +70,9 @@ Fetch the current source and compare its full commit with the rehearsal pin.
 
 ```powershell
 git -C $source fetch origin main
-$candidate = git -C $source rev-parse origin/main
+if ($LASTEXITCODE) { throw 'Source fetch failed' }
+$candidate = git -C $source rev-parse FETCH_HEAD
+if ($LASTEXITCODE) { throw 'Could not resolve the fetched commit' }
 node scripts/import-snapshot.mjs delta $product $source "$work/changes.json" $candidate
 ```
 
