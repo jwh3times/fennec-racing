@@ -39,6 +39,30 @@ function fixture(t) {
   return { cwd, git, commit, base, run, plan };
 }
 
+test("Compose fallback covers only the verified Insights manifest", t => {
+  const { base, commit, run, plan } = fixture(t);
+  const file = insights + "/docker-compose.yml";
+  const bot = "dependabot[bot]";
+  const bump = commit({ [file]: "image: postgres:19-alpine" }, "Bump postgres");
+  const check = run("check", base, bump, bot);
+  assert.equal(check.status, 0, check.stderr);
+  const releases = plan(bump);
+  assert.deepEqual(releases.map(r => r.tag), ["insights/v0.1.0"]);
+  assert.match(releases[0].notes, /Bump .*postgres/);
+  assert.match(run("check", base, bump, "human").stderr, /insights needs a fragment/);
+  assert.match(run("plan", base).stderr, /insights needs a fragment/);
+
+  let parent = bump;
+  for (const path of [insights + "/nested/docker-compose.yml", overlays + "/docker-compose.yml",
+    insights + "/docker-compose.yml.bak", insights + "/other.yml"]) {
+    const head = commit({ [path]: "other" });
+    assert.match(run("check", parent, head, bot).stderr, /needs a fragment/, path);
+    parent = head;
+  }
+  const mixed = commit({ [file]: "changed", [insights + "/api.cs"]: "changed" });
+  assert.match(run("check", parent, mixed, bot).stderr, /insights needs a fragment/);
+});
+
 test("history isolates products across the baseline and first-parent merges", t => {
   const { git, commit, plan } = fixture(t);
   git("tag", "v0.1.90");
