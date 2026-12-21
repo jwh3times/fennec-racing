@@ -4,14 +4,21 @@ import path from "node:path";
 
 const workflows = {
   overlays: {
-    build: ["cargo build --workspace --release --locked"],
-    test: ["cargo test --workspace --locked"],
-    validate: ["cargo fmt --all --check", "cargo clippy --workspace --all-targets --locked -- -D warnings"],
+    build: [["cargo", "build", "--workspace", "--release", "--locked"]],
+    test: [["cargo", "test", "--workspace", "--locked"]],
+    validate: [
+      ["cargo", "fmt", "--all", "--check"],
+      ["cargo", "clippy", "--workspace", "--all-targets", "--locked", "--", "-D", "warnings"],
+    ],
   },
   insights: {
-    build: ["dotnet build --configuration Release", "npm run build"],
-    test: ["dotnet test", "npm run test"],
-    validate: ["dotnet build --configuration Release", "npm run lint", "npm run format:check"],
+    build: [["dotnet", "build", "--configuration", "Release"], ["npm", "run", "build"]],
+    test: [["dotnet", "test"], ["npm", "run", "test"]],
+    validate: [
+      ["dotnet", "build", "--configuration", "Release"],
+      ["npm", "run", "lint"],
+      ["npm", "run", "format:check"],
+    ],
   },
 };
 
@@ -43,13 +50,13 @@ function main([action, target, ...extra]) {
 function runProduct(target, action) {
   const root = path.join(products, target);
   for (const command of workflows[target][action]) {
-    const [tool, ...args] = command.split(" ");
+    const [tool, ...args] = command;
     const cwd = tool === "npm" ? path.join(root, "web") : root;
-    console.log(target, command);
+    console.log(target, ...command);
     // Windows npm ships as a .cmd file. Only fixed commands reach the shell.
     const options = { cwd, stdio: "inherit", windowsHide: true };
     const result = process.platform === "win32"
-      ? spawnSync(process.env.ComSpec, ["/d", "/c", command], options)
+      ? spawnSync(process.env.ComSpec, ["/d", "/c", ...command], options)
       : spawnSync(tool, args, options);
     if (result.status !== 0) {
       console.error(target, tool, "failed:", result.error?.message ?? result.signal ?? result.status);

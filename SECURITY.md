@@ -35,6 +35,12 @@ remediation and agreed disclosure. We consider good-faith research that follows
 this policy authorized and will not pursue or support legal action for it.
 
 Treat shared memory, session text, telemetry files and uploads as untrusted.
-Overlays must validate lengths and offsets before copying data. Keep normal
-operation independent of elevation and accounts. Insights must enforce access
-checks on the server and keep identities and credentials out of logs.
+Overlays must validate lengths and offsets before copying data. Reject
+truncated recordings and sanitize session text before using it in filenames.
+The Overlays core opens no network sockets and needs no elevation or account.
+Network access for the planned updater stays separate from the core.
+The pinned Overlays release process produces unsigned binaries. Do not assume
+those downloads carry a publisher signature.
+
+Insights must enforce access checks on the server and keep identities and
+credentials out of logs.

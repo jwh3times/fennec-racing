@@ -22,7 +22,8 @@ Each `##` heading is one setting, defined in `.agents/skills/open-pr/settings/gu
 
 - `^private/` — the optional companion is an independent checkout. Preserve the directory
   and everything inside it during workspace cleanup.
-- `^(products/overlays/)?tapes/` — recordings cannot be recreated.
+- `^tapes/` — recordings cannot be recreated.
+- `^products/overlays/tapes/` — protect recordings even when a parent directory is removed.
 - `(^|/)\.env(\.local|\.[^/]+\.local)?$` — local credentials and settings.
 - `(^|/)[^/]*\.secrets\.json$` — local secrets.
 - `(^|/)\.claude/settings\.local\.json$` — personal permissions.
