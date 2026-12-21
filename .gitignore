@@ -6,3 +6,7 @@
 # Local tooling.
 node_modules/
 *.log
+
+# Local Worker preview, including the externally supplied brand kit.
+/site/public/
+/site/.wrangler/

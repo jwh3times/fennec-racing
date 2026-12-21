@@ -4,3 +4,6 @@ private/
 .env
 **/.env*
 .claude/settings.local.json
+site/public/
+site/.wrangler/
+site/node_modules/
