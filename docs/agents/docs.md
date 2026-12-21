@@ -2,6 +2,9 @@
 
 ## Doc map
 
+- `docs/import-snapshots.md` covers private product rehearsals. Update when the
+  import commands, manifest or reconciliation procedure change.
+
 - `site/README.md` covers the local Worker preview. Update when site inputs,
   routes, build commands or verification steps change.
 
