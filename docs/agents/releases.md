@@ -17,7 +17,8 @@ Insights privacy contract and declared brand consumers follow the product rules.
 
 Each product starts at 0.1.0. For an explicit later change, commit a higher major.minor
 line such as `0.2` in `products/<product>/release-line` with its fragment. The build resets
-to zero on a new line. Only a verified Dependabot PR can substitute its title for a fragment.
+to zero on a new line. Only a verified Dependabot PR can substitute its title for a fragment,
+and only for products where it changes exclusively dependency manifests, lockfiles or Dockerfiles.
 
 ## Isolated publication
 

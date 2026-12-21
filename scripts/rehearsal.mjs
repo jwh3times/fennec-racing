@@ -21,7 +21,7 @@ function store(release, name, body) {
 export const overlays = {
   assets(release) {
     const files = readdirSync(staged(release), { withFileTypes: true });
-    if (!files.length || files.some(f => !f.isFile() || /^(CHANGELOG.md|deployment.json)$/i.test(f.name))) {
+    if (!files.length || files.some(f => !f.isFile() || /^(CHANGELOG\.md|deployment\.json)$/i.test(f.name))) {
       throw new Error("Expected staged product files for " + release.tag);
     }
     return files.map(f => f.name);

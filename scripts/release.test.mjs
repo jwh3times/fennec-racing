@@ -195,3 +195,19 @@ test("rehearsal publishes staged bytes and records the exact Insights deployment
   assert.equal(publish().status, 0);
   assert.equal(readFileSync(asset, "utf8"), "built bytes");
 });
+
+test("preflight excludes documentation and rejects mixed dependency exemptions and invalid lines", t => {
+  const { base, commit, run } = fixture(t);
+  const docs = commit({ [insights + "/docs/testing/baseline.json"]: "{}" });
+  const first = commit({ [overlays + "/release-line"]: "0.1", [overlays + "/changelog.d/a.md"]: note("A") });
+  const minor = commit({ [overlays + "/release-line"]: "0.2", [overlays + "/changelog.d/b.md"]: note("B") });
+  const rollback = commit({ [overlays + "/release-line"]: "0.1", [overlays + "/changelog.d/c.md"]: note("C") });
+  const mixed = commit({ [overlays + "/Cargo.lock"]: "bump", [insights + "/api.cs"]: "source" });
+  const check = (from, to, author = "human") => run("check", from, to, author, base);
+  const mixedResult = check(rollback, mixed, "dependabot[bot]");
+  const rollbackResult = check(minor, rollback);
+  assert.deepEqual([check(base, docs).status, check(first, minor).status,
+    rollbackResult.status, mixedResult.status], [0, 0, 1, 1]);
+  assert.match(rollbackResult.stderr, /Invalid release line/);
+  assert.match(mixedResult.stderr, /insights needs a fragment/);
+});

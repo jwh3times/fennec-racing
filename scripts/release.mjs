@@ -4,6 +4,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { isFragmentPath, parseFragment } from "./check-changelog.mjs";
 import { computeNextVersion } from "./next-version.mjs";
+import { brandInput, privacyContract } from "./ci.mjs";
 import { mergeCategories, prTitleEntry, renderSection } from "./stamp-changelog.mjs";
 
 const products = ["overlays", "insights"];
@@ -20,19 +21,20 @@ function changes(git, parent, sha) {
   return files;
 }
 
+const manifest = /\/(Cargo\.(toml|lock)|package(-lock)?\.json|Directory\.Packages\.props|[^/]+\.csproj|([^/]+\.)?Dockerfile)$/;
+
 function entries(git, parent, sha, dependency) {
   const files = changes(git, parent, sha);
   const paths = [...files.keys()];
-  const brand = paths.some(file => !file.endsWith(".md") &&
-    /^(assets\/brand\/|scripts\/brand(\.test)?\.mjs$)/.test(file));
+  const brand = paths.some(brandInput);
   const consumers = brand ? JSON.parse(git("show", sha + ":assets/brand/kit.json")).consumers : [];
   const result = new Map();
   for (const product of products) {
     const prefix = `products/${product}/`;
     const local = paths.filter(file => file.startsWith(prefix));
-    const affected = consumers.includes(product) || local.some(file =>
-      file === "products/insights/docs/design/driver-acceptance-and-rollout.md" ||
-      (!file.endsWith(".md") && !file.startsWith(prefix + "changelog.d/")));
+    const sources = local.filter(file => file === privacyContract ||
+      (!file.endsWith(".md") && !file.startsWith(prefix + "docs/") && !file.startsWith(prefix + "changelog.d/")));
+    const affected = consumers.includes(product) || sources.length > 0;
     const fragments = local.filter(file => files.get(file) === "A" && isFragmentPath(file.slice(prefix.length)));
     if (!affected) {
       if (fragments.length) throw new Error("Fragment for unaffected " + product);
@@ -44,7 +46,9 @@ function entries(git, parent, sha, dependency) {
       return categories;
     });
     if (!parsed.length) {
-      if (!dependency) throw new Error(product + " needs a fragment");
+      if (!dependency || consumers.includes(product) || !sources.every(file => manifest.test(file))) {
+        throw new Error(product + " needs a fragment");
+      }
       const title = prTitleEntry(git("log", "-1", "--format=%B", sha));
       parsed.push(new Map([["Changed", [title]]]));
     }
@@ -55,26 +59,30 @@ function entries(git, parent, sha, dependency) {
   return result;
 }
 
-function history(git, base, dependencies) {
-  const commits = git("rev-list", "--first-parent", "HEAD").split("\n");
+function nextVersion(releases, product, line) {
+  const tags = releases.filter(r => r.product === product).map(r => "v" + r.version);
+  const previous = tags.at(-1)?.slice(1).split(".").slice(0, 2).join(".") ?? "0.1";
+  if (line !== undefined) {
+    const [major, minor] = line.split(".").map(Number);
+    const [oldMajor, oldMinor] = previous.split(".").map(Number);
+    if ((!tags.length && line !== "0.1") || major < oldMajor ||
+        (major === oldMajor && minor < oldMinor)) {
+      throw new Error("Invalid release line for " + product + ": " + line);
+    }
+  }
+  return computeNextVersion((line ?? previous) + ".0", tags);
+}
+
+function history(git, base, isDependency, head = "HEAD") {
+  const commits = git("rev-list", "--first-parent", head).split("\n");
   const end = commits.indexOf(base);
   if (end < 0) throw new Error("Baseline outside first-parent history");
   const releases = [];
   for (let i = end - 1; i >= 0; i--) {
     const sha = commits[i];
-    const changes = entries(git, commits[i + 1], sha, dependencies.includes(sha));
+    const changes = entries(git, commits[i + 1], sha, isDependency(sha));
     for (const [product, { categories, line }] of changes) {
-      const tags = releases.filter(r => r.product === product).map(r => "v" + r.version);
-      const previous = tags.at(-1)?.slice(1).split(".").slice(0, 2).join(".") ?? "0.1";
-      if (line !== undefined) {
-        const [major, minor] = line.split(".").map(Number);
-        const [oldMajor, oldMinor] = previous.split(".").map(Number);
-        if ((!tags.length && line !== "0.1") || major < oldMajor ||
-            (major === oldMajor && minor < oldMinor)) {
-          throw new Error("Invalid release line for " + product + ": " + line);
-        }
-      }
-      const version = computeNextVersion((line ?? previous) + ".0", tags);
+      const version = nextVersion(releases, product, line);
       const date = git("log", "-1", "--format=%cs", sha);
       const notes = renderSection({ version, date, categories });
       releases.push({ product, sha, version, tag: product + "/v" + version, notes });
@@ -103,7 +111,7 @@ export async function publish(cwd, base, dependencies, publishers) {
   const lock = path.join(git("rev-parse", "--path-format=absolute", "--git-common-dir"), "release.lock");
   mkdirSync(lock);
   try {
-    const releases = history(git, base, dependencies);
+    const releases = history(git, base, sha => dependencies.includes(sha));
     const pending = new Map(releases.map(r => [r.tag, r.sha]));
     for (const tag of git("tag", "--list", "overlays/v*", "insights/v*").split("\n")) {
       if (!/\/v\d+\.\d+\.\d+$/.test(tag)) continue;
@@ -128,10 +136,16 @@ if (import.meta.main) {
   const git = repository(process.cwd());
   const [command, base = baseline, ...args] = process.argv.slice(2);
   if (command === "check") {
-    const [head, author] = args;
-    entries(git, git("merge-base", base, head), head, author === "dependabot[bot]");
+    const [head, author, start = baseline] = args;
+    const candidate = entries(git, git("merge-base", base, head), head, author === "dependabot[bot]");
+    // Only reconstruct lines here. Publication independently verifies the dependency list.
+    for (const [product, { line }] of candidate) {
+      if (line === undefined) continue;
+      const prior = history(git, start, () => true, base);
+      nextVersion(prior, product, line);
+    }
   } else if (command === "plan") {
-    console.log(JSON.stringify(history(git, base, args)));
+    console.log(JSON.stringify(history(git, base, sha => args.includes(sha))));
   } else if (command === "publish") {
     const [adapter, ...dependencies] = args;
     await publish(process.cwd(), base, dependencies, await import(pathToFileURL(adapter)));
