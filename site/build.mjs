@@ -34,11 +34,14 @@ function checkSite() {
     }
   }
   const files = renderPages();
+  readFileSync(path.join(import.meta.dirname, "_headers"));
   files.set("site.css", readFileSync(path.join(import.meta.dirname, "site.css"), "utf8"));
   for (const [name, content] of files) {
-    for (const [, link] of content.matchAll(/(?:href=|src=|url\()["']([/#][^"']*)["']/g)) {
-      const [pathname, fragment] = link.split("#");
-      const target = pathname ? pathname.slice(1) || "index.html" : name;
+    for (const [, link] of content.matchAll(/(?:href=|src=|url\()["']?([^"'\s)]+)/g)) {
+      const url = new URL(link, "https://preview.invalid/" + name);
+      if (url.origin !== "https://preview.invalid") continue;
+      const fragment = url.hash.slice(1);
+      const target = url.pathname.slice(1) || "index.html";
       if (assets.includes(target)) continue;
       const page = files.get(target) ?? files.get(target + ".html");
       if (!page || (fragment && !page.includes(`id="${fragment}"`))) {

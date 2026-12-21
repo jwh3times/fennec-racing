@@ -15,6 +15,7 @@ test("routing selects affected jobs from NUL-delimited Git paths", () => {
     [["products/overlays/Cargo.lock"], ["overlays"]],
     [["products/insights/web/package-lock.json"], ["insights"]],
     [["products/insights/Directory.Packages.props"], ["insights"]],
+    [["products/insights/docs/design/driver-acceptance-and-rollout.md"], ["insights"]],
     [["products/overlays/old.rs", "products/insights/new.cs"], both],
     [["products/overlays/src/a\nfile.rs"], ["overlays"]],
     [["scripts/product.mjs"], both],
@@ -67,12 +68,15 @@ test("site check validates local links without the private kit or public output"
   assert.equal(existsSync(path.join(cwd, "site/public")), false);
   const page = path.join(cwd, "site/index.html");
   const original = readFileSync(page, "utf8");
-  for (const link of ["/missing", "/download#missing", "/icons/missing.ico"]) {
+  for (const link of ["/missing", "/download#missing", "/icons/missing.ico", "missing.html"]) {
     writeFileSync(page, original + `<a href="${link}">Example</a>`);
     const broken = check();
     assert.equal(broken.status, 1);
     assert.ok(broken.stderr.includes(link), broken.stderr);
   }
+  writeFileSync(page, original);
+  rmSync(path.join(cwd, "site/_headers"));
+  assert.match(check().stderr, /_headers/);
 });
 
 test("workflow reports one read-only gate on every pull request", () => {
@@ -83,6 +87,10 @@ test("workflow reports one read-only gate on every pull request", () => {
   const sections = yaml.split(/^  (\w+):\n/m);
   const jobs = Object.fromEntries(sections.flatMap((key, i) => i % 2 ? [[key, sections[i + 1]]] : []));
   assert.match(jobs.plan, /git diff --no-renames --name-only -z .*node scripts\/ci.mjs plan/);
+  for (const check of ["vitest run --coverage", "prettier --check .", "line-rate", "branch-rate",
+    "driver-privacy-contract.py collect", "npm run test:e2e"]) {
+    assert.ok(jobs.insights.includes(check), check);
+  }
   for (const job of ["overlays", "insights", "site"]) {
     assert.ok(jobs[job].includes(`if: needs.plan.outputs.${job} == 'true'`));
     assert.ok(jobs.plan.includes(`${job}: \${{ steps.scope.outputs.${job} }}`));

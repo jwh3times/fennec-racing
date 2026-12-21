@@ -4,6 +4,8 @@ import kit from "../assets/brand/kit.json" with { type: "json" };
 const jobs = ["overlays", "insights", "site"];
 
 function affected(file) {
+  // The Driver Privacy Contract pins this document's digest.
+  if (file === "products/insights/docs/design/driver-acceptance-and-rollout.md") return ["insights"];
   if (file.endsWith(".md") || /^(\.agents|\.claude|\.codex)\//.test(file) ||
       file === "skills-lock.json") return [];
   if (file.startsWith("products/overlays/")) return ["overlays"];

@@ -41,7 +41,8 @@ and the native CI gates for changes in those products.
 Use **Unified CI** as the single required check. Every PR runs the root checks.
 Product code and lockfiles select their native jobs. Changes spanning products,
 shared tooling and unknown paths run both. Markdown and agent configuration
-alone skip native jobs. To inspect the selection locally in Bash, run
+alone skip native jobs, except for the source document pinned by the Insights
+Driver Privacy Contract. To inspect the selection locally in Bash, run
 `git diff --no-renames --name-only -z origin/main...HEAD -- | node scripts/ci.mjs plan`.
 
 Brand changes select the consumers declared in `assets/brand/kit.json`. Update
