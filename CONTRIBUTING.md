@@ -65,7 +65,8 @@ Follow [AGENTS.md](AGENTS.md) and the [development flow](docs/agents/dev-flow.md
 Start code changes from a ready issue unless exempt. Use a branch like
 `feat/31-suite-tooling`, conventional commits and the
 [pull request template](.github/PULL_REQUEST_TEMPLATE.md). Open the description
-with `Closes #N` or `Part of #N` for public work. Keep private references out.
+with `Closes #N` or `Part of #N` when linking a public issue. Omit the issue line
+for exempt work without an issue and keep private references out.
 Run the [repository checks](docs/agents/open-pr.md) and the affected product
 checks. Include test results, documentation and release notes as applicable.
 
