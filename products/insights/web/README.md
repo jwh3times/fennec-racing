@@ -77,10 +77,11 @@ Config is `web/playwright.config.ts` (single Chromium project; `baseURL` `http:/
 `reuseExistingServer: !process.env.CI` so Playwright attaches to the running stack locally and always
 starts a fresh server in CI). A plain `docker compose up -d` is not enough for a full local run: the
 API image must be rebuilt after backend changes, the database seeded with `--ci --demo`, the
-`iracing-demo` flag enabled and `E2E_DEMO=1` set. The `react-frontend` agent
-(`.claude/agents/react-frontend.md`, "Running E2E locally") lists the steps. E2E tests are excluded from Vitest coverage (`vite.config.ts` scopes
-Vitest to `src/**`). The suite also runs in CI via a non-blocking per-PR workflow
-(`.github/workflows/e2e.yml`) — it is not yet a required check.
+`iracing-demo` flag enabled and `E2E_DEMO=1` set. See “Running E2E locally” in
+the [pinned frontend guide](https://github.com/jwh3times/apexracers/blob/a152fe3d409ddf8d43109faeef7ebdf701d623df/.claude/agents/react-frontend.md)
+or follow the [source workflow](https://github.com/jwh3times/apexracers/blob/a152fe3d409ddf8d43109faeef7ebdf701d623df/.github/workflows/e2e.yml)
+with an isolated PostgreSQL database and a local mail drop. E2E tests are excluded from
+Vitest coverage (`vite.config.ts` scopes Vitest to `src/**`).
 
 **Browser privacy:** run `dotnet build --configuration Release` from `products/insights/`, build the SPA, then run
 `npx playwright test --config playwright.privacy.config.ts`. This separate configuration starts

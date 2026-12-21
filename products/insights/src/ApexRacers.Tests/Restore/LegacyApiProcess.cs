@@ -66,7 +66,7 @@ internal sealed class LegacyApiProcess(Process child, HttpClient client) : IAsyn
     }
     private static async Task CommandAsync(string executable, string[] args, string directory)
     {
-        using var commandProbe = FixtureCostProbe.Begin(executable == "git" ? "legacy.archive" : "legacy.dotnet-build");
+        using var commandProbe = FixtureCostProbe.Begin(executable == "git" ? $"legacy.{args[0]}" : "legacy.dotnet-build");
         var info = new ProcessStartInfo(executable) { WorkingDirectory = directory, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
         foreach (var arg in args) info.ArgumentList.Add(arg);
         using var process = Process.Start(info)!;

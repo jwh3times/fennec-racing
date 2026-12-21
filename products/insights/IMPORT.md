@@ -53,7 +53,8 @@ its inventories outside the suite. Compare each path, blob and mode from
 - Trim trailing blank lines in `DemoTransitionTests.cs`. The restore fixture
   in `LegacyApiProcess.cs` fetches only the pinned historical commit into
   a temporary bare repository and archives it there. Clear read-only Git
-  objects before Windows cleanup. The real legacy API and assertions stay intact.
+  objects before Windows cleanup. Measure Git init, fetch and archive separately.
+  The real legacy API and assertions stay intact.
 
 ## Verify independently
 
@@ -76,5 +77,12 @@ credentials or live database are needed. Install with `npm ci` in each `web/`.
 4. For the [browser privacy cases](web/README.md), use the first build with Chromium
    installed. In `web/` run `npx playwright test --config playwright.privacy.config.ts`.
    The fixture starts isolated hosts and exercises the built application.
-5. Run `node scripts/check-docs.mjs` in the full suite checkout. Deployment
-   rehearsals remain separate from these workspace checks.
+5. In a separate Git checkout containing the suite except `products/overlays/`,
+   run `node scripts/check-docs.mjs`. Inspect every diagnostic. Only suite links
+   and doc map entries targeting absent Overlays files are expected. Require
+   zero Insights errors and a clean check in the full suite checkout.
+6. Run [backend coverage](AGENTS.md#commands) and `npx vitest run --coverage`
+   in the web directory for frontend coverage. Compare the affected restore
+   test's coverage with the pinned source whenever changing the harness.
+   Run `npm run test:e2e` in `web/` with the [local synthetic stack](web/README.md).
+   Deployment rehearsals remain separate from these workspace checks.
