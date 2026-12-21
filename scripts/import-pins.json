@@ -1,0 +1,12 @@
+{
+  "insights": {
+    "repository": "jwh3times/apexracers",
+    "commit": "a152fe3d409ddf8d43109faeef7ebdf701d623df",
+    "rules": []
+  },
+  "overlays": {
+    "repository": "jwh3times/RaceEngineerOverlays",
+    "commit": "06064bedccbedc40a918f610757ae1ae7fb2d84f",
+    "rules": []
+  }
+}

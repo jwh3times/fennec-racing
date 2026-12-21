@@ -9,7 +9,8 @@ Sim-racing tools for iRacing, under one brand:
 
 Until the cutover, this private repository holds the [decision records](docs/adr/), the
 [glossary map](GLOSSARY-MAP.md), [brand asset pipeline](assets/brand/README.md),
-[local homepage preview](site/README.md) and scripts for rehearsing how each product will be versioned
+[local homepage preview](site/README.md), [snapshot import process](docs/import-snapshots.md)
+and scripts for rehearsing how each product will be versioned
 and released. Each product is still built, released and deployed from its own repository.
 
 Licensed AGPL-3.0-only, like both products.
