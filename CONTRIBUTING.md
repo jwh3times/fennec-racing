@@ -36,6 +36,20 @@ You can also run the same commands directly from these directories.
 Validation is a quick local check. Keep the product-specific checks below
 and the native CI gates for changes in those products.
 
+### Pull request checks
+
+Use **Unified CI** as the single required check. Every PR runs the root checks.
+Product code and lockfiles select their native jobs. Changes spanning products,
+shared tooling and unknown paths run both. Markdown and agent configuration
+alone skip native jobs. To inspect the selection locally in Bash, run
+`git diff --no-renames --name-only -z origin/main...HEAD -- | node scripts/ci.mjs plan`.
+
+Brand changes select the consumers declared in `assets/brand/kit.json`. Update
+that list when another product starts using the kit. Site changes run
+`node site/build.mjs --check` to check rendered links and declared assets.
+Keep the [full kit verification](assets/brand/README.md) and
+[preview checks](site/README.md) local. PR jobs never deploy or release.
+
 ### Fennec Overlays
 
 Use Windows and the Rust toolchain in `rust-toolchain.toml` with rustfmt,

@@ -1,0 +1,111 @@
+name: Pull request
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      overlays: ${{ steps.scope.outputs.overlays }}
+      insights: ${{ steps.scope.outputs.insights }}
+      site: ${{ steps.scope.outputs.site }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - id: scope
+        shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git diff --no-renames --name-only -z "$BASE...$HEAD_SHA" -- | node scripts/ci.mjs plan >> "$GITHUB_OUTPUT"
+      - run: node scripts/sync-agents.mjs --check
+      - run: node scripts/check-skills.mjs
+      - run: node scripts/lint-agent-neutrality.mjs
+      - run: node scripts/check-docs.mjs
+      - run: node --test "scripts/*.test.mjs"
+
+  overlays:
+    needs: plan
+    if: needs.plan.outputs.overlays == 'true'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: node products/overlays/scripts/check-cargo-version.mjs
+      - run: node --test products/overlays/scripts/check-cargo-version.test.mjs
+      - run: node scripts/product.mjs validate overlays
+      - run: node scripts/product.mjs test overlays
+      - run: node scripts/product.mjs build overlays
+
+  insights:
+    needs: plan
+    if: needs.plan.outputs.insights == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - run: npm ci
+        working-directory: products/insights/web
+      - run: node scripts/product.mjs validate insights
+      - run: npm run build
+        working-directory: products/insights/web
+      - run: node scripts/product.mjs test insights
+      - run: python3 -m unittest discover -s scripts -p '*_tests.py'
+        working-directory: products/insights
+      - run: npx playwright install --with-deps chromium
+        working-directory: products/insights/web
+      - run: npx playwright test --config playwright.privacy.config.ts
+        working-directory: products/insights/web
+
+  site:
+    needs: plan
+    if: needs.plan.outputs.site == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: node site/build.mjs --check
+
+  gate:
+    name: Unified CI
+    needs: [plan, overlays, insights, site]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: node scripts/ci.mjs gate <<< "$RESULTS"
