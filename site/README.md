@@ -15,9 +15,10 @@ node site/build.mjs
 npx wrangler@4.176.0 dev --local --config site/wrangler.jsonc
 ```
 
-Open the loopback address Wrangler prints. Build requires a fresh `site/public`
-directory and refuses to write over an existing one. Move the previous generated
-directory outside the checkout before rebuilding. Edit the source files in `site/`.
+Open the loopback address Wrangler prints. The build creates `site/public/` and
+refuses to write over an existing directory. Move the previous generated directory
+outside the checkout before rebuilding. Edit `site/layout.html` for shared navigation
+and the footer. The other HTML files in `site/` supply each page's main content.
 
 The build verifies the entire ZIP before extraction. It selects the dark signature,
 favicon, tokens, web fonts and notices, plus the chase plate and two synthetic examples.
@@ -31,9 +32,7 @@ before publishing. The preview sends `noindex` and has no release API or scripts
    scrolling. Check focus outlines and the high contrast view.
 2. Disable JavaScript. Tab from the skip link through navigation and both actions.
    Press Enter to reach the static example at `/insights` and the Windows guidance
-   at `/download`. Interactive comparison and verified downloads follow in
-   [#58](https://github.com/jwh3times/fennec-racing/issues/58) and
-   [#59](https://github.com/jwh3times/fennec-racing/issues/59).
+   at `/download`. The preview serves no installer or portable ZIP.
 3. Open `/#install`, `/#install-title`, `/#download`, `/#checksums` and
    `/download#checksums`. Confirm each target is visible. Check image alternatives
    convey the example lap and the gap ahead without relying on color.
