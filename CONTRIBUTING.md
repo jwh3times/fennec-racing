@@ -39,6 +39,8 @@ and the native CI gates for changes in those products.
 ### Pull request checks
 
 Use **Unified CI** as the single required check. Every PR runs the root checks.
+Include a new [release fragment](docs/agents/releases.md#release-inputs) for each
+product the change releases. Shared tooling alone needs no fragment.
 Product code and lockfiles select their native jobs. Changes spanning products,
 shared tooling and unknown paths run both. Markdown and agent configuration
 alone skip native jobs, except for the source document pinned by the Insights

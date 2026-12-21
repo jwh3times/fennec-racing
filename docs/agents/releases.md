@@ -4,5 +4,39 @@
 
 none
 
-The shared release scripts are installed for migration rehearsal. This repository has no
-product release workflow yet. Revisit the scheme when the release coordinator is enabled.
+The coordinator runs in isolated clones for migration rehearsal. The original repositories
+still own production releases. PR checks have no publication authority.
+
+## Release inputs
+
+Add a new `products/<product>/changelog.d/<slug>.md` for each affected product. Use
+a category such as `### Changed`, a blank line and a bullet describing the user-visible change.
+Keep names unique because rehearsal reads added files from history. The unified gate checks
+the PR diff. Documentation, site and shared tooling changes alone do not qualify. The pinned
+Insights privacy contract and declared brand consumers follow the product rules.
+
+Each product starts at 0.1.0. For an explicit later change, commit a higher major.minor
+line such as `0.2` in `products/<product>/release-line` with its fragment. The build resets
+to zero on a new line. Only a verified Dependabot PR can substitute its title for a fragment,
+and only for products where it changes exclusively dependency manifests, lockfiles or Dockerfiles.
+
+## Isolated publication
+
+Use a disposable full clone with a Git identity and validated main checked out. Never push
+its tags. The default baseline is the unified gate merge after planning and both imports.
+
+1. Run `node scripts/release.mjs plan` to print the full first-parent ledger. For a fixture
+   or dependency merges, run `node scripts/release.mjs plan <baseline-sha> [dependabot-sha ...]`.
+   Supply only full merge SHAs verified against the PR author in GitHub. Use the same list
+   on every retry. The default baseline is `c6f9bb36f26f606747e9c0dfdbaf173a9cee7d22`.
+2. Stage each validated build's files directly under `.git/rehearsal/staged/<tag>/<sha>/`.
+   Keep these inputs immutable and available for repair. For example, the first Overlays
+   tag is `overlays/v0.1.0`. Reserve `CHANGELOG.md` and `deployment.json` for the coordinator.
+3. Run `node scripts/release.mjs publish <baseline-sha> scripts/rehearsal.mjs [dependabot-sha ...]`.
+   Check the local tags and `.git/rehearsal/published/<tag>/` for the release notes, assets
+   and Insights deployment receipt. This simulates deployment locally. A publisher module
+   executes as trusted code, so use only the reviewed adapter.
+4. Retry the same command after a failure. The coordinator checks tag targets, uploads
+   missing files and skips recorded deployments. Concurrent invocations sharing a Git
+   directory fail while the lock is held. After a hard stop, verify no coordinator is
+   running before removing the empty `release.lock` directory in the common Git directory.
