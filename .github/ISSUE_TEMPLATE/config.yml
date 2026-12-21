@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a vulnerability privately
+    url: https://github.com/jwh3times/fennec-racing/blob/main/SECURITY.md
+    about: Follow the private reporting instructions, including the fallback if GitHub reporting is unavailable.
+  - name: Help and account questions
+    url: https://github.com/jwh3times/fennec-racing/blob/main/SUPPORT.md
+    about: Keep personal information and account details out of public issues.
+  - name: Report a conduct concern
+    url: https://github.com/jwh3times/fennec-racing/blob/main/CODE_OF_CONDUCT.md
+    about: Contact the maintainer privately.

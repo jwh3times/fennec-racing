@@ -1,0 +1,29 @@
+name: Feature request
+description: Suggest an improvement in a product or the suite.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Read [Support](https://github.com/jwh3times/fennec-racing/blob/main/SUPPORT.md) for private matters.
+        Never post vulnerabilities, credentials, personal data, raw logs or telemetry recordings.
+  - type: dropdown
+    attributes:
+      label: Affected area
+      options:
+        - Fennec Insights
+        - Fennec Overlays
+        - Website
+        - Shared tooling or both products
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What are you trying to do?
+      description: Describe the problem, when it happens and who it affects.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Proposed solution and alternatives
+      description: Describe the outcome and any workarounds you tried.

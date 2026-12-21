@@ -1,0 +1,36 @@
+name: Bug report
+description: Report a reproducible problem in a product or the suite.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Read [Support](https://github.com/jwh3times/fennec-racing/blob/main/SUPPORT.md) for private matters.
+        Never post vulnerabilities, credentials, personal data, raw logs or telemetry recordings.
+  - type: dropdown
+    attributes:
+      label: Affected area
+      options:
+        - Fennec Insights
+        - Fennec Overlays
+        - Website
+        - Shared tooling or both products
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Version and environment
+      description: Include the build or URL path, OS, browser or display mode as applicable. Omit query strings.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Steps to reproduce
+      description: Use synthetic examples. For Overlays include the widget and display scaling. For Insights include the page and filters.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true

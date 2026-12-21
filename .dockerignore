@@ -3,6 +3,12 @@ private/
 **/private/
 .env
 **/.env*
+**/*.secrets.json
+**/docker-compose.override.yml
+**/tapes/
+**/*.reo-tape
+**/*.irdt
+**/*.lmudt
 .claude/settings.local.json
 site/public/
 site/.wrangler/

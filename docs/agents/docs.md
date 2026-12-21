@@ -2,6 +2,15 @@
 
 ## Doc map
 
+- `CONTRIBUTING.md` covers ownership, native commands and product checks. Update
+  alongside toolchains, repository policy and delegation changes.
+- `SECURITY.md`, `SUPPORT.md` and `CODE_OF_CONDUCT.md` cover reporting channels and
+  commitments. Verify delivery before a contact change.
+- `THIRD_PARTY_NOTICES.md` records attribution. Update for license and asset changes.
+- `.github/PULL_REQUEST_TEMPLATE.md` guides review. Update with issue forms and PR rules.
+- `.claude/agents/*.md` contains the specialist instructions. Update on changes
+  to those responsibilities and regenerate the Codex copies.
+
 - `docs/import-snapshots.md` covers private product rehearsals. Update when the
   import commands, manifest or reconciliation procedure change.
 
