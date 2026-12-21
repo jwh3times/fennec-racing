@@ -5,6 +5,7 @@ This file holds what this repository adds.
 
 ## Before the cutover
 
-Neither product's code is here yet. A change to Fennec Overlays or Fennec Insights is made in its
-own repository, under that repository's flow. Changes to the migration plan and the scripts
-that rehearse product releases follow this repository's flow.
+Use this repository's flow for migration work, including the
+[Overlays rehearsal](../../products/overlays/IMPORT.md). Insights is pending import.
+Keep normal product changes and releases in their original repositories until cutover.
+Reconcile source changes against the pins before refreshing a rehearsal.

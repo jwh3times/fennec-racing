@@ -1,0 +1,50 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "apps/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+license = "AGPL-3.0-only"
+repository = "https://github.com/jwh3times/RaceEngineerOverlays"
+
+[workspace.dependencies]
+reo-model = { path = "crates/model" }
+reo-irsdk = { path = "crates/irsdk" }
+reo-iracing = { path = "crates/iracing" }
+reo-tape = { path = "crates/tape" }
+reo-service = { path = "crates/service" }
+reo-widgets = { path = "crates/widgets" }
+reo-ui = { path = "crates/ui" }
+reo-overlay = { path = "crates/overlay" }
+
+anyhow = "1.0.105"
+clap = { version = "4.6.10", features = ["derive"] }
+ctrlc = "3.5.4"
+encoding_rs = "0.8.44"
+jiff = { version = "1.1.0", default-features = false, features = ["std"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_yaml_ng = "0.10.0"
+thiserror = "2.0.21"
+toml = "1.2.3"
+triple_buffer = "9.0.1"
+windows = { version = "0.101.0", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_Memory",
+    "Win32_System_Threading",
+] }
+windows-numerics = "0.101.0"
+zstd = { version = "0.14.5", default-features = false }
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[workspace.lints.clippy]
+undocumented_unsafe_blocks = "warn"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

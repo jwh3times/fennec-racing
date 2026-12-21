@@ -1,0 +1,112 @@
+# Fennec Overlays
+
+Read the [suite rules](../../AGENTS.md) first. They own agent configuration,
+guard settings, issue routing and releases. Run the native commands below
+from `products/overlays/` on Windows. The [import record](IMPORT.md) explains
+which identifiers and historical decisions belong to the pinned snapshot.
+
+## What this is
+
+Fennec Overlays: sim-racing overlays built from scratch for performance, with a Rust core
+and native Direct2D widgets, configured in an in-overlay edit mode. reo 1.0 is for iRacing, with
+more sims to follow. "reo" is the working name used in crate and binary names. Licensed
+AGPL-3.0-only. Don't add dependencies with incompatible licenses (MIT, Apache-2.0, BSD, MPL-2.0
+and LGPL are fine, and fonts under the SIL Open Font License 1.1, shipped with their `OFL.txt`).
+
+Read [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) before structural changes. It records the
+stack decision, the performance budget, the crate roles, the measured numbers and the route to 1.0.
+
+[`GLOSSARY.md`](GLOSSARY.md) holds the domain language: sims, tapes, the widgets and the
+configuration terms. Use its terms, and not the words it lists to avoid.
+
+## Commands
+
+```bash
+cargo test --workspace --locked
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo fmt --all --check
+cargo build --release --locked -p reo-cli
+cargo build --release --locked -p reo-app   # the overlay app, target/release/reo-app.exe
+
+# Validate the core against a recorded race (no sim needed). A tape is a
+# .reo-tape or an irDashies .irdt; the format is detected from the file.
+target/release/reo check tapes/ai-race-10min.irdt
+target/release/reo watch --tape tapes/ai-race-10min.irdt --speed 10
+target/release/reo vars  --tape <tape>      # every variable with its current value
+target/release/reo session --raw --tape <tape>
+target/release/reo record --tape tapes/ai-race-10min.irdt   # convert to a .reo-tape in tapes/
+
+# Draw the overlay from a tape over the desktop (--tape and --speed are hidden
+# developer flags). Ctrl+C or the tray icon's Quit stops it. Only one reo-app
+# runs at a time: a second start prints "already running" and exits. It logs to
+# the terminal and to %LOCALAPPDATA%\reo\logs\reo-app.log
+target/release/reo-app --tape tapes/ai-race-10min.irdt --speed 4
+
+# Live (iRacing running)
+target/release/reo watch
+target/release/reo record                   # record to tapes/; Ctrl+C or the sim exiting stops it
+target/release/reo-app                      # waits for iRacing and draws over it; Ctrl+C or Quit stops it
+```
+
+`rust-toolchain.toml` pins the compiler (Rust 1.100, the same as `rust-version` in `Cargo.toml`);
+rustup installs it on the first `cargo` run.
+
+Check the release line with `node scripts/check-cargo-version.mjs` and its
+tests with `node --test scripts/check-cargo-version.test.mjs`. Use the
+[suite checks](../../docs/agents/open-pr.md) from the monorepo root.
+
+## Layout
+
+- `crates/model`: the sim-agnostic model. The only contract between sim adapters and everything
+  downstream. Adapters must not leak sim-specific types past it.
+- `crates/irsdk`: iRacing shared-memory reader.
+- `crates/iracing`: iRacing adapter onto the model.
+- `crates/tape`: reo's tape format (`.reo-tape`), the recorder and the player, and the read-only
+  irDashies `.irdt` reader. The CLI holds no format code.
+- `crates/service`: the telemetry service: one snapshot per sim tick, its derived state (Relative's
+  for now), and the lock-free hand-off to widgets. Depends only on `crates/model`. Its public
+  `testing` module holds a scripted `TelemetrySource` and model-value builders, for the service's
+  and the widgets' tests.
+- `crates/ui`: the drawing layer: the style table (`Style`, carrying the theme), the `Widget`
+  trait, and a Direct2D and DirectWrite `Canvas`, with an `Offscreen` target on WARP for tests.
+  Knows nothing of windows, monitors or sims.
+- `crates/widgets`: the widgets, one module each (Relative so far): each builds a view from the
+  service's `Snapshot` and draws it with `crates/ui`. Never depends on a sim crate or on
+  `crates/overlay`.
+- `crates/overlay`: the overlay runtime: placement (`place::place`, a pure function from the
+  layout and the connected monitors to surfaces and widget rectangles), click-through windows and
+  DirectComposition surfaces on the monitors that have a widget, rebuilt on a display change and
+  on `Running::reload`, and the render thread, woken by the service and paced by each swap chain,
+  which loads the settings (`Settings`: the widgets and the theme) and counts the frames each
+  surface presents and shows (`frames`). Depends on `crates/ui`, never on a sim.
+- `apps/reo-app`: the end-user app (`reo-app`): wires the adapter (or a tape, for development),
+  the service, the overlay runtime and the widgets together, and reads the driver's layout and
+  theme files from `%APPDATA%\reo\`, again whenever one is saved. A windowless tray app, one
+  instance at a time; it logs everything written to stderr, with a counters line about once a
+  minute, to `%LOCALAPPDATA%\reo\logs\`.
+- `apps/reo-cli`: developer CLI (`reo`).
+- `data/`: the data files reo ships, embedded in `reo-app`: the default layout (`layout.toml`)
+  and the default theme (`theme.toml`), each copied to the driver's settings folder on first run.
+- `docs/`: architecture, numbered decisions and dated research.
+- `assets/brand/favicon.ico`: the embedded tray icon for this snapshot.
+- `tapes/`: ignored local recordings for manual validation. Use synthetic
+  data in tests and never commit recordings.
+
+## Rules for every change
+
+1. **Model units are SI** (m, s, L, rad, m/s). Pedals and fractions are `0.0..=1.0`. Anything a
+   sim doesn't provide is `None`, never a sentinel. Translate sim sentinels (`-1`, `0`, `32767`,
+   `604800`) in the adapter.
+2. **No allocation per tick on hot paths.** `Telemetry` is reused, and handles (`Var<T>`) are
+   resolved once per connection.
+3. **Shared memory is written by another process.** Only copy out of it; never hold references
+   into it. Validate tick counts after copying.
+4. **`unsafe` needs a `// SAFETY:` comment** (enforced by clippy).
+5. **Tests use synthetic data:** shared-memory images from `reo_irsdk::testing::ImageBuilder`, and
+   plain model values above the adapter (`reo_service::testing`'s scripted source). A regression
+   test must fail without its fix: check that before trusting it.
+6. iRacing strings are Windows-1252, and its session YAML is not always valid YAML (unquoted
+   names). Go through `reo_iracing::session::sanitize`.
+7. **Telemetry recordings stay out of git** (`*.reo-tape`, `*.irdt`, `*.lmudt` are ignored). They
+   carry driver names and customer IDs, the session's IDs and the recorder's car setup; tests
+   build synthetic data instead.

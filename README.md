@@ -7,6 +7,11 @@ Sim-racing tools for iRacing, under one brand:
 - **Fennec Insights**: a web app comparing a driver's weekly lap times with the whole field's.
   Formerly ApexRacers, developed in [jwh3times/apexracers](https://github.com/jwh3times/apexracers).
 
+The [Overlays snapshot](products/overlays/README.md) builds independently on Windows.
+From the root, run `node scripts/product.mjs build overlays` to build the app and CLI,
+then `node scripts/product.mjs test overlays` to run the workspace tests.
+Insights is pending import.
+
 Until the cutover, this private repository holds the [decision records](docs/adr/), the
 [glossary map](GLOSSARY-MAP.md), [brand asset pipeline](assets/brand/README.md),
 [local homepage preview](site/README.md), [snapshot import process](docs/import-snapshots.md)
