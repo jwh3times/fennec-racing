@@ -41,6 +41,8 @@ node scripts/check-docs.mjs              # doc links resolve and docs/agents/doc
 node --test "scripts/*.test.mjs"         # tests for the scripts
 ```
 
+For workflow, Dependabot or security checker changes also run the
+[Python checks](SECURITY.md#repository-control-rehearsal) with PyYAML installed.
 For brand changes also follow the
 [brand verification steps](assets/brand/README.md) with the external kit.
 For site changes, follow the [local preview checks](site/README.md). Keep the generated
