@@ -1,0 +1,16 @@
+/target/
+
+# Telemetry recordings can contain driver names and customer IDs.
+/tapes/
+*.reo-tape
+*.irdt
+*.lmudt
+
+.claude/settings.local.json
+
+# Local tooling and release packaging.
+node_modules/
+/dist/
+*.log
+# Wrangler's local state, from `npx wrangler dev` in site/.
+.wrangler/

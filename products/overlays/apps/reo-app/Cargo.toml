@@ -1,0 +1,49 @@
+[package]
+name = "reo-app"
+description = "reo, the end-user app: the sim adapter, the telemetry service, the overlay runtime and the widgets, wired together"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+
+# The end-user exe, `reo-app.exe` in the release zip.
+[[bin]]
+name = "reo-app"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+reo-iracing.workspace = true
+reo-irsdk.workspace = true
+reo-model.workspace = true
+reo-overlay.workspace = true
+reo-service.workspace = true
+reo-tape.workspace = true
+reo-ui.workspace = true
+reo-widgets.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+toml.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = [
+    "Wdk_System_SystemServices",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Console",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_Pipes",
+    "Win32_System_ProcessStatus",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_System_LibraryLoader",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[lints]
+workspace = true
