@@ -36,6 +36,21 @@ You can also run the same commands directly from these directories.
 Validation is a quick local check. Keep the product-specific checks below
 and the native CI gates for changes in those products.
 
+### Pull request checks
+
+Use **Unified CI** as the single required check. Every PR runs the root checks.
+Product code and lockfiles select their native jobs. Changes spanning products,
+shared tooling and unknown paths run both. Markdown and agent configuration
+alone skip native jobs, except for the source document pinned by the Insights
+Driver Privacy Contract. To inspect the selection locally in Bash, run
+`git diff --no-renames --name-only -z origin/main...HEAD -- | node scripts/ci.mjs plan`.
+
+Brand changes select the consumers declared in `assets/brand/kit.json`. Update
+that list when another product starts using the kit. Site changes run the
+[offline site check](site/README.md#check-without-the-zip).
+Keep the [full kit verification](assets/brand/README.md) and
+[preview checks](site/README.md) local. PR jobs never deploy or release.
+
 ### Fennec Overlays
 
 Use Windows and the Rust toolchain in `rust-toolchain.toml` with rustfmt,
@@ -53,7 +68,7 @@ and Docker for PostgreSQL and Azurite tests. The restore test uses Git to
 fetch a pinned historical API from GitHub into a temporary repository.
 Manage versions in
 `Directory.Packages.props`. Include EF migrations and their model snapshot
-together. Keep measured backend line and branch coverage each above 85%.
+together. Keep measured backend line and branch coverage each at or above 85%.
 
 In `web/`, use Node 26 and `npm ci` with its own package-lock.json.
 Run `npx prettier --check .` and `npx vitest run --coverage` (85% thresholds).

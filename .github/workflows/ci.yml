@@ -1,0 +1,169 @@
+name: Pull request
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      overlays: ${{ steps.scope.outputs.overlays }}
+      insights: ${{ steps.scope.outputs.insights }}
+      site: ${{ steps.scope.outputs.site }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - id: scope
+        shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git diff --no-renames --name-only -z "$BASE...$HEAD_SHA" -- | node scripts/ci.mjs plan >> "$GITHUB_OUTPUT"
+      - run: node scripts/sync-agents.mjs --check
+      - run: node scripts/check-skills.mjs
+      - run: node scripts/lint-agent-neutrality.mjs
+      - run: node scripts/check-docs.mjs
+      - run: node --test "scripts/*.test.mjs"
+
+  overlays:
+    needs: plan
+    if: needs.plan.outputs.overlays == 'true'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: node products/overlays/scripts/check-cargo-version.mjs
+      - run: node --test products/overlays/scripts/check-cargo-version.test.mjs
+      - run: node scripts/product.mjs validate overlays
+      - run: node scripts/product.mjs test overlays
+      - run: node scripts/product.mjs build overlays
+
+  insights:
+    needs: plan
+    if: needs.plan.outputs.insights == 'true'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: apexracers
+          POSTGRES_USER: apexracers
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U apexracers" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DRIVER_PRIVACY_EVIDENCE_DIR: ${{ github.workspace }}/TestResults/privacy
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - run: npm ci
+        working-directory: products/insights/web
+      - run: node scripts/product.mjs validate insights
+      - run: npm run build
+        working-directory: products/insights/web
+      - run: npx prettier --check .
+        working-directory: products/insights/web
+      - run: npx vitest run --coverage
+        working-directory: products/insights/web
+      - run: python3 -m unittest discover -s scripts -p '*_tests.py'
+        working-directory: products/insights
+      - run: npx playwright install --with-deps chromium
+        working-directory: products/insights/web
+      - name: Record backend coverage and original privacy results
+        working-directory: products/insights
+        run: |
+          python3 scripts/driver-privacy-contract.py start "$DRIVER_PRIVACY_EVIDENCE_DIR"
+          dotnet test --project src/ApexRacers.Tests/ApexRacers.Tests.csproj --configuration Release --no-build \
+            --coverage --coverage-output coverage.cobertura.xml --coverage-output-format cobertura \
+            --coverage-settings "$PWD/coverage.runsettings" --report-xunit-trx \
+            --report-xunit-trx-filename backend.trx --results-directory "$DRIVER_PRIVACY_EVIDENCE_DIR"
+      - name: Require 85% line and branch coverage
+        shell: pwsh
+        run: |
+          [xml]$report = Get-Content -Raw "$env:DRIVER_PRIVACY_EVIDENCE_DIR/coverage.cobertura.xml"
+          foreach ($metric in 'line-rate', 'branch-rate') {
+            $rate = [double]$report.coverage.GetAttribute($metric)
+            if (-not ($rate -ge 0.85)) { throw "$metric below 85% ($rate)" }
+          }
+      - run: npx playwright test --config playwright.privacy.config.ts --reporter=json
+        working-directory: products/insights/web
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ env.DRIVER_PRIVACY_EVIDENCE_DIR }}/browser.json
+      # This step runs only when both original test processes exited successfully.
+      - run: python3 scripts/driver-privacy-contract.py collect "$DRIVER_PRIVACY_EVIDENCE_DIR" --backend-exit 0 --browser-exit 0
+        working-directory: products/insights
+      - name: Exercise the synthetic catalog and demo
+        working-directory: products/insights
+        shell: bash
+        env:
+          ASPNETCORE_ENVIRONMENT: Development
+          ASPNETCORE_URLS: http://localhost:8080
+          DATABASE_CONNECTION_STRING: Host=localhost;Port=5432;Database=apexracers;Username=apexracers;Password=postgres
+          JWT_SIGNING_KEY: ci-e2e-signing-key-not-a-secret-0123456789abcdef
+          E2E_DATABASE_URL: postgresql://apexracers:postgres@localhost:5432/apexracers
+          E2E_DEMO: "1"
+          DEV_MAIL_DROP_PATH: ${{ runner.temp }}/mail
+          E2E_MAIL_DIR: ${{ runner.temp }}/mail
+          AUTH_RATE_LIMIT_PERMIT_PER_MINUTE: "1000"
+          GLOBAL_RATE_LIMIT_PERMIT_PER_MINUTE: "10000"
+        run: |
+          mkdir -p src/ApexRacers.Api/wwwroot
+          cp -r web/dist/. src/ApexRacers.Api/wwwroot/
+          dotnet run --project src/ApexRacers.Seeder -- --ci --demo
+          psql "$E2E_DATABASE_URL" -v ON_ERROR_STOP=1 \
+            -c "UPDATE iracing.\"FeatureFlags\" SET \"IsEnabled\" = true, \"MinimumRole\" = 'Standard' WHERE \"Key\" = 'iracing-demo';" | grep -x 'UPDATE 1'
+          cd web
+          npm run test:e2e
+
+  site:
+    needs: plan
+    if: needs.plan.outputs.site == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: node site/build.mjs --check
+
+  gate:
+    name: Unified CI
+    needs: [plan, overlays, insights, site]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: node scripts/ci.mjs gate <<< "$RESULTS"

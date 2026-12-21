@@ -1,4 +1,5 @@
 {
+  "consumers": ["site"],
   "archiveSha256": "bfd0d8b69009721f4c5af3cb0b21139af9c6139f7490f872aba30eb2126d5ab4",
   "files": {
     "Pursuit.svg": "98a277ae99b2d07025ede59a863c4842b5a9890d5d0cac6c5b28966622e6687c",

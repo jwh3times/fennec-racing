@@ -5,6 +5,10 @@ pins the SHA-256 from [decision #8](https://github.com/jwh3times/fennec-racing/i
 and the hash of each of the 135 files in the bundle. Treat a change to these hashes
 as a new kit review. Never refresh them to make a failed check pass.
 
+The manifest's `consumers` list selects [pull request checks](../../CONTRIBUTING.md#pull-request-checks)
+for brand changes. Include each job that uses the kit (`site`, `insights` or
+`overlays`). An empty list or unknown job fails the check.
+
 ## Build and verify
 
 Keep the original ZIP and both working directories outside the checkout. In PowerShell
