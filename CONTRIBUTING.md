@@ -14,8 +14,8 @@ suite decisions, tooling and [snapshot imports](docs/import-snapshots.md).
 ## Running the suite tools
 
 Use Node 26 at the root. No root package install is needed. The
-[Overlays rehearsal](products/overlays/IMPORT.md) supports all three actions.
-Insights and `both` require the Insights import. Run
+[Overlays](products/overlays/IMPORT.md) and [Insights](products/insights/IMPORT.md)
+rehearsals support all three actions. Run
 `node --test scripts/product.test.mjs` for both products with temporary workspaces.
 
 Choose one action and one target. For example, run
@@ -49,7 +49,9 @@ Avoid per-tick allocation. Use synthetic fixtures and keep recordings out of Git
 ### Fennec Insights
 
 Use the .NET 10 SDK selected by `global.json`, Microsoft.Testing.Platform
-and Docker for PostgreSQL integration tests. Manage versions in
+and Docker for PostgreSQL and Azurite tests. The restore test uses Git to
+fetch a pinned historical API from GitHub into a temporary repository.
+Manage versions in
 `Directory.Packages.props`. Include EF migrations and their model snapshot
 together. Keep measured backend line and branch coverage each above 85%.
 

@@ -1,0 +1,88 @@
+# Fennec Insights import
+
+This rehearsal uses [ApexRacers at a152fe3](https://github.com/jwh3times/apexracers/tree/a152fe3d409ddf8d43109faeef7ebdf701d623df).
+The original repository owns releases and deployments until cutover. Its names
+remain in the solution, binaries, client and historical records. Read its workflow
+and infrastructure references in that context. Keep local test data synthetic.
+
+## Reproduce the selection
+
+Use the [snapshot procedure](../../docs/import-snapshots.md) with the
+[Insights pin](../../scripts/import-pins.json). Two unmodified imports checked
+1,357 tracked entries each, including the executable hook. Both manifest SHA-256
+digests were `8bb6a7809bf92741f3eac38a7c5f5502382d98e87b80e903f0719175ab9384ef`.
+
+For a second pass, traverse the raw manifest in order. For each match append
+a rule with keys `path`, `sha256`, `reason` and then `exclude` set to true,
+or `to` for the single move. Use source paths and digests and the exact reasons
+below. Retain all other entries unchanged, including the product verification
+guide, solution checkout attributes, central package versions and web lockfile.
+
+| Paths relative to source | Reason | Action |
+| --- | --- | --- |
+| `CONTEXT.md` | `product glossary` | Move to `GLOSSARY.md` |
+| `.agents/`, `.claude/`, `.codex/`, `.github/`, `docs/agents/` except `verification.md` | `suite configuration and policy` | Exclude |
+| Root `CLAUDE.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `SUPPORT.md`, `skills-lock.json`, `package.json`, `.mcp.json` | `suite configuration and policy` | Exclude |
+| `scripts/deploy-ingestion*.mjs` | `source deployment` | Exclude |
+| Other `.mjs` files under `scripts/` | `suite scripts` | Exclude |
+| `infra/.gitkeep` | `empty placeholder` | Exclude |
+
+Two independent runs selected 987 files and excluded 370. The selected manifest
+SHA-256 was `ff8d659cd9e8433222e0a8c7ed6b74877c6df1ae6572009edd6c1065f7e6d031`.
+In the scratch tree, `git write-tree --prefix=products/insights/` yielded
+`294584dda1efbafd7167654d68fe074a296c2f45`. Keep this intermediate tree and
+its inventories outside the suite. Compare each path, blob and mode from
+`git ls-files --stage products/insights` in both roots against the changes below.
+
+## Adaptations before committing
+
+- Remove local paths and operator links from the guides, writer inventory,
+  API and seeder comments. Make paths relative in the historical
+  `backend-async-411.json` and `coverage-preservation-408.json` reports.
+  Their measurements are historical. The files have new byte digests.
+- Link the [glossary](GLOSSARY.md) from suite and product docs and update XML
+  comment references. Route contribution, security and agent policy to the suite.
+  Link historical automation to the original source. Preserve numbered ADRs,
+  research, the [license](LICENSE) and [notices](THIRD_PARTY_NOTICES.md).
+  Keep the reviewed `FieldPercentile.cs` byte-identical for catalog admission.
+  Its historical `CONTEXT.md` means the Insights glossary. Refresh the privacy
+  matrix source digest for the follow-up link relocation only. All matrix
+  rows and the catalog review receipt remain unchanged.
+- Nest all 309 dated sections under “Before Fennec Racing” in the
+  [changelog](CHANGELOG.md). Keep version comparisons pointed at the source.
+- Trim trailing blank lines in `DemoTransitionTests.cs`. The restore fixture
+  in `LegacyApiProcess.cs` fetches only the pinned historical commit into
+  a temporary bare repository and archives it there. Clear read-only Git
+  objects before Windows cleanup. Measure Git init, fetch and archive separately.
+  The real legacy API and assertions stay intact.
+
+## Verify independently
+
+Use an isolated checkout with no Overlays directory. For a staged import,
+export `products/insights/` and `scripts/product.mjs` from the index to two
+empty local directories. Use Node 26, the .NET 10 SDK selected by `global.json`,
+Docker for PostgreSQL and Azurite, and Git with read access to GitHub for the
+[legacy restore test](docs/research/driver-migration-restore.md). No application
+credentials or live database are needed. Install with `npm ci` in each `web/`.
+
+1. From the first `products/insights/` run `dotnet build --configuration Release`
+   and `dotnet test`. In `web/` run `npm run build`, `npm run test` and
+   `npx prettier --check .`.
+2. From the second suite root run `node scripts/product.mjs build insights`,
+   `node scripts/product.mjs validate insights` and `node scripts/product.mjs test insights`.
+   Compare executed test counts with the native runs.
+3. In a Linux Git checkout with the product tracked, run
+   `python3 -m unittest discover -s scripts -p '*_tests.py'` from the product.
+   Research probes rely on POSIX path separators, executable scripts and SIGTERM.
+4. For the [browser privacy cases](web/README.md), use the first build with Chromium
+   installed. In `web/` run `npx playwright test --config playwright.privacy.config.ts`.
+   The fixture starts isolated hosts and exercises the built application.
+5. In a separate Git checkout containing the suite except `products/overlays/`,
+   run `node scripts/check-docs.mjs`. Inspect every diagnostic. Only suite links
+   and doc map entries targeting absent Overlays files are expected. Require
+   zero Insights errors and a clean check in the full suite checkout.
+6. Run [backend coverage](AGENTS.md#commands) and `npx vitest run --coverage`
+   in the web directory for frontend coverage. Compare the affected restore
+   test's coverage with the pinned source whenever changing the harness.
+   Run `npm run test:e2e` in `web/` with the [local synthetic stack](web/README.md).
+   Deployment rehearsals remain separate from these workspace checks.

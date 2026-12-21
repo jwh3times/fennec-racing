@@ -1,0 +1,71 @@
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <!--
+      Also override transitive package versions. Without this, Npgsql 10.0.1
+      pulls EF Core 10.0.4 as a transitive dep even though we declare 10.0.7
+      above — causing CS1705 when a project references ApexRacers.Data (which
+      compiled against 10.0.7 via the Design package).
+    -->
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+  </PropertyGroup>
+  <ItemGroup>
+    <!--
+      Pin the entire EF Core family to the same patch so projects that reference
+      each other never see split assembly versions (e.g. Npgsql 10.0.1 brings
+      EF Core 10.0.4 but Microsoft.EntityFrameworkCore.Design 10.0.7 requires
+      10.0.7 — without a common floor that produces MSB3277 warnings).
+    -->
+    <PackageVersion Include="Aydsko.iRacingData" Version="2603.0.0" />
+    <PackageVersion Include="Azure.Communication.Email" Version="1.1.0" />
+    <PackageVersion Include="Azure.Extensions.AspNetCore.Configuration.Secrets" Version="1.5.2" />
+    <PackageVersion Include="Azure.Extensions.AspNetCore.DataProtection.Keys" Version="1.6.5" />
+    <PackageVersion Include="Azure.Identity" Version="1.21.0" />
+    <PackageVersion Include="Azure.Monitor.OpenTelemetry.Exporter" Version="1.10.0" />
+    <PackageVersion Include="Azure.Storage.Blobs" Version="12.30.2" />
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.DataProtection.EntityFrameworkCore" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+    <PackageVersion Include="Npgsql.OpenTelemetry" Version="10.0.4" />
+    <PackageVersion Include="NSubstitute" Version="6.2.0" />
+    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.22.0" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.22.0" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.22.0" />
+    <PackageVersion Include="Scalar.AspNetCore" Version="3.5.2" />
+    <!-- Test packages -->
+    <PackageVersion Include="xunit.v3.mtp-v2" Version="4.0.4" />
+    <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
+    <PackageVersion Include="Testcontainers.Azurite" Version="4.17.0" />
+    <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
+    <PackageVersion Include="Testcontainers.XunitV3" Version="4.17.0" />
+    <!-- Testcontainers 4.13.0 brings SSH.NET 2025.1.0; 2026.0.0 fixes GHSA-q939-rpr3-3284. -->
+    <PackageVersion Include="SSH.NET" Version="2026.0.0" />
+    <!--
+      Transitive pin (CentralPackageTransitivePinningEnabled) to remediate the
+      SQLitePCLRaw.lib.e_sqlite3 advisory (SQLite < 3.50.2 memory corruption).
+      EF Core 10.0.9's Sqlite provider pulls SQLitePCLRaw.bundle_e_sqlite3 + .core 2.1.11,
+      and lib.e_sqlite3 is stuck at 2.1.11 (no patched 2.1.x exists). SQLitePCLRaw 3.0.x is
+      an API-compatible repackaging that replaces lib.e_sqlite3 with SourceGear.sqlite3
+      (>= 3.50.4.5, i.e. SQLite >= 3.50.2 — patched), so pinning the bundle + core to 3.0.x
+      drops the vulnerable native package from the graph. Sqlite is test-only here (the app
+      uses Npgsql), so this only affects ApexRacers.Tests.
+    -->
+    <PackageVersion Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.3" />
+    <PackageVersion Include="SQLitePCLRaw.core" Version="3.0.3" />
+    <!--
+      Transitive pin for GHSA-jhxf-6qff-p2jg (CVE-2026-128145, .NET DoS; fixed in 10.0.16).
+      Microsoft.IdentityModel.Tokens (via JwtBearer) requires Microsoft.Bcl.Cryptography 10.0.2,
+      and even IdentityModel 8.25.0 still does, so no direct bump clears it.
+    -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+  </ItemGroup>
+</Project>

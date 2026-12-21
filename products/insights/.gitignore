@@ -1,0 +1,71 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+*.userprefs
+.nuget/
+*.nupkg
+*.snupkg
+project.lock.json
+artifacts/
+_ReSharper*/
+*.resharper
+.idea/
+*.DotSettings.user
+
+# EF Core tools output (keep Migrations/ committed)
+*.ef.json
+
+# Node / Vite
+web/node_modules/
+web/dist/
+web/playwright-report/
+web/test-results/
+web/blob-report/
+web/.env
+web/.env.local
+web/.env.*.local
+web/npm-debug.log*
+web/yarn-debug.log*
+web/yarn-error.log*
+web/pnpm-debug.log*
+
+# Environment secrets (never commit)
+.env
+.env.local
+*.secrets.json
+
+# Docker overrides (local only)
+docker-compose.override.yml
+
+# OS
+.DS_Store
+Thumbs.db
+*.log
+
+# Azure
+.azure/
+
+# Claude Code local settings
+.claude/settings.local.json
+
+# Local agent/planning workspaces (kept on disk, not published)
+.superpowers/
+docs/superpowers/
+
+# Test coverage output (ephemeral — never commit)
+coverage*/
+coverage-report/
+TestResults/
+__pycache__/
+
+# Seed Screenshots
+src/ApexRacers.Data/Seeds/Screenshots/
+
+# Optional standalone maintainer companion repository (cloned here; never part of this history)
+private/
+
+# Generated SPA copied into API for local built-app checks
+src/ApexRacers.Api/wwwroot/

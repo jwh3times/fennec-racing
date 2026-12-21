@@ -1,14 +1,14 @@
 # Glossary Map
 
-The Overlays glossary travels with its snapshot. Insights still uses its original
-repository until its glossary moves to `products/insights/GLOSSARY.md`.
+Each product's glossary travels with its snapshot. The Insights glossary
+preserves the domain context from the original repository.
 
 ## Contexts
 
 - [Fennec Overlays](products/overlays/GLOSSARY.md): the
   overlay a driver runs on Windows while racing, its widgets, layouts and themes, and the sims it
   reads from
-- [Fennec Insights](https://github.com/jwh3times/apexracers/blob/main/CONTEXT.md): the web app
+- [Fennec Insights](products/insights/GLOSSARY.md): the web app
   comparing a driver's weekly lap times with the whole field's, its Users, Drivers and their
   consent
 

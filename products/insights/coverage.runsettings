@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Configuration>
+  <CodeCoverage>
+    <!-- Only product assemblies belong in the backend coverage denominator. -->
+    <ModulePaths>
+      <Include>
+        <ModulePath>.*ApexRacers\..*\.dll$</ModulePath>
+      </Include>
+      <Exclude>
+        <ModulePath>.*ApexRacers\.Tests\.dll$</ModulePath>
+        <!-- The deliberately archived insecure binary is rollback-test input, not current product. -->
+        <ModulePath>.*[/\\]apexracers_restore_legacy_[^/\\]+[/\\].*</ModulePath>
+      </Exclude>
+    </ModulePaths>
+    <!--
+      Exclude generated/infrastructure code that has no business logic:
+        - Controllers      : parameter binding + Ok() only, per src/AGENTS.md
+        - EF Migrations    : auto-generated schema code
+        - Program          : startup wiring (includes HyphenToUnderscoreSecretManager)
+        - DesignTimeFactory: dotnet-ef dev tooling only
+        - Ingestion Worker : I/O orchestration shell; its decision/mapping logic lives in
+                             covered SubsessionIndexer, *Ingest, and *Mapper modules
+        - Seeder orchestration : Program, CiCatalogSeeder, DemoCacheSeeder are I/O/DB
+                             orchestration shells with no unit tests; the pure lap-gen
+                             helpers they call (SyntheticLaps) stay covered, as does the
+                             Verification namespace (DemoSeedVerifier — tested directly)
+    -->
+    <Functions>
+      <Exclude>
+        <Function>^ApexRacers\.Api\.Controllers\..*</Function>
+        <Function>^ApexRacers\.Data\.Migrations\..*</Function>
+        <Function>^Program\..*</Function>
+        <Function>^HyphenToUnderscoreSecretManager\..*</Function>
+        <Function>^ApexRacers\.Data\.DesignTimeDbContextFactory\..*</Function>
+        <Function>^ApexRacers\.Ingestion\.Worker\..*</Function>
+        <Function>^ApexRacers\.Seeder\.CiCatalogSeeder\..*</Function>
+        <Function>^ApexRacers\.Seeder\.CiCatalog\..*</Function>
+        <Function>^ApexRacers\.Seeder\.Demo\.DemoCacheSeeder\..*</Function>
+      </Exclude>
+    </Functions>
+    <Attributes>
+      <Exclude>
+        <Attribute>^System\.CodeDom\.Compiler\.GeneratedCodeAttribute$</Attribute>
+        <Attribute>^System\.Diagnostics\.CodeAnalysis\.ExcludeFromCodeCoverageAttribute$</Attribute>
+      </Exclude>
+    </Attributes>
+    <IncludeTestAssembly>false</IncludeTestAssembly>
+  </CodeCoverage>
+</Configuration>
