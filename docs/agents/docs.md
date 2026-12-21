@@ -2,6 +2,17 @@
 
 ## Doc map
 
+- `products/overlays/README.md`, `products/overlays/AGENTS.md` and
+  `products/overlays/IMPORT.md` cover use, native checks and snapshot provenance.
+  Review when the toolchain, setup or pin changes.
+- `products/overlays/GLOSSARY.md` defines product terms. Update with domain changes.
+- `products/overlays/CHANGELOG.md`, `products/overlays/changelog.d/README.md`
+  cover release history and fragments. Preserve the pre-migration entries.
+- `products/overlays/docs/ARCHITECTURE.md` records the native architecture and budgets.
+  Review when crate boundaries or performance goals change.
+- `products/overlays/docs/adr/*.md`, `products/overlays/docs/research/*.md` preserve
+  numbered product decisions and dated research. Add new records for later findings.
+
 - `CONTRIBUTING.md` covers ownership, native commands and product checks. Update
   alongside toolchains, repository policy and delegation changes.
 - `SECURITY.md`, `SUPPORT.md` and `CODE_OF_CONDUCT.md` cover reporting channels and

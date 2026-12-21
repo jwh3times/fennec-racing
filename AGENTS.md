@@ -9,10 +9,10 @@ Engineer Overlays, in `jwh3times/RaceEngineerOverlays`) is the overlay a driver 
 while racing. **Fennec Insights** (formerly ApexRacers, in `jwh3times/apexracers`) is a web app
 comparing a driver's weekly lap times with the whole field's. Licensed AGPL-3.0-only.
 
-Until the cutover this private repository holds a local site preview and the plan and tooling for bringing both products
-here ([ADR 0001](docs/adr/0001-one-monorepo-for-both-products.md)). Each product is still built,
-released and deployed from its own repository, and product code changes go there. The issues and
-board track the move.
+This repository holds the [Overlays rehearsal](products/overlays/AGENTS.md),
+local site preview and migration tooling ([ADR 0001](docs/adr/0001-one-monorepo-for-both-products.md)).
+Until cutover, make product fixes and releases in the original repositories.
+Use the snapshots here for migration work only.
 
 [`GLOSSARY-MAP.md`](GLOSSARY-MAP.md) points to each product's glossary. Use their terms, and say
 which product's sense of "Driver" you mean.
@@ -21,8 +21,8 @@ which product's sense of "Driver" you mean.
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) for the native commands and the
 `node scripts/product.mjs <build|test|validate> <overlays|insights|both>` entry point.
-Before import the product trees are absent. Exercise delegation with
-`node --test scripts/product.test.mjs` using the isolated fixtures.
+Overlays is available on Windows. Insights is pending import. Exercise routing
+for both with `node --test scripts/product.test.mjs` using isolated fixtures.
 
 The optional maintainer checkout under `private/` has its own history. Never stage it in
 this repository, delete it during cleanup or include it in build or publication outputs.

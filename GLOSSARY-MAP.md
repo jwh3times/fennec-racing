@@ -1,12 +1,11 @@
 # Glossary Map
 
-Fennec Racing has two products, each with its own language. Until the cutover, each glossary lives
-in its product's own repository; afterwards, at `products/overlays/GLOSSARY.md` and
-`products/insights/GLOSSARY.md`.
+The Overlays glossary travels with its snapshot. Insights still uses its original
+repository until its glossary moves to `products/insights/GLOSSARY.md`.
 
 ## Contexts
 
-- [Fennec Overlays](https://github.com/jwh3times/RaceEngineerOverlays/blob/main/GLOSSARY.md): the
+- [Fennec Overlays](products/overlays/GLOSSARY.md): the
   overlay a driver runs on Windows while racing, its widgets, layouts and themes, and the sims it
   reads from
 - [Fennec Insights](https://github.com/jwh3times/apexracers/blob/main/CONTEXT.md): the web app

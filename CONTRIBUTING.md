@@ -13,12 +13,12 @@ suite decisions, tooling and [snapshot imports](docs/import-snapshots.md).
 
 ## Running the suite tools
 
-Use Node 26 at the root. No root package install is needed. Before import,
-run `node --test scripts/product.test.mjs` to exercise the command routing
-with temporary workspaces. The CLI reports a missing manifest until the
-selected product is present.
+Use Node 26 at the root. No root package install is needed. The
+[Overlays rehearsal](products/overlays/IMPORT.md) supports all three actions.
+Insights and `both` require the Insights import. Run
+`node --test scripts/product.test.mjs` for both products with temporary workspaces.
 
-After import, choose one action and one target. For example, run
+Choose one action and one target. For example, run
 `node scripts/product.mjs build overlays`, `node scripts/product.mjs test insights`
 or `node scripts/product.mjs validate both`. Each action accepts all three targets.
 The CLI checks the selected manifests first, runs Overlays before Insights

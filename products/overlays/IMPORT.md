@@ -1,0 +1,73 @@
+# Fennec Overlays import
+
+This Windows rehearsal uses [Race Engineer Overlays at 06064bed](https://github.com/jwh3times/RaceEngineerOverlays/tree/06064bedccbedc40a918f610757ae1ae7fb2d84f).
+The original repository still owns normal development, downloads and release history.
+The executable names, crate metadata, embedded icon and version line remain as built
+at the pin. No Insights checkout, account, recording or running sim is required.
+
+## Reproduce the selection
+
+Follow the [snapshot procedure](../../docs/import-snapshots.md) with the
+[Overlays pin](../../scripts/import-pins.json). Verify two raw inventories before
+selecting files. Both had 564 entries and the same SHA-256 digest
+`f3e58faf9c9a1dd9a7ea44e0f983bb61b3d6dbd09021cd676d704b6a9be9d0a7`.
+
+For the second pass, walk the raw manifest's files in their original order.
+Keep `assets/brand/favicon.ico` (embedded by the tray and its test),
+`scripts/check-cargo-version.mjs` and `scripts/check-cargo-version.test.mjs`.
+Keep `.gitattributes` so the staged product has the source checkout rules.
+For each remaining match below append a private exclusion rule in the order
+`path`, `sha256`, `reason`, `exclude`. Use the source path and digest, the exact
+reason below and `true`. Keep every unmatched file in place without transforms.
+
+| Source paths relative to the pin | Reason |
+| --- | --- |
+| `.agents/`, `.claude/`, `.github/`, `docs/agents/`, `.nvmrc`, `CLAUDE.md`, `SECURITY.md`, `CONTRIBUTING.md`, `skills-lock.json` | `suite` |
+| Remaining `assets/` and all of `site/` | `legacy site or unused artwork` |
+| Remaining `scripts/` | `shared script or retired site and campaign tooling` |
+
+The root owns policy, shared tools and agent configuration. Source workflows
+stay in the original repository. The legacy site and its fonts and notices
+stay together there. The product retains its own [license](LICENSE).
+
+Repeat create and check with that private plan. Both selected inventories
+retained 112 files and recorded 452 exclusions with manifest SHA-256
+`12149f57fc84982ab6681763021de222257afa2c4b279ba6d96dc8321194fa09`.
+From the verified scratch tree, `git write-tree --prefix=products/overlays/`
+must match the initial import's product tree
+`0fab321507112de650862070fa06d789ca8049eb`. Compare the paths, modes and
+blob IDs from `git ls-files --stage products/overlays` at both roots before
+adapting. Keep reports and the scratch index outside the monorepo.
+
+## Adaptations
+
+From the suite root, compare with the selected tree using
+`git diff 40e8890f81e1ba1947c9ca5eda738f3138c4b7d1 HEAD -- products/overlays`.
+The import changes only documentation after selection.
+
+- [README](README.md) and [agent guidance](AGENTS.md) point to suite policy,
+  describe the rehearsal and omit the legacy site and duplicate agent setup.
+- [Changelog](CHANGELOG.md) nests all 66 original versions under “Before Fennec Racing”.
+  The [fragment guide](changelog.d/README.md) labels the old workflow as historical.
+- This record documents selection and verification. Paths in the original
+  [architecture](docs/ARCHITECTURE.md), decisions and research describe the source
+  repository at the time. The [suite release settings](../../docs/agents/releases.md)
+  govern this rehearsal.
+
+## Verify on Windows
+
+Use Rust 1.100 and Node 26. From this folder run `node scripts/check-cargo-version.mjs`,
+`node --test scripts/check-cargo-version.test.mjs`, `cargo build --workspace --release --locked`
+and `cargo test --workspace --locked`. Capture both release executables' `--version`
+through a pipe and compare with `VERSION`.
+
+From the suite root run the following with a separate fresh `CARGO_TARGET_DIR`
+for the delegated build. Check that `products/insights/` is absent when verifying
+independence on this import.
+
+```sh
+node scripts/product.mjs build overlays
+node scripts/product.mjs test overlays
+node scripts/product.mjs validate overlays
+node scripts/check-docs.mjs
+```

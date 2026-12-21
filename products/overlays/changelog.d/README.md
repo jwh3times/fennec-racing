@@ -1,4 +1,11 @@
-# Changelog fragments
+# Overlays changelog fragments
+
+The original repository uses the following procedure under
+[ADR 0001](../docs/adr/0001-stamp-changelog-on-tag.md). During rehearsal the
+[suite release settings](../../../docs/agents/releases.md) apply here.
+There is no automatic stamp or tag in this checkout.
+
+## Original workflow
 
 Each branch writes its changelog entries here, in one file named for the branch with each `/`
 replaced by `-` (`feat/42-delta-bar` → `feat-42-delta-bar.md`). `/open-pr` writes it;
