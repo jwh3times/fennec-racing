@@ -1,0 +1,139 @@
+import { execFileSync } from "node:child_process";
+import { mkdirSync, rmdirSync } from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { isFragmentPath, parseFragment } from "./check-changelog.mjs";
+import { computeNextVersion } from "./next-version.mjs";
+import { mergeCategories, prTitleEntry, renderSection } from "./stamp-changelog.mjs";
+
+const products = ["overlays", "insights"];
+// Last unified-gate merge, after both snapshot imports.
+const baseline = "c6f9bb36f26f606747e9c0dfdbaf173a9cee7d22";
+function repository(cwd) {
+  return (...args) => execFileSync("git", args, { cwd, encoding: "utf8" }).trimEnd();
+}
+
+function changes(git, parent, sha) {
+  const fields = git("diff", "--name-status", "--no-renames", "-z", parent, sha, "--").split("\0");
+  const files = new Map();
+  for (let i = 0; i < fields.length - 1; i += 2) files.set(fields[i + 1], fields[i]);
+  return files;
+}
+
+function entries(git, parent, sha, dependency) {
+  const files = changes(git, parent, sha);
+  const paths = [...files.keys()];
+  const brand = paths.some(file => !file.endsWith(".md") &&
+    /^(assets\/brand\/|scripts\/brand(\.test)?\.mjs$)/.test(file));
+  const consumers = brand ? JSON.parse(git("show", sha + ":assets/brand/kit.json")).consumers : [];
+  const result = new Map();
+  for (const product of products) {
+    const prefix = `products/${product}/`;
+    const local = paths.filter(file => file.startsWith(prefix));
+    const affected = consumers.includes(product) || local.some(file =>
+      file === "products/insights/docs/design/driver-acceptance-and-rollout.md" ||
+      (!file.endsWith(".md") && !file.startsWith(prefix + "changelog.d/")));
+    const fragments = local.filter(file => files.get(file) === "A" && isFragmentPath(file.slice(prefix.length)));
+    if (!affected) {
+      if (fragments.length) throw new Error("Fragment for unaffected " + product);
+      continue;
+    }
+    const parsed = fragments.map(file => {
+      const { errors, categories } = parseFragment(git("show", sha + ":" + file));
+      if (errors.length || !categories.size) throw new Error("Invalid fragment " + file + ": " + errors.join(" "));
+      return categories;
+    });
+    if (!parsed.length) {
+      if (!dependency) throw new Error(product + " needs a fragment");
+      const title = prTitleEntry(git("log", "-1", "--format=%B", sha));
+      parsed.push(new Map([["Changed", [title]]]));
+    }
+    const file = prefix + "release-line";
+    const line = files.has(file) ? git("show", sha + ":" + file) : undefined;
+    result.set(product, { categories: mergeCategories(parsed), line });
+  }
+  return result;
+}
+
+function history(git, base, dependencies) {
+  const commits = git("rev-list", "--first-parent", "HEAD").split("\n");
+  const end = commits.indexOf(base);
+  if (end < 0) throw new Error("Baseline outside first-parent history");
+  const releases = [];
+  for (let i = end - 1; i >= 0; i--) {
+    const sha = commits[i];
+    const changes = entries(git, commits[i + 1], sha, dependencies.includes(sha));
+    for (const [product, { categories, line }] of changes) {
+      const tags = releases.filter(r => r.product === product).map(r => "v" + r.version);
+      const previous = tags.at(-1)?.slice(1).split(".").slice(0, 2).join(".") ?? "0.1";
+      if (line !== undefined) {
+        const [major, minor] = line.split(".").map(Number);
+        const [oldMajor, oldMinor] = previous.split(".").map(Number);
+        if ((!tags.length && line !== "0.1") || major < oldMajor ||
+            (major === oldMajor && minor < oldMinor)) {
+          throw new Error("Invalid release line for " + product + ": " + line);
+        }
+      }
+      const version = computeNextVersion((line ?? previous) + ".0", tags);
+      const date = git("log", "-1", "--format=%cs", sha);
+      const notes = renderSection({ version, date, categories });
+      releases.push({ product, sha, version, tag: product + "/v" + version, notes });
+    }
+  }
+  return releases;
+}
+
+async function deliver(target, releases) {
+  for (const release of releases) {
+    const files = await target.assets(release);
+    for (const name of ["CHANGELOG.md", ...files]) {
+      if (!await target.has(release, name)) {
+        await target.upload(release, name, name === "CHANGELOG.md" ? release.notes : undefined);
+      }
+    }
+    if (release.product === "insights" && !await target.deployed(release)) {
+      await target.deploy(release);
+    }
+  }
+}
+
+// Reconcile the whole ledger, including already tagged but incomplete releases.
+export async function publish(cwd, base, dependencies, publishers) {
+  const git = repository(cwd);
+  const lock = path.join(git("rev-parse", "--path-format=absolute", "--git-common-dir"), "release.lock");
+  mkdirSync(lock);
+  try {
+    const releases = history(git, base, dependencies);
+    const pending = new Map(releases.map(r => [r.tag, r.sha]));
+    for (const tag of git("tag", "--list", "overlays/v*", "insights/v*").split("\n")) {
+      if (!/\/v\d+\.\d+\.\d+$/.test(tag)) continue;
+      if (!pending.has(tag)) throw new Error("Unexpected tag " + tag);
+      if (git("rev-parse", "refs/tags/" + tag + "^{}") !== pending.get(tag)) {
+        throw new Error("Conflicting tag " + tag);
+      }
+      pending.delete(tag);
+    }
+    for (const [tag, sha] of pending) {
+      git("tag", "-a", tag, sha, "-m", "Release " + tag);
+    }
+    const outcomes = await Promise.allSettled(products.map(product =>
+      deliver(publishers[product], releases.filter(r => r.product === product))));
+    for (const outcome of outcomes) if (outcome.status === "rejected") throw outcome.reason;
+  } finally {
+    rmdirSync(lock);
+  }
+}
+
+if (import.meta.main) {
+  const git = repository(process.cwd());
+  const [command, base = baseline, ...args] = process.argv.slice(2);
+  if (command === "check") {
+    const [head, author] = args;
+    entries(git, git("merge-base", base, head), head, author === "dependabot[bot]");
+  } else if (command === "plan") {
+    console.log(JSON.stringify(history(git, base, args)));
+  } else if (command === "publish") {
+    const [adapter, ...dependencies] = args;
+    await publish(process.cwd(), base, dependencies, await import(pathToFileURL(adapter)));
+  } else throw new Error("Expected check, plan or publish");
+}
