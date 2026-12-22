@@ -42,7 +42,7 @@ permission and is compatible with version-level immutability.
 
 `{user}`, `{scope}`, `{operation}`, `{customer}` and `{release}` are HMAC-SHA256 segments under the *name* key, so no
 name carries a User ID, Customer ID or release ID. Payloads are AES-GCM encrypted under a separate
-*payload* key, with the blob name as associated data: a record copied under another name fails
+*payload* key, with the blob name in the associated data: a record copied under another name fails
 authentication rather than reading as a different fact. The records must decrypt, not just hash,
 because `IPublicationHistoryAuthority.ReadAsync()` returns raw `RecipientUserId` and dependency
 `DriverScope` values that the stores compare.
