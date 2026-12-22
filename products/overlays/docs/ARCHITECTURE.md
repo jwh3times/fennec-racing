@@ -234,7 +234,8 @@ map (2026-11-27 to 2026-12-07), which holds the decision behind each step.
 
 - **Core:** the iRacing reader, the model, the adapter, the CLI and `.irdt` tape playback.
 - **The model's Driver, and lap position without a sentinel** (slice 1).
-- **reo's own tapes:** `reo-tape`, `reo record`, and `--tape` for either format (slice 2).
+- **reo's own tapes:** `reo-tape`, `reo record`, and `--tape`, which detects the format from the
+  file (slice 2).
 - **The telemetry service:** `reo-service`, with the snapshot, session resets, Relative's derived
   state and the hand-off, and `reo check` running it over a whole tape (slice 3).
 - **Stack spike:** native against WebView2, measured live.

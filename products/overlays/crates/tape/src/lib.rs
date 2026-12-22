@@ -301,15 +301,23 @@ pub struct Reindexed {
 /// tape whose recorder crashed can jump again. An unfinished block at the end
 /// (cut off mid-write) is removed. [`convert`] does the same into a new file,
 /// which is the only way for a legacy `.reo-tape`: it is refused here, as
-/// [`Error::LegacyReadOnly`].
+/// [`Error::LegacyReadOnly`]. So is a tape whose index lists a block the scan
+/// doesn't find, as when the block is damaged: a new index would lose it.
 pub fn reindex(path: &Path) -> Result<Reindexed, Error> {
-    // Read before it is opened for writing, which a legacy tape never is.
-    let header = reader::read_file_header(&mut File::open(path)?)?;
+    // Read and checked before it is opened for writing, which a legacy or a
+    // damaged tape never is.
+    let mut file = File::open(path)?;
+    let header = reader::read_file_header(&mut file)?;
     if header.container == Container::LegacyReo {
         return Err(Error::LegacyReadOnly);
     }
-    let mut file = OpenOptions::new().read(true).write(true).open(path)?;
     let scan = reader::scan_blocks(&mut file, header.data_start)?;
+    if let Some(index) = reader::read_index(&mut file, &header)?
+        && !index.iter().all(|e| scan.has_block_at(e.offset))
+    {
+        return Err(bad("a block the index lists is corrupt"));
+    }
+    let mut file = OpenOptions::new().write(true).open(path)?;
     let mut tail = Vec::new();
     encode_index(&scan.blocks, scan.end, &mut tail);
     file.set_len(scan.end)?;

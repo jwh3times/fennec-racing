@@ -53,7 +53,8 @@ The initial import changed only documentation after selection. Later changes are
 
 - New recordings are `.fennec-tape` files, for
   [suite issue #34](https://github.com/jwh3times/fennec-racing/issues/34). `.reo-tape` files
-  stay readable and are never written to. Synthetic
+  stay readable and are never written to. In a tape with an index, a block whose kind is damaged
+  is now an error instead of being skipped or ending playback. Synthetic
   [tape](crates/tape/tests/fixtures/reo-tape-v1.bin), [layout](apps/reo-app/fixtures/layout-v1.toml)
   and [theme](apps/reo-app/fixtures/theme-v1.toml) fixtures hold the version 1 formats as they
   were at the pin. Regenerate none of them on a refresh.

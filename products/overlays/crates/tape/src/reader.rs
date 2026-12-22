@@ -45,12 +45,13 @@ type Span = (u16, Stamp, usize, usize);
 impl TapeReader {
     /// Reads the file header and, if the tape has one, the index.
     pub(crate) fn open(mut file: File) -> Result<Self, Error> {
+        let header = read_file_header(&mut file)?;
+        let file_len = file.metadata()?.len();
+        let index = read_index(&mut file, &header)?;
         let FileHeader {
             container,
             data_start,
-        } = read_file_header(&mut file)?;
-        let file_len = file.metadata()?.len();
-        let index = read_index(&mut file, file_len, data_start, container);
+        } = header;
         file.seek(SeekFrom::Start(data_start))?;
         Ok(Self {
             container,
@@ -245,7 +246,7 @@ impl TapeReader {
             }
             self.next_chunk = end;
             if kind != CHUNK_BLOCK && self.index_lists(at) {
-                return Err(bad("a block's kind is corrupt"));
+                return Err(bad("a block the index lists is corrupt"));
             }
             match kind {
                 CHUNK_INDEX => {
@@ -340,6 +341,14 @@ pub(crate) struct Scan {
     pub cut_off: u64,
 }
 
+impl Scan {
+    pub(crate) fn has_block_at(&self, offset: u64) -> bool {
+        self.blocks
+            .binary_search_by_key(&offset, |b| b.offset)
+            .is_ok()
+    }
+}
+
 pub(crate) fn scan_blocks(file: &mut File, mut at: u64) -> Result<Scan, Error> {
     let len = file.metadata()?.len();
     let mut blocks = Vec::new();
@@ -415,12 +424,19 @@ pub(crate) fn read_file_header(file: &mut File) -> Result<FileHeader, Error> {
 }
 
 /// The index named by the trailer, if the tape has a valid one.
-fn read_index(
+pub(crate) fn read_index(
     file: &mut File,
-    file_len: u64,
-    data_start: u64,
-    container: Container,
-) -> Option<Vec<IndexEntry>> {
+    header: &FileHeader,
+) -> Result<Option<Vec<IndexEntry>>, Error> {
+    let file_len = file.metadata()?.len();
+    Ok(find_index(file, file_len, header))
+}
+
+fn find_index(file: &mut File, file_len: u64, header: &FileHeader) -> Option<Vec<IndexEntry>> {
+    let &FileHeader {
+        container,
+        data_start,
+    } = header;
     let min = data_start + (CHUNK_HEADER_LEN + INDEX_HEADER_LEN + TRAILER_LEN) as u64;
     if file_len < min {
         return None;
