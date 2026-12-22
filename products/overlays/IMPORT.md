@@ -110,6 +110,7 @@ These old names are deliberate, and permanent.
 | --- | --- | --- |
 | `%APPDATA%\reo\` | [settings.rs](apps/fennec-overlays/src/settings.rs), the app's tests and `packaging/` | Where Race Engineer Overlays kept a driver's layout and theme. The first run copies them from there and never writes to it. |
 | `Local\reo-app` | [instance.rs](apps/fennec-overlays/src/instance.rs) and the app's tests | The instance lock the old app holds. This app claims it before its own, `Local\FennecRacing.Overlays`, so the two never run at once. |
+| `reo-app.exe` | [check-installer.mjs](packaging/check-installer.mjs) | The old app's program. The check won't start while it runs. |
 | `.reo-tape`, `REO-TAPE`, `REOINDEX`, `Format::LegacyReo` | [the tape crate](crates/tape/src/format.rs), its tests and the ignore rules | Identify recordings made before Fennec Racing, which stay readable. |
 | [reo-tape-v1.bin](crates/tape/tests/fixtures/reo-tape-v1.bin), and "reo" inside the version 1 [layout](apps/fennec-overlays/fixtures/layout-v1.toml) and [theme](apps/fennec-overlays/fixtures/theme-v1.toml) | Test fixtures | Frozen copies of what the old app wrote. |
 

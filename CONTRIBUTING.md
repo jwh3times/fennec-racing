@@ -62,6 +62,8 @@ Keep the [full kit verification](assets/brand/README.md) and
 Use Windows and the Rust toolchain in `rust-toolchain.toml` with rustfmt,
 Clippy and the checked-in Cargo.lock. Check the windowless executable's
 `--version` output through a pipe. Preserve account-free, non-admin operation.
+[Packing the installer and the ZIP](products/overlays/README.md#packing-the-installer-and-the-zip)
+also needs the .NET SDK. CI doesn't run it.
 
 Copy validated data out of shared memory. Keep the adapter boundary at
 `crates/model`, use SI units and represent missing values with `None`.

@@ -228,8 +228,8 @@ map (2026-11-27 to 2026-12-07), which holds the decision behind each step.
   - Every merge to `main` mints a tagged prerelease, which the updater ignores.
   - The maintainer promotes a release, after `fennec-cli measure` passes, when users should have it.
   - Velopack offers only promoted releases.
-- **Release notes:** every promoted 0.x release's notes and the README's install section (written
-  for the hand-built zip, ahead of slice 6) say three things:
+- **Release notes:** every promoted 0.x release's notes and the README's install section say three
+  things:
   - Fennec Overlays is unsigned until 1.0, so SmartScreen asks for "More info → Run anyway";
   - Smart App Control, where it is on, blocks Fennec Overlays, and turning it off is the user's
     decision;
@@ -291,9 +291,9 @@ map (2026-11-27 to 2026-12-07), which holds the decision behind each step.
      [the visual identity decision](https://github.com/jwh3times/RaceEngineerOverlays/issues/64#issuecomment-7539162121):
      a dark slab of rows in Bahnschrift SemiCondensed with tabular figures, each car's class in the
      sim's class colour, and the driver's row marked in lime. Its colours and opacities come from
-     Race Engineer Overlays identity 1.0 (`assets/brand/`): a carbon slab, ice text and alloy
-     secondary figures, a car lapping the driver in coral and one the driver is lapping in blue,
-     and a car in the pits faded.
+     Race Engineer Overlays identity 1.0 (`assets/brand/` in the original repository): a carbon
+     slab, ice text and alloy secondary figures, a car lapping the driver in coral and one the
+     driver is lapping in blue, and a car in the pits faded.
    - **Displays,** as decided in
      [the slice's spec](https://github.com/jwh3times/RaceEngineerOverlays/issues/64):
      - The layout places each widget on a named monitor, at one of nine anchors with an offset and

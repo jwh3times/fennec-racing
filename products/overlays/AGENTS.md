@@ -99,7 +99,7 @@ tests with `node --test scripts/check-cargo-version.test.mjs`. Use the
 - `apps/fennec-cli`: developer CLI (`fennec-cli`).
 - `data/`: the data files Fennec Overlays ships, embedded in `fennec-overlays`: the default layout
   (`layout.toml`) and the default theme (`theme.toml`), each copied to the driver's settings folder
-  on first run.
+  on first run, unless the driver's own was copied from Race Engineer Overlays.
 - `packaging/`: `pack.mjs`, which makes the Velopack installer and the portable ZIP with the `vpk`
   version pinned in `dotnet-tools.json`, and `check-installer.mjs`, which tries them out. The package
   ID, `FennecRacing.Overlays`, is permanent.
