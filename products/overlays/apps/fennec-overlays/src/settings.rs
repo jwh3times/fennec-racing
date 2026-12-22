@@ -1,5 +1,5 @@
-//! The driver's settings folder, `%APPDATA%\reo\`, and the files in it: the
-//! layout and the theme, each read again when it changes.
+//! The driver's settings folder, `%APPDATA%\Fennec Racing\Overlays\`, and the
+//! files in it: the layout and the theme, each read again when it changes.
 
 use std::fs;
 use std::io::ErrorKind;
@@ -9,14 +9,19 @@ use anyhow::{Context, Result};
 use fennec_ui::Style;
 
 use crate::changes::{self, Stamp};
+use crate::import;
 use crate::layout::{self, Layout};
 use crate::theme;
 
-/// The driver's settings folder, created if missing. It keeps the old name
-/// until the installer copies a driver's files to the new one (#45).
-pub fn folder() -> Result<PathBuf> {
+/// The folder each Windows user's roaming settings are in.
+fn appdata() -> Result<PathBuf> {
     let appdata = std::env::var_os("APPDATA").context("APPDATA is not set")?;
-    let folder = PathBuf::from(appdata).join("reo");
+    Ok(PathBuf::from(appdata))
+}
+
+/// The driver's settings folder, created if missing.
+pub fn folder() -> Result<PathBuf> {
+    let folder = appdata()?.join("Fennec Racing").join("Overlays");
     fs::create_dir_all(&folder).with_context(|| format!("creating {}", folder.display()))?;
     Ok(folder)
 }
@@ -57,15 +62,25 @@ pub struct Files {
 }
 
 impl Files {
-    /// Each file in the settings folder, copied from the shipped default
-    /// first if missing. One that can't be had is logged.
+    /// Each file in the settings folder. A missing one is first copied from
+    /// Race Engineer Overlays' settings, or else from the shipped default. One
+    /// that can't be had is logged.
     pub fn find() -> Self {
         let folder = folder();
+        let held = match (appdata(), &folder) {
+            (Ok(appdata), Ok(folder)) => import::run(&appdata.join("reo"), folder),
+            _ => Vec::new(),
+        };
         let find = |name, default| {
             let path = folder
                 .as_ref()
                 .map_err(|e| anyhow::anyhow!("{e:#}"))
-                .and_then(|f| file(f, name, default));
+                .and_then(|f| match held.contains(&name) {
+                    // Its default is used, but not written: a file here would
+                    // stop the old one ever being copied.
+                    true => Ok(f.join(name)),
+                    false => file(f, name, default),
+                });
             path.inspect_err(|e| eprintln!("fennec-overlays: {e:#}; using the default {name}"))
                 .ok()
         };

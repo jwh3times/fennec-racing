@@ -1,6 +1,6 @@
-//! The log, in `%LOCALAPPDATA%\reo\logs\`: everything written to stderr, by
-//! this app and by every crate it runs, each line stamped with the local time.
-//! The last run's log is kept beside it.
+//! The log, in `%LOCALAPPDATA%\Fennec Racing\Overlays\logs\`: everything
+//! written to stderr, by this app and by every crate it runs, each line stamped
+//! with the local time. The last run's log is kept beside it.
 
 use std::fs::File;
 use std::io::{self, BufRead, BufReader, Write};
@@ -31,12 +31,15 @@ pub fn open(folder: &Path) -> io::Result<File> {
     File::create(log)
 }
 
-/// The log folder, `%LOCALAPPDATA%\reo\logs\`, created if missing. It keeps
-/// the old name until the installer moves it (#45).
+/// The log folder, created if missing. It is outside the folder Velopack
+/// installs to and deletes, `%LOCALAPPDATA%\FennecRacing.Overlays\`.
 pub fn folder() -> anyhow::Result<PathBuf> {
     use anyhow::Context;
     let local = std::env::var_os("LOCALAPPDATA").context("LOCALAPPDATA is not set")?;
-    let folder = PathBuf::from(local).join("reo").join("logs");
+    let folder = PathBuf::from(local)
+        .join("Fennec Racing")
+        .join("Overlays")
+        .join("logs");
     std::fs::create_dir_all(&folder).with_context(|| format!("creating {}", folder.display()))?;
     Ok(folder)
 }

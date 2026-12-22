@@ -5,12 +5,12 @@
 //! The driver starts it and leaves it running, before or after iRacing. It
 //! has no window and no console: it shows an icon in the notification area,
 //! with **Open settings folder** and **Quit**, and only one runs at a time.
-//! It logs to `%LOCALAPPDATA%\reo\logs\`, with a counters line about once a
-//! minute. Widgets are placed from the driver's layout file and drawn in
-//! their theme file (`layout.toml` and `theme.toml` in `%APPDATA%\reo\`),
-//! each copied from the shipped default on first run and read again within
-//! a second of being saved. Started from a terminal, it writes its log there
-//! too and Ctrl+C stops it.
+//! It logs to `%LOCALAPPDATA%\Fennec Racing\Overlays\logs\`, with a counters
+//! line about once a minute. Widgets are placed from the driver's layout file
+//! and drawn in their theme file (`layout.toml` and `theme.toml` in
+//! `%APPDATA%\Fennec Racing\Overlays\`), each copied from the shipped default
+//! on first run and read again within a second of being saved. Started from a
+//! terminal, it writes its log there too and Ctrl+C stops it.
 
 // No console window: fennec-overlays is a tray app. Tests keep the console.
 #![cfg_attr(all(windows, not(test)), windows_subsystem = "windows")]
@@ -29,6 +29,8 @@ mod changes;
 mod counters;
 #[cfg(windows)]
 mod ico;
+#[cfg(windows)]
+mod import;
 #[cfg(windows)]
 mod instance;
 #[cfg(windows)]
@@ -100,6 +102,18 @@ mod app {
     /// Set by Ctrl+C in the terminal fennec-overlays was started from.
     static STOP: AtomicBool = AtomicBool::new(false);
 
+    /// What Velopack starts the app with, followed by a version, as it installs,
+    /// updates and uninstalls it. It waits for the app to finish, and there is
+    /// nothing to do: it makes and removes the shortcuts itself. The `velopack`
+    /// crate answers these too, but the rest of it is for updates (#48), and by
+    /// default it applies one as the app starts.
+    const VELOPACK_HOOKS: [&str; 4] = [
+        "--veloapp-install",
+        "--veloapp-updated",
+        "--veloapp-obsolete",
+        "--veloapp-uninstall",
+    ];
+
     #[derive(Parser)]
     #[command(
         name = "fennec-overlays",
@@ -134,6 +148,10 @@ mod app {
     }
 
     pub fn main() -> ExitCode {
+        let first = std::env::args_os().nth(1).unwrap_or_default();
+        if VELOPACK_HOOKS.iter().any(|hook| first == *hook) {
+            return ExitCode::SUCCESS;
+        }
         attach_console();
         let args = match Args::try_parse() {
             Ok(args) => args,
@@ -152,9 +170,9 @@ mod app {
         }
 
         // A second instance finds the first one's claim and leaves, before it
-        // touches the first one's log.
-        let _instance = match Instance::claim(instance::NAME) {
-            Ok(Some(instance)) => instance,
+        // touches the first one's log or settings.
+        let _instance = match Instance::claim_all(&instance::NAMES) {
+            Ok(Some(claims)) => claims,
             Ok(None) => {
                 eprintln!("fennec-overlays: already running");
                 return ExitCode::SUCCESS;
@@ -211,11 +229,12 @@ mod app {
         // removed, and the flag outlives it.
         let _ = unsafe { SetConsoleCtrlHandler(Some(on_ctrl), true) };
 
+        let files = Files::find();
         match &args.tape {
-            Some(path) => run(TapeSource::open(path, args.speed)?),
+            Some(path) => run(TapeSource::open(path, args.speed)?, files),
             None => {
                 eprintln!("fennec-overlays: waiting for iRacing");
-                run(IRacingSource::live())
+                run(IRacingSource::live(), files)
             }
         }
     }
@@ -260,7 +279,7 @@ mod app {
         BOOL::from(true)
     }
 
-    fn run<S: TelemetrySource + 'static>(source: S) -> Result<()> {
+    fn run<S: TelemetrySource + 'static>(source: S, files: Files) -> Result<()> {
         let tray = Tray::new(CHECK, COUNTERS)?;
 
         let wake = Wake::new().context("creating the render thread's wake event")?;
@@ -269,7 +288,6 @@ mod app {
         service.set_notifier(move || waker.wake());
         let service = service.spawn().context("starting the telemetry service")?;
 
-        let files = Files::find();
         let mut changes = Changes::new(files.paths());
         let overlay = fennec_overlay::spawn(Snapshots(reader), load_settings(files), wake);
         let overlay = match overlay {
