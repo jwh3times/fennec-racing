@@ -6,8 +6,6 @@ using ApexRacers.Api.Dtos;
 using ApexRacers.Api.Services;
 using ApexRacers.Data;
 using ApexRacers.Tests.Helpers;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace ApexRacers.Tests.Services;
@@ -22,14 +20,14 @@ namespace ApexRacers.Tests.Services;
 public sealed class AccountDeletionHttpTests(PostgreSqlFixture postgres)
 {
     private const string Email = "http-deletion@example.com";
-    private const string Password = "SyntheticPass1234!";
+    private const string Password = SyntheticAccounts.Password;
     private CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
     public async Task Pending_Deletion_signs_out_refuses_sessions_and_cancelling_through_sign_in_restores_them()
     {
         await using var host = await OrdinaryApiHost.StartAsync(postgres, "deletion-http-synthetic", Ct);
-        await SeedUserAsync(host);
+        await SyntheticAccounts.CreateAsync(host.Options, Email);
         var session = await SignInAsync(host);
 
         using (var request = Authorized(HttpMethod.Post, "/api/auth/request-deletion", session.Token,
@@ -83,7 +81,7 @@ public sealed class AccountDeletionHttpTests(PostgreSqlFixture postgres)
     public async Task The_emailed_link_cancels_through_the_anonymous_route_and_the_cancellation_is_emailed()
     {
         await using var host = await OrdinaryApiHost.StartAsync(postgres, "deletion-link-synthetic", Ct);
-        await SeedUserAsync(host);
+        await SyntheticAccounts.CreateAsync(host.Options, Email);
         var session = await SignInAsync(host);
         using (var request = Authorized(HttpMethod.Post, "/api/auth/request-deletion", session.Token,
             new RequestAccountDeletionRequest(Password, Email)))
@@ -112,8 +110,8 @@ public sealed class AccountDeletionHttpTests(PostgreSqlFixture postgres)
     {
         const string adminEmail = "http-deletion-admin@example.com";
         await using var host = await OrdinaryApiHost.StartAsync(postgres, "deletion-admin-synthetic", Ct);
-        var userId = await SeedUserAsync(host);
-        await SeedUserAsync(host, adminEmail, "Admin");
+        var userId = (await SyntheticAccounts.CreateAsync(host.Options, Email)).Id;
+        await SyntheticAccounts.CreateAsync(host.Options, adminEmail, role: "Admin");
         var standard = await SignInAsync(host);
         var admin = await SignInAsync(host, adminEmail);
         var start = $"/api/admin/users/{userId:D}/deletion";
@@ -187,26 +185,5 @@ public sealed class AccountDeletionHttpTests(PostgreSqlFixture postgres)
         var request = new HttpRequestMessage(method, path);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return request;
-    }
-
-    /// <summary>Creates a confirmed account, in <paramref name="role"/> when one is named (the
-    /// API seeds the roles at startup).</summary>
-    private async Task<Guid> SeedUserAsync(OrdinaryApiHost host, string email = Email, string? role = null)
-    {
-        var services = new ServiceCollection();
-        services.AddLogging();
-        services.AddScoped(_ => new AppDbContext(host.Options));
-        services.AddIdentityCore<ApplicationUser>().AddRoles<IdentityRole<Guid>>().AddEntityFrameworkStores<AppDbContext>();
-        await using var provider = services.BuildServiceProvider();
-        await using var scope = provider.CreateAsyncScope();
-        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-        var user = new ApplicationUser
-        {
-            Id = Guid.NewGuid(), UserName = email, Email = email, EmailConfirmed = true, DisplayName = "Synthetic Deletion User",
-        };
-        Assert.True((await users.CreateAsync(user, Password)).Succeeded);
-        if (role is not null)
-            Assert.True((await users.AddToRoleAsync(user, role)).Succeeded);
-        return user.Id;
     }
 }

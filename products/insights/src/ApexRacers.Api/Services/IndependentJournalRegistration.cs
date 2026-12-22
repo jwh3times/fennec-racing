@@ -35,8 +35,8 @@ public static partial class IndependentJournalRegistration
     public const string WriteGenesisSetting = "INDEPENDENT_JOURNAL_WRITE_GENESIS";
 
     /// <summary>The format of new records: <c>apexracers</c> (the default) or <c>fennec</c>. Choosing
-    /// <c>fennec</c> is one-way: once a record is written in it, an ApexRacers build reads the
-    /// journal as unavailable, so it is set only when no such build will be restored.</summary>
+    /// <c>fennec</c> is one-way: an ApexRacers build refuses whatever depends on a record written in
+    /// it, so it is set only when no such build will be restored.</summary>
     public const string RecordFormatSetting = "INDEPENDENT_JOURNAL_RECORD_FORMAT";
 
     private static readonly string[] Required =

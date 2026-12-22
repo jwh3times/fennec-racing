@@ -5,13 +5,14 @@ using ApexRacers.Core.Models;
 using ApexRacers.Data;
 using ApexRacers.Tests.Helpers;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Xunit;
 
 namespace ApexRacers.Tests.Services;
 
 /// <summary>
-/// Account links an ApexRacers build emailed keep working until the moment they always expired, and
-/// not a moment longer, through the actual API (fennec-racing#36). Links are made from literal
+/// Account links an ApexRacers build emailed keep working until they always expired, and not after,
+/// to within ten minutes either way, through the actual API (fennec-racing#36). Links are made from literal
 /// ApexRacers names by <see cref="ApexRacersAccountLinks"/>, so these fail if a rename strands a
 /// link in someone's inbox. Each test keeps to the ten calls a minute the <c>auth</c> limiter allows.
 /// </summary>
@@ -71,7 +72,10 @@ public sealed class ApexRacersAccountLinkTests(PostgreSqlFixture postgres)
         var issuedAt = DateTimeOffset.UtcNow - Day - Margin;
         var unverified = await SyntheticAccounts.CreateAsync(host.Options, "unverified@example.com", confirmed: false);
         var active = await SyntheticAccounts.CreateAsync(host.Options, "active@example.com");
+        var locked = await SyntheticAccounts.CreateAsync(host.Options, "locked@example.com");
+        await LockOutAsync(host, locked.Id);
         var leaving = await SyntheticAccounts.CreateAsync(host.Options, "leaving@example.com");
+        await using var gate = await HoldDueDeletionsAsync(host);
         var request = await RequestDeletionAsync(host, leaving.Id, dueAt: DateTimeOffset.UtcNow - Margin);
         var before = await AccountsAsync(host);
 
@@ -81,6 +85,8 @@ public sealed class ApexRacersAccountLinkTests(PostgreSqlFixture postgres)
             new ConfirmEmailChangeRequest(active.Id, "moved@example.com", links.EmailChange(active, "moved@example.com", issuedAt))));
         Assert.Equal(HttpStatusCode.BadRequest, await PostAsync(host, "reset-password",
             new ResetPasswordRequest("active@example.com", links.PasswordReset(active, issuedAt), NewPassword)));
+        Assert.Equal(HttpStatusCode.BadRequest, await PostAsync(host, "reset-password",
+            new ResetPasswordRequest("locked@example.com", links.PasswordReset(locked, issuedAt), NewPassword)));
         Assert.Equal("expired", await CancelAsync(host, request, links.DeletionCancel(leaving, request.Id, request.RequestedAt)));
 
         Assert.Equal(before, await AccountsAsync(host));
@@ -141,6 +147,18 @@ public sealed class ApexRacersAccountLinkTests(PostgreSqlFixture postgres)
         await using var db = new AppDbContext(host.Options);
         db.SignInAddressFailures.Add(new() { Id = Guid.NewGuid(), UserId = userId, IpAddress = "127.0.0.1", FailureCount = 5, WindowStartedAt = now, LastFailureAt = now });
         await db.SaveChangesAsync(Ct);
+    }
+
+    /// <summary>Keeps the API's own deletion pass from removing an overdue account while a test asks
+    /// about its link, by holding the lock every pass takes (AccountDeletionCleanup's 634). It first
+    /// waits for a pass already running. The lock ends with the connection.</summary>
+    private static async Task<NpgsqlConnection> HoldDueDeletionsAsync(OrdinaryApiHost host)
+    {
+        var connection = new NpgsqlConnection(new NpgsqlConnectionStringBuilder(host.Connection) { Pooling = false }.ConnectionString);
+        await connection.OpenAsync(Ct);
+        await using var hold = new NpgsqlCommand("SELECT pg_advisory_lock(634)", connection);
+        await hold.ExecuteNonQueryAsync(Ct);
+        return connection;
     }
 
     private static async Task<AccountDeletionRequest> RequestDeletionAsync(OrdinaryApiHost host, Guid userId, DateTimeOffset dueAt)

@@ -1,10 +1,7 @@
-using System.Security.Cryptography;
 using ApexRacers.Data;
 using Microsoft.AspNetCore.DataProtection;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Xunit;
 
 namespace ApexRacers.Tests.Helpers;
 
@@ -65,29 +62,5 @@ internal sealed class ApexRacersAccountLinks(DbContextOptions<AppDbContext> opti
         services.AddScoped(_ => new AppDbContext(options));
         services.AddDataProtection().SetApplicationName(application).PersistKeysToDbContext<AppDbContext>();
         return services.BuildServiceProvider();
-    }
-}
-
-/// <summary>Accounts created the way the API stores them, with a password that signs in.</summary>
-internal static class SyntheticAccounts
-{
-    public const string Password = "SyntheticPass1234!";
-
-    public static async Task<ApplicationUser> CreateAsync(DbContextOptions<AppDbContext> options, string email, bool confirmed = true)
-    {
-        var services = new ServiceCollection();
-        services.AddLogging();
-        services.AddScoped(_ => new AppDbContext(options));
-        services.AddIdentityCore<ApplicationUser>().AddRoles<IdentityRole<Guid>>().AddEntityFrameworkStores<AppDbContext>();
-        await using var provider = services.BuildServiceProvider();
-        await using var scope = provider.CreateAsyncScope();
-        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-        var user = new ApplicationUser
-        {
-            Id = new Guid(RandomNumberGenerator.GetBytes(16)), UserName = email, Email = email,
-            EmailConfirmed = confirmed, DisplayName = "Synthetic " + email.Split('@')[0],
-        };
-        Assert.True((await users.CreateAsync(user, Password)).Succeeded);
-        return user;
     }
 }

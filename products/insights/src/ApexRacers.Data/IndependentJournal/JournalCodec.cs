@@ -70,16 +70,16 @@ internal sealed class JournalCodec
 
     // The identities below are part of stored, write-once records. They name the format, not the
     // product's current brand: never rename them.
-    private static byte[] AssociatedData(JournalRecordFormat format, string name) => Encoding.UTF8.GetBytes(format switch
+    private static (string RecordPrefix, string FingerprintPrefix) Identity(JournalRecordFormat format) => format switch
     {
-        JournalRecordFormat.ApexRacers => name,
-        JournalRecordFormat.Fennec => $"fennec-insights-journal:v2:{name}",
+        JournalRecordFormat.ApexRacers => ("", "apexracers-journal"),
+        JournalRecordFormat.Fennec => ("fennec-insights-journal:v2:", "fennec-insights-journal"),
         _ => throw new CryptographicException("Unrecognized journal record format."),
-    });
+    };
 
-    private static string Fingerprint(JournalRecordFormat format, string purpose, byte[] material)
-    {
-        var identity = format == JournalRecordFormat.ApexRacers ? "apexracers-journal" : "fennec-insights-journal";
-        return Convert.ToHexStringLower(SHA256.HashData([.. Encoding.UTF8.GetBytes($"{identity}-{purpose}:"), .. material]));
-    }
+    private static byte[] AssociatedData(JournalRecordFormat format, string name) =>
+        Encoding.UTF8.GetBytes(Identity(format).RecordPrefix + name);
+
+    private static string Fingerprint(JournalRecordFormat format, string purpose, byte[] material) =>
+        Convert.ToHexStringLower(SHA256.HashData([.. Encoding.UTF8.GetBytes($"{Identity(format).FingerprintPrefix}-{purpose}:"), .. material]));
 }

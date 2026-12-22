@@ -65,9 +65,12 @@ identities are part of stored records and stay fixed whatever the product is cal
 
 `INDEPENDENT_JOURNAL_RECORD_FORMAT` chooses the format of new records and of a newly provisioned
 genesis. The default is `apexracers`. **Choosing `fennec` can't be undone:** an ApexRacers build
-can't open a format 2 record, reads the journal as unavailable, and refuses Driver data and Real
-Field output with 503. Write-once storage can't take the record back. Set `fennec` only when no
-build from before this change will be restored. Setting it back to `apexracers` later is safe for a
+can't open a format 2 record, and write-once storage can't take the record back. That build refuses
+whatever depends on the record. A lifecycle record closes that Driver's or User's data, a release
+record closes the publication history, and a Field Exclusion record closes all Real Field output.
+A format 2 genesis closes everything. With a format 1 genesis, reads that meet no format 2 record
+still work, so the failure can be partial and appear late. Set `fennec` only when no build from
+before this change will be restored. Setting it back to `apexracers` later is safe for a
 build that reads both formats, but doesn't reopen the way back to one that doesn't.
 
 ## Semantics

@@ -29,6 +29,7 @@ public sealed class IdentityRenameRollbackTests(PostgreSqlFixture postgres)
     private const string RolePassword = "synthetic-role-password";
     private const string Returning = "returning@example.com";
     private const string Leaving = "leaving@example.com";
+    private const string Bystander = "bystander@example.com";
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
@@ -43,7 +44,7 @@ public sealed class IdentityRenameRollbackTests(PostgreSqlFixture postgres)
         var journal = await PersistedSyntheticJournal.CreateAsync(postgres, new LifecycleGates(), Ct);
 
         // Under the ApexRacers name: accounts, a session, both consents and an unread confirmation link.
-        ApplicationUser returning, leaving, unverified;
+        ApplicationUser returning, leaving, unverified, bystander;
         string confirmation;
         DriverScope scope;
         await using (var host = await OrdinaryApiHost.StartOverAsync(Connection(apexRacers), Ct))
@@ -51,6 +52,8 @@ public sealed class IdentityRenameRollbackTests(PostgreSqlFixture postgres)
             returning = await SyntheticAccounts.CreateAsync(host.Options, Returning);
             leaving = await SyntheticAccounts.CreateAsync(host.Options, Leaving);
             unverified = await SyntheticAccounts.CreateAsync(host.Options, "unverified@example.com", confirmed: false);
+            bystander = await SyntheticAccounts.CreateAsync(host.Options, Bystander);
+            await SignInAsync(host, Bystander);
             using (var links = new ApexRacersAccountLinks(host.Options))
                 confirmation = links.EmailConfirmation(unverified, DateTimeOffset.UtcNow);
             await SignInAsync(host, Returning);
@@ -64,8 +67,9 @@ public sealed class IdentityRenameRollbackTests(PostgreSqlFixture postgres)
             await db.SaveChangesAsync(Ct);
             await Authorization(db, journal).GrantAsync(scope, new DriverConsent(
                 DriverAuthorizationPolicy.PersonalConsentVersion, DriverAuthorizationPolicy.SharingConsentVersion), Ct);
+            await WaitForStartupPurgeAsync(host.Options);
         }
-        await SeedRaceAsync(Options(apexRacers));
+        await SeedRaceAndFollowAsync(Options(apexRacers), bystander.Id);
         var original = await CaptureAsync(apexRacers);
         Assert.All(RepresentativeTables, table => Assert.NotEmpty(original.Rows[table]));
 
@@ -115,14 +119,20 @@ public sealed class IdentityRenameRollbackTests(PostgreSqlFixture postgres)
         }
         var final = await CaptureAsync(apexRacers);
         Assert.All(UntouchedTables, table => Assert.Equal(original.Rows[table], final.Rows[table]));
+        // Only these three accounts did anything. No other row in any table may have changed.
+        string[] acted = [returning.Id.ToString(), leaving.Id.ToString(), unverified.Id.ToString()];
+        Assert.All(original.Rows, table => Assert.Empty(
+            table.Value.Where(row => !acted.Any(row.Contains)).Except(final.Rows[table.Key])));
+        Assert.All(BystanderTables, table => Assert.Contains(final.Rows[table], row => row.Contains(bystander.Id.ToString())));
         Assert.Equal(original.Schema, final.Schema);
     }
 
     // Each must hold rows, or the comparison proves nothing about it.
     private static readonly string[] RepresentativeTables =
     [
-        "identity.Users", "identity.Roles", "identity.RefreshTokens", "identity.KnownDevices", "identity.DataProtectionKeys",
-        "iracing.DriverAuthorizationGrants", "iracing.DriverProofReceipts", "iracing.FieldExclusions",
+        "identity.Users", "identity.Roles", "identity.UserRoles", "identity.RefreshTokens", "identity.KnownDevices", "identity.DataProtectionKeys",
+        "iracing.DriverAuthorizationGrants", "iracing.DriverProofReceipts", "iracing.FieldExclusions", "iracing.ScopedRivals",
+        "iracing.EvidenceCopyMarkers",
         "iracing.QuarantinedUploadedLaps", "iracing.RaceEvidenceSubsessions", "iracing.RaceEvidenceResults", "iracing.Seasons", "iracing.Weeks",
         "iracing.ProvenanceMigrationInventory", "iracing.__EFMigrationsHistory",
     ];
@@ -134,6 +144,10 @@ public sealed class IdentityRenameRollbackTests(PostgreSqlFixture postgres)
         "iracing.RaceEvidenceSubsessions", "iracing.RaceEvidenceResults", "iracing.Seasons", "iracing.Weeks",
         "iracing.ProvenanceMigrationInventory", "iracing.__EFMigrationsHistory",
     ];
+
+    // One account's links to what it owns: its role, session, device and Follow.
+    private static readonly string[] BystanderTables =
+        ["identity.Users", "identity.UserRoles", "identity.RefreshTokens", "identity.KnownDevices", "iracing.ScopedRivals"];
 
     private sealed record Identity(string Database, string Role);
     private sealed record Contents(SortedDictionary<string, List<string>> Rows, List<string> Schema);
@@ -163,9 +177,20 @@ public sealed class IdentityRenameRollbackTests(PostgreSqlFixture postgres)
         await migrator.MigrateAsync(cancellationToken: Ct);
     }
 
-    /// <summary>A race the API keeps. It erases the legacy one at startup, because nothing says where
-    /// that race came from.</summary>
-    private static async Task SeedRaceAsync(DbContextOptions<AppDbContext> options)
+    /// <summary>Waits until the API has erased the legacy race and Follow, which it does soon after
+    /// starting because nothing says where they came from. Stopping it sooner would leave that to a
+    /// later start, in the middle of the comparison.</summary>
+    private static async Task WaitForStartupPurgeAsync(DbContextOptions<AppDbContext> options)
+    {
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+        deadline.CancelAfter(TimeSpan.FromMinutes(1));
+        await using var db = new AppDbContext(options);
+        while (await db.Subsessions.IgnoreQueryFilters().AnyAsync(deadline.Token) || await db.Rivals.IgnoreQueryFilters().AnyAsync(deadline.Token))
+            await Task.Delay(100, deadline.Token);
+    }
+
+    /// <summary>A race and a Follow the API keeps, written as tracked Demo evidence.</summary>
+    private static async Task SeedRaceAndFollowAsync(DbContextOptions<AppDbContext> options, Guid followerId)
     {
         await using var db = new AppDbContext(options, new IRacingDataScope(DataProvenance.Demo));
         var writer = await SyntheticEvidenceWriter.OpenAsync(db, Ct);
@@ -174,6 +199,7 @@ public sealed class IdentityRenameRollbackTests(PostgreSqlFixture postgres)
         {
             SubsessionId = -36, CustId = 100001 + index, CarId = 40, CarClassId = 50, BestLapSeconds = 90 + index, FinishPosition = index,
         }));
+        db.Rivals.Add(new() { Id = Guid.NewGuid(), UserId = followerId, RivalCustId = 100002, DisplayName = "Synthetic rival", CreatedAt = DateTimeOffset.UtcNow });
         await writer.SaveChangesAsync(Ct);
     }
 

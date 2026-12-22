@@ -42,14 +42,16 @@ separate work; these tests do not certify arbitrary administrator raw-SQL activa
 giving the database and its application role the Fennec name in place, with `ALTER DATABASE … RENAME`
 and `ALTER ROLE … RENAME`, and taking it back. The database holds the legacy dataset below, carried
 up the real migration chain, plus current accounts, a session, both Driver consents, a Field
-Exclusion and a tracked Demo race.
+Exclusion, and a tracked Demo race and Follow.
 
 After each rename, every row of every table, and every column, constraint, index and trigger, equals
 what was there before it, migration history included, and the role still owns every table. The
 actual API runs under each name. While the database has the Fennec name, one User withdraws sharing
 consent and another asks for account deletion. After the rollback both choices still hold, the first
 User's personal consent is intact, the same passwords sign in, and a confirmation link sent before
-the first rename still works.
+the first rename still works. No row outside the accounts that acted has changed. Ordinary startup has
+no ownership-proof adapter, so consent is granted and withdrawn through `DriverAuthorization` in the
+test process, with synthetic proof and a synthetic journal, not over HTTP.
 
 PostgreSQL refuses to rename a database that has a session, so every client stops first. Renaming a
 role keeps its SCRAM password; an MD5 password would be cleared. The rehearsal covers the database
