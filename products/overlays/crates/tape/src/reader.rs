@@ -5,7 +5,7 @@
 use std::fs::File;
 use std::io::{BufReader, Read, Seek, SeekFrom};
 
-use reo_irsdk::layout::{HEADER_SIZE, VAR_HEADER_SIZE};
+use fennec_irsdk::layout::{HEADER_SIZE, VAR_HEADER_SIZE};
 use zstd::bulk::Decompressor;
 
 use crate::format::{
@@ -298,7 +298,7 @@ impl TapeReader {
             CODEC_STORED => return Err(bad("a block's size doesn't match its header")),
             other => {
                 return Err(bad(format!(
-                    "a block uses codec {other}, which this reo doesn't know"
+                    "a block uses codec {other}, which this build doesn't know"
                 )));
             }
         }
@@ -414,7 +414,7 @@ pub(crate) fn read_file_header(file: &mut File) -> Result<FileHeader, Error> {
     let sim = u16_at(&h, 14);
     if sim != SIM_IRACING {
         return Err(bad(format!(
-            "the tape holds sim {sim}, which this reo can't play"
+            "the tape holds sim {sim}, which this build can't play"
         )));
     }
     Ok(FileHeader {

@@ -1,4 +1,4 @@
-//! Reads irDashies `.irdt` telemetry tapes. Read-only: reo never writes them.
+//! Reads irDashies `.irdt` telemetry tapes. Read-only: nothing here writes them.
 //!
 //! The tape holds the original SDK header and variable table, then a stream of
 //! checksummed records: telemetry rows, session-info revisions, gaps and
@@ -8,7 +8,7 @@ use std::fs::File;
 use std::io::{BufReader, Read};
 use std::time::Duration;
 
-use reo_irsdk::layout::{HEADER_SIZE, Header, MAX_BUFS, VAR_HEADER_SIZE};
+use fennec_irsdk::layout::{HEADER_SIZE, Header, MAX_BUFS, VAR_HEADER_SIZE};
 
 use crate::format::{i32_at, u32_at, u64_at};
 use crate::image::MAX_MAPPING_SIZE;

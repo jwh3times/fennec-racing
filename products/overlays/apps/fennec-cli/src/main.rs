@@ -1,4 +1,4 @@
-//! `reo`: developer CLI for recording and inspecting telemetry and checking the
+//! `fennec-cli`: developer CLI for recording and inspecting telemetry and checking the
 //! core against tapes.
 
 mod record;
@@ -9,15 +9,15 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail};
 use clap::{Args, Parser, Subcommand};
-use reo_iracing::{Connection, IRacingSource};
-use reo_irsdk::{Client, SharedBuffer, SharedMemory, VarTable};
-use reo_model::{Poll, SessionInfo, Telemetry, TelemetrySource, TrackSurface};
-use reo_service::{Service, Snapshot, Step};
-use reo_tape::{Player, Record};
+use fennec_iracing::{Connection, IRacingSource};
+use fennec_irsdk::{Client, SharedBuffer, SharedMemory, VarTable};
+use fennec_model::{Poll, SessionInfo, Telemetry, TelemetrySource, TrackSurface};
+use fennec_service::{Service, Snapshot, Step};
+use fennec_tape::{Player, Record};
 
 #[derive(Parser)]
 #[command(
-    name = "reo",
+    name = "fennec-cli",
     version,
     about = "Record and inspect live or recorded sim telemetry"
 )]
@@ -179,7 +179,7 @@ impl Feed {
 fn live_feed(input: &Input) -> Result<Feed> {
     let source = match (&input.mapping, &input.event) {
         (Some(m), Some(e)) => IRacingSource::named(m, e),
-        (Some(m), None) => IRacingSource::named(m, reo_irsdk::IRACING_EVENT_NAME),
+        (Some(m), None) => IRacingSource::named(m, fennec_irsdk::IRACING_EVENT_NAME),
         _ => IRacingSource::live(),
     };
     eprintln!("waiting for the sim...");
@@ -550,12 +550,12 @@ fn check(path: &std::path::Path) -> Result<()> {
     Ok(())
 }
 
-/// What `reo check` reports about the telemetry service.
+/// What `fennec-cli check` reports about the telemetry service.
 #[derive(Default)]
 struct ServiceStats {
     /// The service's share of each tick: deriving and publishing the snapshot.
     cost_ns: Vec<u32>,
-    connection: reo_service::ConnectionState,
+    connection: fennec_service::ConnectionState,
     connection_changes: u64,
     /// Ticks with Relative present: the driver's car in the world.
     relative_ticks: u64,

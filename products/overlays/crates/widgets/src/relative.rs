@@ -10,8 +10,8 @@
 
 use std::fmt::Write as _;
 
-use reo_model::TrackSurface;
-use reo_service::{RelativeCar, Snapshot};
+use fennec_model::TrackSurface;
+use fennec_service::{RelativeCar, Snapshot};
 
 #[cfg(windows)]
 mod draw;

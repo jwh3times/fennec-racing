@@ -7,9 +7,9 @@ mod common;
 use std::path::Path;
 
 use common::{TempFile, temp_path};
-use reo_irsdk::testing::ImageBuilder;
-use reo_irsdk::{Client, Frame, Update, VarType};
-use reo_tape::{Format, Player, Record};
+use fennec_irsdk::testing::ImageBuilder;
+use fennec_irsdk::{Client, Frame, Update, VarType};
+use fennec_tape::{Format, Player, Record};
 
 const HEADER_SIZE: usize = 112;
 const VAR_HEADER_SIZE: usize = 144;
@@ -165,7 +165,7 @@ fn plays_an_irdt_tape_with_its_gaps_and_disconnect() {
 }
 
 /// iRacing reports the whole reserved session region in `sessionInfoLen`, with
-/// the text NUL-terminated inside it. Replay must keep that, or `reo check`
+/// the text NUL-terminated inside it. Replay must keep that, or `fennec-cli check`
 /// measures a smaller copy than the live sim causes.
 #[test]
 fn replay_keeps_the_recorded_session_region_length() {
@@ -187,7 +187,7 @@ fn an_irdt_tape_cannot_jump() {
     assert!(!player.has_index());
     assert!(matches!(
         player.seek(std::time::Duration::ZERO),
-        Err(reo_tape::Error::CannotJump)
+        Err(fennec_tape::Error::CannotJump)
     ));
 }
 
@@ -199,7 +199,7 @@ fn a_converted_irdt_tape_replays_the_same_records() {
         let original = std::fs::read(&irdt.0).unwrap();
         let converted = TempFile(temp_path("converted.fennec-tape"));
         let file = std::fs::File::create(&converted.0).unwrap();
-        reo_tape::convert(&irdt.0, file).unwrap();
+        fennec_tape::convert(&irdt.0, file).unwrap();
 
         let player = Player::open(&converted.0).unwrap();
         assert_eq!(player.format(), Format::Fennec);
@@ -216,14 +216,14 @@ fn a_converted_irdt_tape_replays_the_same_records() {
 fn a_converted_fennec_tape_is_the_same_tape_with_an_index() {
     let original = TempFile(temp_path("reconvert.fennec-tape"));
     let file = std::fs::File::create(&original.0).unwrap();
-    let mut writer = reo_tape::TapeWriter::new(file).unwrap();
+    let mut writer = fennec_tape::TapeWriter::new(file).unwrap();
     let expected = common::record_script(&mut writer);
     drop(writer);
     assert!(!Player::open(&original.0).unwrap().has_index());
 
     let converted = TempFile(temp_path("reconverted.fennec-tape"));
     let file = std::fs::File::create(&converted.0).unwrap();
-    reo_tape::convert(&original.0, file).unwrap();
+    fennec_tape::convert(&original.0, file).unwrap();
     let mut player = Player::open(&converted.0).unwrap();
     assert!(player.has_index());
     let records: Vec<_> = std::iter::from_fn(|| player.next_record().unwrap()).collect();

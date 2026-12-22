@@ -7,10 +7,10 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result};
-use reo_iracing::{Connection, IRacingSource};
-use reo_irsdk::{Client, SharedBuffer};
-use reo_model::{Poll, SessionInfo, SimId, Telemetry, TelemetrySource};
-use reo_tape::{Player, Record};
+use fennec_iracing::{Connection, IRacingSource};
+use fennec_irsdk::{Client, SharedBuffer};
+use fennec_model::{Poll, SessionInfo, SimId, Telemetry, TelemetrySource};
+use fennec_tape::{Player, Record};
 
 /// The tape's records fed through the real iRacing adapter, paced to the
 /// times they were recorded at, divided by `speed`.
@@ -70,12 +70,12 @@ impl TelemetrySource for TapeSource {
                 }
                 Ok(Some(_)) => {}
                 Ok(None) => {
-                    eprintln!("reo-app: the tape has ended");
+                    eprintln!("fennec-overlays: the tape has ended");
                     self.ended = true;
                     return Poll::Disconnected;
                 }
                 Err(e) => {
-                    eprintln!("reo-app: reading the tape: {e}");
+                    eprintln!("fennec-overlays: reading the tape: {e}");
                     self.ended = true;
                     return Poll::Disconnected;
                 }

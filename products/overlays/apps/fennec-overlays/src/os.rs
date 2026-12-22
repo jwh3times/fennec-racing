@@ -1,4 +1,4 @@
-//! The Windows versions reo runs on: 10 22H2 and 11.
+//! The Windows versions Fennec Overlays runs on: 10 22H2 and 11.
 
 /// The Windows version, as the kernel reports it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -17,14 +17,14 @@ impl std::fmt::Display for Version {
 /// Windows 10 22H2's build. Windows 11 builds are higher (22000 and up).
 const WINDOWS_10_22H2: u32 = 19045;
 
-/// `Err` with why reo won't run on `version`.
+/// `Err` with why Fennec Overlays won't run on `version`.
 pub fn check(version: Version) -> Result<(), String> {
     if version.major > 10 || (version.major == 10 && version.build >= WINDOWS_10_22H2) {
         Ok(())
     } else {
         Err(format!(
-            "reo needs Windows 10 22H2 (build {WINDOWS_10_22H2}) or Windows 11; this is \
-             Windows {version}"
+            "Fennec Overlays needs Windows 10 22H2 (build {WINDOWS_10_22H2}) or Windows 11; \
+             this is Windows {version}"
         ))
     }
 }
@@ -79,8 +79,8 @@ mod tests {
         assert_eq!(
             check(windows(10, 0, 19044)),
             Err(
-                "reo needs Windows 10 22H2 (build 19045) or Windows 11; this is Windows \
-                 10.0 build 19044"
+                "Fennec Overlays needs Windows 10 22H2 (build 19045) or Windows 11; this is \
+                 Windows 10.0 build 19044"
                     .to_owned()
             )
         );

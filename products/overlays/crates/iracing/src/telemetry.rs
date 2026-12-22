@@ -1,7 +1,7 @@
 //! Maps one iRacing telemetry row onto [`Telemetry`].
 
-use reo_irsdk::{Var, VarTable, VarValue};
-use reo_model::{CarTelemetry, Flags, SessionPhase, Telemetry, TrackSurface};
+use fennec_irsdk::{Var, VarTable, VarValue};
+use fennec_model::{CarTelemetry, Flags, SessionPhase, Telemetry, TrackSurface};
 
 /// iRacing's marker for "no lap limit".
 const UNLIMITED_LAPS: i32 = 32_767;

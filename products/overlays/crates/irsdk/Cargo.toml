@@ -1,5 +1,5 @@
 [package]
-name = "reo-irsdk"
+name = "fennec-irsdk"
 description = "Reader for the iRacing SDK shared-memory telemetry interface"
 version.workspace = true
 edition.workspace = true

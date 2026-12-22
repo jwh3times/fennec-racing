@@ -1,4 +1,4 @@
-//! reo's threads: their priority, and what each has cost in CPU.
+//! The app's threads: their priority, and what each has cost in CPU.
 
 use std::time::Duration;
 
@@ -25,7 +25,7 @@ pub struct Thread {
     pub base_priority: i32,
 }
 
-/// Lowers the whole process below normal priority, so every thread reo
+/// Lowers the whole process below normal priority, so every thread the app
 /// starts, the main thread included, runs below normal and never takes time
 /// from the sim. No thread raises itself.
 pub fn lower_priority() -> windows::core::Result<()> {
@@ -118,7 +118,7 @@ fn name(id: u32) -> Option<String> {
 mod tests {
     use super::*;
 
-    /// Normal priority's base level. reo's threads all sit below it.
+    /// Normal priority's base level. The app's threads all sit below it.
     const NORMAL_PRIORITY: i32 = 8;
     use std::sync::mpsc;
 
@@ -128,7 +128,7 @@ mod tests {
         let (done, wait) = mpsc::channel::<()>();
         let (ready, started) = mpsc::channel();
         let worker = std::thread::Builder::new()
-            .name("reo-test-worker".into())
+            .name("fennec-test-worker".into())
             .spawn(move || {
                 ready.send(()).unwrap();
                 let _ = wait.recv();
@@ -142,7 +142,7 @@ mod tests {
         assert!(
             threads
                 .iter()
-                .any(|t| t.name.as_deref() == Some("reo-test-worker"))
+                .any(|t| t.name.as_deref() == Some("fennec-test-worker"))
         );
         for t in &threads {
             assert!(
@@ -161,7 +161,7 @@ mod tests {
         let (done, wait) = mpsc::channel::<()>();
         let (spun, spinning) = mpsc::channel::<()>();
         let worker = std::thread::Builder::new()
-            .name("reo-test-spinner".into())
+            .name("fennec-test-spinner".into())
             .spawn(move || {
                 // A fixed amount of work, not of time: a thread starved on a
                 // busy machine takes longer but spends the same CPU.
@@ -179,7 +179,7 @@ mod tests {
         sample(&mut threads).unwrap();
         let spinner = threads
             .iter()
-            .find(|t| t.name.as_deref() == Some("reo-test-spinner"))
+            .find(|t| t.name.as_deref() == Some("fennec-test-spinner"))
             .expect("the spinner is listed");
         // At least one of Windows' 15.6 ms accounting ticks, however busy the
         // machine is while it spins.
@@ -196,7 +196,7 @@ mod tests {
     #[test]
     fn a_named_thread_carries_its_name() {
         let name = std::thread::spawn(|| {
-            name_this_thread("reo-test-named");
+            name_this_thread("fennec-test-named");
             let mut threads = Vec::new();
             sample(&mut threads).unwrap();
             // SAFETY: reads the calling thread's id.
@@ -208,6 +208,6 @@ mod tests {
         })
         .join()
         .unwrap();
-        assert_eq!(name.as_deref(), Some("reo-test-named"));
+        assert_eq!(name.as_deref(), Some("fennec-test-named"));
     }
 }

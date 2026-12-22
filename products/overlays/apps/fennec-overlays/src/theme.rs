@@ -5,7 +5,7 @@
 //! as [`DEFAULT`]; it holds the same values as `Style::default()`, which is
 //! the fallback when no theme file has ever been read.
 
-use reo_ui::{Colors, Font, Metrics, RelativeColumn, RelativeStyle, Rgba, Style};
+use fennec_ui::{Colors, Font, Metrics, RelativeColumn, RelativeStyle, Rgba, Style};
 use serde::Deserialize;
 
 use crate::versioned;
@@ -16,7 +16,7 @@ pub const DEFAULT: &str = include_str!("../../../data/theme.toml");
 /// The theme file's name in the settings folder.
 pub const FILE: &str = "theme.toml";
 
-/// The theme format this reo reads.
+/// The theme format this build reads.
 const VERSION: i64 = 1;
 
 /// The largest size a theme may set, in device-independent pixels: wider

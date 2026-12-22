@@ -1,5 +1,5 @@
 [package]
-name = "reo-service"
+name = "fennec-service"
 description = "The telemetry service: one snapshot per sim tick, its derived state, and the latest-value hand-off to widgets"
 version.workspace = true
 edition.workspace = true
@@ -9,7 +9,7 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
-reo-model.workspace = true
+fennec-model.workspace = true
 triple_buffer.workspace = true
 
 [lints]

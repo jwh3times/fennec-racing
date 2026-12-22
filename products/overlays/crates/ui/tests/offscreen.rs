@@ -4,7 +4,7 @@
 
 #![cfg(windows)]
 
-use reo_ui::{Align, Offscreen, Rect, Rgba, Style, Text};
+use fennec_ui::{Align, Offscreen, Rect, Rgba, Style, Text};
 
 const W: u32 = 64;
 const H: u32 = 32;
@@ -241,11 +241,11 @@ fn a_font_that_is_not_installed_falls_back_to_segoe_ui() {
     let s = "Rg 1:08.4";
     let mut off = Offscreen::new(W, H).unwrap();
     let mut style = Style::default();
-    style.font.family = "reo test: no such font".into();
+    style.font.family = "fennec test: no such font".into();
     off.draw(&style, |_| Ok(())).unwrap();
     assert_eq!(off.font_family(), "Segoe UI");
     assert_eq!(
-        drawn_in("reo test: no such font", s),
+        drawn_in("fennec test: no such font", s),
         drawn_in("Segoe UI", s),
         "drawn as Segoe UI draws it"
     );

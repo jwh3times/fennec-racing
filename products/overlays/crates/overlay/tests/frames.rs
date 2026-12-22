@@ -1,7 +1,7 @@
 //! Frames shown, counted from a swap chain's frame statistics, and the tally
 //! of frames per monitor that the counters line takes.
 
-use reo_overlay::frames::{Shown, SurfaceFrames, Tally};
+use fennec_overlay::frames::{Shown, SurfaceFrames, Tally};
 
 #[test]
 fn the_first_sample_is_a_baseline_and_counts_nothing() {

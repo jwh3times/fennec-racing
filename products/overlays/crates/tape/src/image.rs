@@ -1,8 +1,8 @@
 //! Applies tape events to an in-process shared-memory image, so the real
 //! reader and adapter see what the live sim published.
 
-use reo_irsdk::SharedBuffer;
-use reo_irsdk::layout::{HEADER_SIZE, Header, MAX_BUFS, STATUS_CONNECTED, tick_count_offset};
+use fennec_irsdk::SharedBuffer;
+use fennec_irsdk::layout::{HEADER_SIZE, Header, MAX_BUFS, STATUS_CONNECTED, tick_count_offset};
 
 use crate::{Error, Event, Record, bad};
 
@@ -42,7 +42,7 @@ impl Image {
     /// Applies one event. Returns the record a player reports for it, or
     /// `None` for a layout, which players apply silently.
     pub(crate) fn apply(&mut self, event: &Event<'_>) -> Result<Option<Record>, Error> {
-        use reo_irsdk::SharedMemory;
+        use fennec_irsdk::SharedMemory;
         Ok(Some(match *event {
             Event::Layout {
                 mapping_size,

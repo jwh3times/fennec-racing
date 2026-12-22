@@ -15,7 +15,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::JoinHandle;
 use std::time::Duration;
 
-use reo_model::{Poll, SessionInfo, SimId, Telemetry, TelemetrySource};
+use fennec_model::{Poll, SessionInfo, SimId, Telemetry, TelemetrySource};
 
 mod relative;
 use relative::ClassLapTimes;
@@ -238,7 +238,7 @@ impl<S: TelemetrySource> Service<S> {
         self.notifier = Some(Box::new(notify));
     }
 
-    /// Runs the service on a thread named `reo-service`, stepping with
+    /// Runs the service on a thread named `fennec-service`, stepping with
     /// [`POLL_TIMEOUT`] until [`Running::stop`].
     pub fn spawn(mut self) -> std::io::Result<Running<S>>
     where
@@ -247,7 +247,7 @@ impl<S: TelemetrySource> Service<S> {
         let stop = Arc::new(AtomicBool::new(false));
         let stopping = stop.clone();
         let thread = std::thread::Builder::new()
-            .name("reo-service".into())
+            .name("fennec-service".into())
             .spawn(move || {
                 while !stopping.load(Ordering::Relaxed) {
                     self.step(POLL_TIMEOUT);

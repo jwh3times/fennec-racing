@@ -7,7 +7,7 @@
 
 use std::fmt;
 
-use reo_ui::Size;
+use fennec_ui::Size;
 
 /// The monitor a widget is placed on.
 #[derive(Clone, Debug, PartialEq, Eq)]

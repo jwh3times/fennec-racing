@@ -8,7 +8,7 @@
 //
 // `scripts/next-version.mjs` reads a non-JSON version file as one bare version, so it cannot read
 // Cargo.toml; VERSION holds the line, and `[workspace.package].version` in Cargo.toml, which every
-// crate inherits and `reo --version` reports, must name the same one. CI's `agents` job runs the
+// crate inherits and `fennec-cli --version` reports, must name the same one. CI's `agents` job runs the
 // check. `--set` is the `Bump command` half that edits files; `cargo update --workspace`
 // then refreshes the workspace crates' versions in Cargo.lock. The release workflow runs `--set`
 // with the tag's full version before it builds, so a released binary reports its own tag.

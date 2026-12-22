@@ -8,17 +8,17 @@ edition = "2024"
 rust-version = "1.100"
 publish = false
 license = "AGPL-3.0-only"
-repository = "https://github.com/jwh3times/RaceEngineerOverlays"
+repository = "https://github.com/jwh3times/fennec-racing"
 
 [workspace.dependencies]
-reo-model = { path = "crates/model" }
-reo-irsdk = { path = "crates/irsdk" }
-reo-iracing = { path = "crates/iracing" }
-reo-tape = { path = "crates/tape" }
-reo-service = { path = "crates/service" }
-reo-widgets = { path = "crates/widgets" }
-reo-ui = { path = "crates/ui" }
-reo-overlay = { path = "crates/overlay" }
+fennec-model = { path = "crates/model" }
+fennec-irsdk = { path = "crates/irsdk" }
+fennec-iracing = { path = "crates/iracing" }
+fennec-tape = { path = "crates/tape" }
+fennec-service = { path = "crates/service" }
+fennec-widgets = { path = "crates/widgets" }
+fennec-ui = { path = "crates/ui" }
+fennec-overlay = { path = "crates/overlay" }
 
 anyhow = "1.0.105"
 clap = { version = "4.6.10", features = ["derive"] }

@@ -4,7 +4,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use reo_ui::{Gpu, Size, Style};
+use fennec_ui::{Gpu, Size, Style};
 use windows::Win32::Foundation::{CloseHandle, HANDLE, WAIT_OBJECT_0};
 use windows::Win32::Graphics::Direct2D::ID2D1Bitmap1;
 use windows::Win32::Graphics::DirectComposition::{
@@ -117,7 +117,7 @@ impl<D> Scene<D> {
         let monitors = window::monitors();
         for m in &monitors {
             eprintln!(
-                "reo-overlay: monitor {}{}: {}×{} at {},{}, {:.0} %",
+                "fennec-overlay: monitor {}{}: {}×{} at {},{}, {:.0} %",
                 m.path,
                 if m.primary { " (primary)" } else { "" },
                 m.rect.width,
@@ -141,7 +141,7 @@ impl<D> Scene<D> {
             if !missing.contains(name) {
                 if !self.missing.contains(name) {
                     eprintln!(
-                        "reo-overlay: monitor {name} isn't connected; its widgets are skipped \
+                        "fennec-overlay: monitor {name} isn't connected; its widgets are skipped \
                          until it is"
                     );
                 }
@@ -162,7 +162,10 @@ impl<D> Scene<D> {
                     }
                     self.surfaces.push(surface);
                 }
-                Err(e) => eprintln!("reo-overlay: no surface on monitor {}: {e}", monitor.path),
+                Err(e) => eprintln!(
+                    "fennec-overlay: no surface on monitor {}: {e}",
+                    monitor.path
+                ),
             }
         }
         frames::lock(frames).set_surfaces(self.surfaces.iter().map(|s| s.monitor.as_str()));

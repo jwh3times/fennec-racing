@@ -1,5 +1,5 @@
 [package]
-name = "reo-iracing"
+name = "fennec-iracing"
 description = "iRacing adapter: maps SDK telemetry and session YAML onto the shared model"
 version.workspace = true
 edition.workspace = true
@@ -9,8 +9,8 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
-reo-irsdk.workspace = true
-reo-model.workspace = true
+fennec-irsdk.workspace = true
+fennec-model.workspace = true
 serde_yaml_ng.workspace = true
 
 [lints]

@@ -8,8 +8,8 @@ use std::fs::File;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use fennec_model::{SessionInfo, SessionKind};
 use jiff::civil::DateTime;
-use reo_model::{SessionInfo, SessionKind};
 
 /// The extension of the tapes written now.
 pub const EXTENSION: &str = "fennec-tape";
@@ -104,8 +104,8 @@ fn safe_part(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use fennec_model::{SessionDefinition, TrackInfo};
     use jiff::civil::date;
-    use reo_model::{SessionDefinition, TrackInfo};
 
     fn info(track: &str) -> SessionInfo {
         SessionInfo {
@@ -202,7 +202,7 @@ mod tests {
 
     #[test]
     fn an_existing_tape_is_never_overwritten() {
-        let dir = std::env::temp_dir().join(format!("reo-tape-name-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("fennec-tape-name-{}", std::process::id()));
         std::fs::remove_dir_all(&dir).ok();
         let nested = dir.join("tapes");
         let (_, first) = create_new_tape(&nested, "x").unwrap();

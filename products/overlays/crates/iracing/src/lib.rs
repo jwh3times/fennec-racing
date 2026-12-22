@@ -1,8 +1,8 @@
 //! iRacing adapter for the shared telemetry model.
 //!
 //! [`IRacingSource`] connects to the sim's shared memory (reconnecting when the
-//! sim restarts), maps each tick onto [`reo_model::Telemetry`], and re-parses the
-//! session YAML into [`reo_model::SessionInfo`] whenever iRacing revises it. The
+//! sim restarts), maps each tick onto [`fennec_model::Telemetry`], and re-parses the
+//! session YAML into [`fennec_model::SessionInfo`] whenever iRacing revises it. The
 //! poll only copies a revision out of shared memory, into a reused buffer; the
 //! decode and the parse run on a worker thread the source owns, so a revision
 //! never stalls [`TelemetrySource::poll`]: the previous session stays current
@@ -18,8 +18,8 @@ use std::time::{Duration, Instant};
 use parser::SessionParser;
 pub use parser::SessionStats;
 
-use reo_irsdk::{Client, Frame, SharedMemory, Update, VarTable};
-use reo_model::{Poll, SessionInfo, SimId, Telemetry, TelemetrySource};
+use fennec_irsdk::{Client, Frame, SharedMemory, Update, VarTable};
+use fennec_model::{Poll, SessionInfo, SimId, Telemetry, TelemetrySource};
 
 pub use telemetry::{Handles, flags as map_flags};
 
@@ -129,7 +129,7 @@ impl<M: SharedMemory> IRacingSource<M> {
         self.conn.is_some()
     }
 
-    fn read_once(&mut self, out: &mut Telemetry) -> Result<Poll, reo_irsdk::Error> {
+    fn read_once(&mut self, out: &mut Telemetry) -> Result<Poll, fennec_irsdk::Error> {
         let Some(conn) = self.conn.as_mut() else {
             return Ok(Poll::Disconnected);
         };
@@ -209,7 +209,9 @@ where
 #[cfg(windows)]
 mod live {
     use super::{Connection, IRacingSource};
-    use reo_irsdk::{Client, DataValidEvent, IRACING_EVENT_NAME, IRACING_MAPPING_NAME, MappedFile};
+    use fennec_irsdk::{
+        Client, DataValidEvent, IRACING_EVENT_NAME, IRACING_MAPPING_NAME, MappedFile,
+    };
 
     impl IRacingSource<MappedFile> {
         /// Connects to the running sim.

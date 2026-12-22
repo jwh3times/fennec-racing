@@ -6,10 +6,10 @@ use std::cell::Cell;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use reo_iracing::{Connection, IRacingSource};
-use reo_irsdk::testing::{Image, ImageBuilder};
-use reo_irsdk::{Client, SharedMemory, VarType};
-use reo_model::{Poll, Telemetry, TelemetrySource};
+use fennec_iracing::{Connection, IRacingSource};
+use fennec_irsdk::testing::{Image, ImageBuilder};
+use fennec_irsdk::{Client, SharedMemory, VarType};
+use fennec_model::{Poll, Telemetry, TelemetrySource};
 
 struct CountingAlloc;
 

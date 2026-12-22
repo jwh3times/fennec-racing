@@ -3,7 +3,7 @@
 
 use std::time::Duration;
 
-use reo_irsdk::layout::HEADER_SIZE;
+use fennec_irsdk::layout::HEADER_SIZE;
 
 /// When a record happened: the sim's tick and the time since the recording
 /// started.

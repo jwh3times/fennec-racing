@@ -1,12 +1,12 @@
-//! Records what a [`reo_irsdk::Client`] sees on any shared memory into a tape:
+//! Records what a [`fennec_irsdk::Client`] sees on any shared memory into a tape:
 //! the header and variable table on connecting, then every new row and every
 //! session-info revision. It only copies out of the shared memory (rule 3).
 
 use std::io::Write;
 use std::time::{Duration, Instant};
 
-use reo_irsdk::layout::{HEADER_SIZE, VAR_HEADER_SIZE};
-use reo_irsdk::{Client, Frame, SharedMemory, Update};
+use fennec_irsdk::layout::{HEADER_SIZE, VAR_HEADER_SIZE};
+use fennec_irsdk::{Client, Frame, SharedMemory, Update};
 
 use crate::{Error, Event, Stamp, TapeWriter, bad};
 

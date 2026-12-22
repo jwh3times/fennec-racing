@@ -8,10 +8,10 @@
 mod common;
 
 use common::{live, snapshot_after};
-use reo_service::Snapshot;
-use reo_service::testing::car;
-use reo_ui::{Offscreen, Size, Style, Widget};
-use reo_widgets::Relative;
+use fennec_service::Snapshot;
+use fennec_service::testing::car;
+use fennec_ui::{Offscreen, Size, Style, Widget};
+use fennec_widgets::Relative;
 
 /// Within `tolerance` of `want` in every channel.
 fn near(got: [u8; 4], want: [u8; 4], tolerance: u8) -> bool {
@@ -86,15 +86,15 @@ fn draws_its_rows_on_the_default_slab() {
 #[test]
 fn marks_each_row_with_its_class_bar_the_drivers_bar_and_fades_a_car_in_the_pits() {
     let mut in_stall = car(2, 3, 0.47);
-    in_stall.surface = reo_model::TrackSurface::InPitStall;
+    in_stall.surface = fennec_model::TrackSurface::InPitStall;
     let cars = [car(0, 3, 0.50), car(1, 3, 0.52), in_stall];
     let info = common::edit(common::entries(&cars), |s| {
         for d in &mut s.drivers {
             d.class.color = Some(CLASS);
         }
     });
-    let events = vec![reo_service::testing::Event::Revision(
-        reo_service::testing::tick(1, 0, 10.0, Some(0), &cars),
+    let events = vec![fennec_service::testing::Event::Revision(
+        fennec_service::testing::tick(1, 0, 10.0, Some(0), &cars),
         info,
     )];
     let snapshot = snapshot_after(events);

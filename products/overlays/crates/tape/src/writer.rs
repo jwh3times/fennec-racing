@@ -264,9 +264,9 @@ fn elapsed_ns(stamp: Stamp) -> u64 {
 mod tests {
     use super::*;
     use crate::{Player, Record};
-    use reo_irsdk::layout::HEADER_SIZE;
-    use reo_irsdk::testing::ImageBuilder;
-    use reo_irsdk::{Client, Frame, VarType};
+    use fennec_irsdk::layout::HEADER_SIZE;
+    use fennec_irsdk::testing::ImageBuilder;
+    use fennec_irsdk::{Client, Frame, VarType};
 
     /// A newer minor version may add record kinds; this reader skips them.
     #[test]
@@ -299,8 +299,10 @@ mod tests {
         w.push(RECORD_SESSION + 100, RECORD_REPEAT, stamp(3), &[]);
         let bytes = w.finish().unwrap();
 
-        let path =
-            std::env::temp_dir().join(format!("reo-tape-kind-{}.fennec-tape", std::process::id()));
+        let path = std::env::temp_dir().join(format!(
+            "fennec-tape-kind-{}.fennec-tape",
+            std::process::id()
+        ));
         std::fs::write(&path, bytes).unwrap();
         let mut player = Player::open(&path).unwrap();
         let records: Vec<_> = std::iter::from_fn(|| player.next_record().unwrap()).collect();

@@ -8,8 +8,8 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use common::{Event, Script, car, tick};
-use reo_model::{Poll, SessionInfo, SimId, Telemetry, TelemetrySource};
-use reo_service::Service;
+use fennec_model::{Poll, SessionInfo, SimId, Telemetry, TelemetrySource};
+use fennec_service::Service;
 
 /// An idle sim: every poll waits out its timeout, as the adapter does on the
 /// sim's data-ready signal, and reports nothing new. It records the longest
@@ -59,7 +59,7 @@ fn the_thread_is_named_and_stops_within_about_a_second_while_the_sim_is_idle() {
     );
     assert_eq!(
         idle.thread_name.lock().unwrap().as_deref(),
-        Some("reo-service")
+        Some("fennec-service")
     );
 }
 

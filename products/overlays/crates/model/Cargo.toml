@@ -1,5 +1,5 @@
 [package]
-name = "reo-model"
+name = "fennec-model"
 description = "Sim-agnostic telemetry and session model shared by every sim adapter and overlay"
 version.workspace = true
 edition.workspace = true

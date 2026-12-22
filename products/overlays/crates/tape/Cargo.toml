@@ -1,5 +1,5 @@
 [package]
-name = "reo-tape"
+name = "fennec-tape"
 description = "The .fennec-tape format: record iRacing's raw shared-memory data and replay it, plus read-only readers for the legacy .reo-tape and irDashies' .irdt"
 version.workspace = true
 edition.workspace = true
@@ -10,13 +10,13 @@ repository.workspace = true
 
 [dependencies]
 jiff.workspace = true
-reo-irsdk.workspace = true
-reo-model.workspace = true
+fennec-irsdk.workspace = true
+fennec-model.workspace = true
 thiserror.workspace = true
 zstd.workspace = true
 
 [dev-dependencies]
-reo-iracing.workspace = true
+fennec-iracing.workspace = true
 
 [lints]
 workspace = true

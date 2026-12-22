@@ -7,7 +7,7 @@ use std::collections::VecDeque;
 use std::sync::Arc;
 use std::time::Duration;
 
-use reo_model::{
+use fennec_model::{
     CarClass, CarTelemetry, DriverEntry, Poll, SessionInfo, SessionState, SimId, Telemetry,
     TelemetrySource, TrackInfo, TrackSurface,
 };

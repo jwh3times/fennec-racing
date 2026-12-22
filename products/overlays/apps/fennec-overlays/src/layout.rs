@@ -1,10 +1,10 @@
-//! The layout file: which widgets reo draws and where each sits.
+//! The layout file: which widgets Fennec Overlays draws and where each sits.
 //!
 //! It is hand-edited TOML with a `version` field, provisional until edit mode
 //! settles the format. The shipped default is `data/layout.toml`, embedded
 //! here as [`DEFAULT`].
 
-use reo_overlay::place::{Anchor, MonitorName, Place};
+use fennec_overlay::place::{Anchor, MonitorName, Place};
 use serde::Deserialize;
 
 use crate::versioned;
@@ -15,7 +15,7 @@ pub const DEFAULT: &str = include_str!("../../../data/layout.toml");
 /// The layout file's name in the settings folder.
 pub const FILE: &str = "layout.toml";
 
-/// The layout format this reo reads.
+/// The layout format this build reads.
 const VERSION: i64 = 1;
 
 /// How many cars Relative shows on each side of the driver unless the layout

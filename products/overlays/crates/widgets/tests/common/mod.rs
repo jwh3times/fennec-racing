@@ -7,10 +7,10 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use reo_model::{CarTelemetry, SessionInfo};
-use reo_service::testing::{Event, Script, session, tick};
-use reo_service::{Reader, Service, Snapshot};
-use reo_widgets::Relative;
+use fennec_model::{CarTelemetry, SessionInfo};
+use fennec_service::testing::{Event, Script, session, tick};
+use fennec_service::{Reader, Service, Snapshot};
+use fennec_widgets::Relative;
 
 /// The snapshot the service publishes after playing `events`.
 pub fn snapshot_after(events: Vec<Event>) -> Snapshot {

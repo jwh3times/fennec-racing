@@ -9,9 +9,9 @@ use common::{
     GAP, REVISION_2_AT, SESSION_1, SESSION_2, SESSION_CAPACITY, TICKS, TempFile, elapsed_of,
     index_start, record_to, source, temp_path,
 };
-use reo_irsdk::{Client, Frame, Update};
-use reo_model::{Poll, Telemetry, TelemetrySource};
-use reo_tape::{Error, Format, Player, Record};
+use fennec_irsdk::{Client, Frame, Update};
+use fennec_model::{Poll, Telemetry, TelemetrySource};
+use fennec_tape::{Error, Format, Player, Record};
 
 #[test]
 fn replays_the_same_records_rows_and_session_revisions() {
@@ -159,7 +159,7 @@ fn jumps_to_a_time_with_the_session_in_force_there() {
 fn a_tape_without_its_index_plays_and_can_be_reindexed() {
     let tape = TempFile(temp_path("no-index.fennec-tape"));
     let file = std::fs::File::create(&tape.0).unwrap();
-    let mut writer = reo_tape::TapeWriter::new(file).unwrap();
+    let mut writer = fennec_tape::TapeWriter::new(file).unwrap();
     common::record_script(&mut writer);
     // The recorder crashed: no finish, so no index and no open block.
     drop(writer);
@@ -176,10 +176,10 @@ fn a_tape_without_its_index_plays_and_can_be_reindexed() {
     // Every closed block: the ticks before the last block (at 4 s) started.
     assert_eq!(frames, 240 - (GAP.end - GAP.start));
 
-    let done = reo_tape::reindex(&tape.0).unwrap();
+    let done = fennec_tape::reindex(&tape.0).unwrap();
     assert_eq!(
         done,
-        reo_tape::Reindexed {
+        fennec_tape::Reindexed {
             blocks: 4,
             discarded: 0
         }
@@ -214,7 +214,7 @@ fn reindexing_drops_a_block_cut_off_mid_write() {
     // Converting recovers it into a new tape, without the cut block.
     let recovered = TempFile(temp_path("recovered.fennec-tape"));
     let file = std::fs::File::create(&recovered.0).unwrap();
-    let converted = reo_tape::convert(&tape.0, file).unwrap();
+    let converted = fennec_tape::convert(&tape.0, file).unwrap();
     assert!(converted.dropped_cut_block);
     drop(converted);
     let mut player = Player::open(&recovered.0).unwrap();
@@ -226,7 +226,7 @@ fn reindexing_drops_a_block_cut_off_mid_write() {
     assert_eq!(frames, 240 - (GAP.end - GAP.start), "the four whole blocks");
 
     // Re-indexing repairs it in place.
-    let done = reo_tape::reindex(&tape.0).unwrap();
+    let done = fennec_tape::reindex(&tape.0).unwrap();
     assert_eq!(done.blocks, 4);
     assert!(done.discarded > 0);
     let mut player = Player::open(&tape.0).unwrap();
@@ -238,8 +238,8 @@ fn reindexing_drops_a_block_cut_off_mid_write() {
 /// the new length replay, and a jump past it applies the new layout.
 #[test]
 fn a_layout_change_mid_block_replays_and_jumps() {
-    use reo_irsdk::VarType;
-    use reo_irsdk::testing::ImageBuilder;
+    use fennec_irsdk::VarType;
+    use fennec_irsdk::testing::ImageBuilder;
 
     let small = || {
         ImageBuilder::new()
@@ -251,8 +251,8 @@ fn a_layout_change_mid_block_replays_and_jumps() {
     let mem = common::Shared::new(common::builder().build());
     let tape = TempFile(temp_path("layout-change.fennec-tape"));
     let file = std::fs::File::create(&tape.0).unwrap();
-    let mut writer = reo_tape::TapeWriter::new(file).unwrap();
-    let mut recorder = reo_tape::Recorder::new(Client::new(mem.clone()));
+    let mut writer = fennec_tape::TapeWriter::new(file).unwrap();
+    let mut recorder = fennec_tape::Recorder::new(Client::new(mem.clone()));
     for tick in 0..150 {
         if tick == 30 {
             *mem.0.lock().unwrap() = small();
@@ -305,10 +305,10 @@ fn reindexing_a_finished_tape_changes_nothing() {
     let tape = TempFile(temp_path("reindex-finished.fennec-tape"));
     let expected = record_to(&tape.0);
     let before = std::fs::read(&tape.0).unwrap();
-    let done = reo_tape::reindex(&tape.0).unwrap();
+    let done = fennec_tape::reindex(&tape.0).unwrap();
     assert_eq!(
         done,
-        reo_tape::Reindexed {
+        fennec_tape::Reindexed {
             blocks: 5,
             discarded: 0
         }

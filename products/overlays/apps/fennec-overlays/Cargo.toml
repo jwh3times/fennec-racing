@@ -1,6 +1,6 @@
 [package]
-name = "reo-app"
-description = "reo, the end-user app: the sim adapter, the telemetry service, the overlay runtime and the widgets, wired together"
+name = "fennec-overlays"
+description = "Fennec Overlays, the end-user app: the sim adapter, the telemetry service, the overlay runtime and the widgets, wired together"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,22 +8,22 @@ publish.workspace = true
 license.workspace = true
 repository.workspace = true
 
-# The end-user exe, `reo-app.exe` in the release zip.
+# The end-user exe, `fennec-overlays.exe`.
 [[bin]]
-name = "reo-app"
+name = "fennec-overlays"
 path = "src/main.rs"
 
 [dependencies]
 anyhow.workspace = true
 clap.workspace = true
-reo-iracing.workspace = true
-reo-irsdk.workspace = true
-reo-model.workspace = true
-reo-overlay.workspace = true
-reo-service.workspace = true
-reo-tape.workspace = true
-reo-ui.workspace = true
-reo-widgets.workspace = true
+fennec-iracing.workspace = true
+fennec-irsdk.workspace = true
+fennec-model.workspace = true
+fennec-overlay.workspace = true
+fennec-service.workspace = true
+fennec-tape.workspace = true
+fennec-ui.workspace = true
+fennec-widgets.workspace = true
 serde.workspace = true
 thiserror.workspace = true
 toml.workspace = true

@@ -1,10 +1,10 @@
 //! Placement over made-up monitor lists: anchors, scaling, monitor identity,
 //! missing monitors and spanned displays.
 
-use reo_overlay::place::{
+use fennec_overlay::place::{
     Anchor, Monitor, MonitorName, PixelRect, Place, Placement, SurfacePlan, WidgetPlan, place,
 };
-use reo_ui::Size;
+use fennec_ui::Size;
 
 const RELATIVE: Size = Size {
     width: 352.0,
