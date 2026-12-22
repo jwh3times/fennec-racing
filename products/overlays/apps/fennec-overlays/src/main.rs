@@ -151,7 +151,7 @@ mod app {
             return ExitCode::FAILURE;
         }
 
-        // A second fennec-overlays finds the first one's claim and leaves, before it
+        // A second instance finds the first one's claim and leaves, before it
         // touches the first one's log.
         let _instance = match Instance::claim(instance::NAME) {
             Ok(Some(instance)) => instance,
@@ -160,7 +160,7 @@ mod app {
                 return ExitCode::SUCCESS;
             }
             Err(e) => {
-                eprintln!("fennec-overlays: checking for another fennec-overlays: {e}");
+                eprintln!("fennec-overlays: checking for another instance: {e}");
                 return ExitCode::FAILURE;
             }
         };

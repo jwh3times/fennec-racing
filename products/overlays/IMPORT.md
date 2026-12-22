@@ -72,21 +72,23 @@ The initial import changed only documentation after selection. Later changes are
   describe the rehearsal and omit the legacy site and duplicate agent setup.
 - [Changelog](CHANGELOG.md) nests all 66 original versions under “Before Fennec Racing”.
   The [fragment guide](changelog.d/README.md) labels the old workflow as historical.
-- This record documents selection and verification. Paths in the original
-  [architecture](docs/ARCHITECTURE.md), decisions and research describe the source
-  repository at the time. The [suite release settings](../../docs/agents/releases.md)
+- This record documents selection and verification. Paths in the original decisions and
+  research describe the source repository at the time. The
+  [architecture](docs/ARCHITECTURE.md) uses the names here. The [suite release settings](../../docs/agents/releases.md)
   govern this rehearsal.
 
 ## Names changed since the pin
 
-Apply these to the source's files on a refresh. The crate folders keep their names.
+Apply these to the source's files on a refresh. The folders under `crates/` keep their
+names.
 
 | At the pin | Here |
 | --- | --- |
 | `apps/reo-app`, package and executable `reo-app` | `apps/fennec-overlays`, `fennec-overlays` |
 | `apps/reo-cli`, package `reo-cli`, executable `reo` | `apps/fennec-cli`, `fennec-cli` |
 | Packages `reo-iracing`, `-irsdk`, `-model`, `-overlay`, `-service`, `-tape`, `-ui`, `-widgets` | The same with `fennec-` |
-| Thread and window class names, and log line prefixes, starting `reo-` | The same with `fennec-` |
+| The app's main thread and log line prefix, `reo-app` | `fennec-overlays` |
+| Every other thread, window class and log line prefix, starting `reo-` | The same with `fennec-` |
 | Log files `reo-app.log` and `reo-app.1.log` | `fennec-overlays.log` and `fennec-overlays.1.log` |
 | "reo" in the tray tooltip, window titles, messages and shipped file comments | "Fennec Overlays", or "this build" |
 | The `repository` in `Cargo.toml` | This repository |
@@ -107,8 +109,12 @@ installer copies a driver's files.
 | `.reo-tape`, `REO-TAPE`, `REOINDEX`, `Format::LegacyReo` | [the tape crate](crates/tape/src/format.rs), its tests and the ignore rules | Identify recordings made before Fennec Racing, which stay readable. | Permanent |
 | [reo-tape-v1.bin](crates/tape/tests/fixtures/reo-tape-v1.bin), and "reo" inside the version 1 [layout](apps/fennec-overlays/fixtures/layout-v1.toml) and [theme](apps/fennec-overlays/fixtures/theme-v1.toml) | Test fixtures | Frozen copies of what the old app wrote. | Permanent |
 
-The changelog, the decisions in `docs/adr/` and the research in `docs/research/` are history and
-keep the names of their time.
+The rest is history and keeps the names of its time: the changelog and its
+[fragment guide](changelog.d/README.md), the decisions in `docs/adr/`, the research in
+`docs/research/`, links to the original repository and its issues, the former names in the
+[glossary](GLOSSARY.md), the published download's file names in the [README](README.md) and the
+[architecture](docs/ARCHITECTURE.md), and the "Race Engineer Overlays identity 1.0" that the default
+theme's colours come from.
 
 ## Verify on Windows
 
@@ -116,6 +122,11 @@ Use Rust 1.100 and Node 26. From this folder run `node scripts/check-cargo-versi
 `node --test scripts/check-cargo-version.test.mjs`, `cargo build --workspace --release --locked`
 and `cargo test --workspace --locked`. Capture the `--version` of
 `fennec-overlays.exe` and `fennec-cli.exe` through a pipe and compare with `VERSION`.
+
+For the historical replay, run `fennec-cli check <tape>` on a recording made before the rename,
+and on its copy from `fennec-cli record --tape <tape> --out <new>`. Everything but the timings and
+the file name must match. The tests do the same with the synthetic legacy tape. Recordings hold
+personal data: keep them and their reports out of Git.
 
 From the suite root run the following with a separate fresh `CARGO_TARGET_DIR`
 for the delegated build. Check that `products/insights/` is absent when verifying

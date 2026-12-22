@@ -8,7 +8,7 @@ publish.workspace = true
 license.workspace = true
 repository.workspace = true
 
-# The end-user exe, `fennec-overlays.exe` in the release zip.
+# The end-user exe, `fennec-overlays.exe`.
 [[bin]]
 name = "fennec-overlays"
 path = "src/main.rs"

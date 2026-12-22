@@ -36,7 +36,8 @@ shows while `fennec-overlays` runs.
 Fennec Overlays is an alpha. It needs Windows 10 22H2 or Windows 11.
 
 The published download is still Race Engineer Overlays, built from the original repository, so its
-programs have their old names: `reo-app.exe` is the overlay and `reo.exe` the developer CLI.
+programs have their old names: `reo-app.exe` is the overlay, which logs to `reo-app.log` and
+`reo-app.1.log`, and `reo.exe` is the developer CLI.
 [Building from source](#building-from-source) here makes `fennec-overlays.exe` and
 `fennec-cli.exe`.
 
@@ -70,10 +71,10 @@ one runs at a time: starting it again leaves the first one running.
 Run iRacing in **borderless** or **windowed** mode. Exclusive fullscreen draws over every other
 window, overlays included, so Fennec Overlays can't show over it.
 
-`fennec-overlays` logs to `%LOCALAPPDATA%\reo\logs\fennec-overlays.log`, and keeps the previous run's log
-beside it as `fennec-overlays.1.log`; attach both to a bug report. About once a minute the log gets
-a counters line: frames presented and shown on each monitor, the CPU each thread used, and private
-memory.
+`fennec-overlays` logs to `%LOCALAPPDATA%\reo\logs\fennec-overlays.log`, and keeps the previous
+run's log beside it as `fennec-overlays.1.log`; attach both to a bug report. About once a minute
+the log gets a counters line: frames presented and shown on each monitor, the CPU each thread used,
+and private memory.
 
 `fennec-overlays` places its widgets from a layout file, `%APPDATA%\reo\layout.toml`, which it
 writes from the shipped default on its first run. The file puts each widget on a monitor (`primary`,
