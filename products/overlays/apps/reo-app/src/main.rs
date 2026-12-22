@@ -107,7 +107,7 @@ mod app {
         about = "Sim-racing overlays: waits for iRacing and draws over it"
     )]
     struct Args {
-        /// Play a tape (a `.reo-tape` or an irDashies `.irdt`) instead of
+        /// Play a tape (a `.fennec-tape`, a `.reo-tape` or an irDashies `.irdt`) instead of
         /// the live sim. For development.
         #[arg(long, hide = true)]
         tape: Option<PathBuf>,

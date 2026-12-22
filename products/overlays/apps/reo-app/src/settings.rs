@@ -171,6 +171,12 @@ pub fn theme(path: Option<PathBuf>) -> Setting<Style> {
 mod tests {
     use super::*;
 
+    /// Version 1 files as a build from before Fennec Racing shipped them,
+    /// with the kinds of change a driver makes. They are frozen: drivers have
+    /// files like these, so an edit to `data/` must never need one here.
+    const LAYOUT_V1: &str = include_str!("../fixtures/layout-v1.toml");
+    const THEME_V1: &str = include_str!("../fixtures/theme-v1.toml");
+
     fn scratch(test: &str) -> PathBuf {
         let dir =
             std::env::temp_dir().join(format!("reo-app-settings-{test}-{}", std::process::id()));
@@ -280,6 +286,177 @@ mod tests {
             1,
             "{message}"
         );
+    }
+
+    /// A settings folder a driver already has. Writable files show a write to
+    /// them; read-only ones show that reading them doesn't depend on one.
+    fn existing_folder(test: &str, layout: &str, theme: &str, read_only: bool) -> PathBuf {
+        let dir = scratch(test);
+        for (name, text) in [(layout::FILE, layout), (theme::FILE, theme)] {
+            fs::write(dir.join(name), text).unwrap();
+            set_read_only(&dir.join(name), read_only);
+        }
+        dir
+    }
+
+    fn set_read_only(path: &Path, on: bool) {
+        let mut permissions = fs::metadata(path).unwrap().permissions();
+        permissions.set_readonly(on);
+        fs::set_permissions(path, permissions).unwrap();
+    }
+
+    /// Checks the files still hold `layout` and `theme`, and removes them.
+    fn assert_unchanged(dir: &Path, layout: &str, theme: &str) {
+        for (name, text) in [(layout::FILE, layout), (theme::FILE, theme)] {
+            let path = dir.join(name);
+            assert_eq!(fs::read_to_string(&path).unwrap(), text, "{name} changed");
+            set_read_only(&path, false); // Windows won't delete a read-only file.
+        }
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_version_1_layout_and_theme_are_read_in_full_and_left_as_they_are() {
+        use reo_overlay::place::{Anchor, MonitorName, Place};
+        use reo_ui::{Colors, Font, Metrics, RelativeColumn, RelativeStyle, Rgba};
+
+        use crate::layout::{Entry, Kind};
+
+        // As written, and as an editor that ends lines with CR LF saves them.
+        for (test, crlf, read_only) in [
+            ("v1-lf", false, false),
+            ("v1-crlf", true, false),
+            ("v1-read-only", false, true),
+        ] {
+            let ending = |text: &str| match crlf {
+                true => text.replace('\n', "\r\n"),
+                false => text.to_owned(),
+            };
+            let (layout_text, theme_text) = (ending(LAYOUT_V1), ending(THEME_V1));
+            let dir = existing_folder(test, &layout_text, &theme_text, read_only);
+            let layout_path = file(&dir, layout::FILE, layout::DEFAULT).unwrap();
+            let theme_path = file(&dir, theme::FILE, theme::DEFAULT).unwrap();
+
+            assert_eq!(
+                layout(Some(layout_path)).load(),
+                Some(Layout {
+                    widgets: vec![
+                        Entry {
+                            kind: Kind::Relative { each_side: 5 },
+                            place: Place {
+                                monitor: MonitorName::Primary,
+                                anchor: Anchor::Bottom,
+                                offset: [-300.0, -120.5],
+                                scale: 1.25,
+                            },
+                        },
+                        Entry {
+                            kind: Kind::Relative { each_side: 3 },
+                            place: Place {
+                                monitor: MonitorName::Path(
+                                    r"\\?\DISPLAY#GSM5B7F#5&1a2b3c&0&UID4354".into()
+                                ),
+                                anchor: Anchor::Centre,
+                                offset: [0.0, 0.0],
+                                scale: 1.0,
+                            },
+                        },
+                    ],
+                })
+            );
+            assert_eq!(
+                theme(Some(theme_path)).load(),
+                Some(Style {
+                    font: Font {
+                        family: "Segoe UI".into(),
+                        weight: 600,
+                        stretch: 4,
+                        size: 15.0,
+                        small_size: 11.0,
+                        secondary_size: 13.0,
+                        tabular_figures: true,
+                    },
+                    metrics: Metrics {
+                        width: 400.0,
+                        header_height: 20.0,
+                        row_height: 28.5,
+                        pad_x: 8.0,
+                        column_spacing: 8.0,
+                        corner_radius: 4.0,
+                        class_bar: 3.0,
+                        driver_bar: 4.0,
+                        shadow_offset: 1.0,
+                        chip_height: 15.0,
+                        chip_radius: 2.0,
+                        class_position_width: 20.0,
+                        number_width: 30.0,
+                        license_width: 44.0,
+                        rating_width: 34.0,
+                        time_width: 38.0,
+                        pit_tag_width: 26.0,
+                    },
+                    colors: Colors {
+                        background: Rgba::hex(0x090F15).alpha(0.94),
+                        header_rule: Rgba::hex(0xFFFFFF).alpha(0.08),
+                        row_alternate: Rgba::hex(0xFFFFFF).alpha(0.03),
+                        text: Rgba::hex(0xFFF4E0),
+                        muted: Rgba::hex(0xB8C6D2),
+                        chip_text: Rgba::hex(0xFFFFFF),
+                        chip_text_on_light: Rgba::hex(0x090F15),
+                        shadow: Rgba::hex(0x000000).alpha(0.7),
+                        driver_band: Rgba::hex(0xD1FF38).alpha(0.14),
+                        driver_bar: Rgba::hex(0xD1FF38),
+                        lapping: Rgba::hex(0xFF897A),
+                        lapped: Rgba::hex(0x40A0FF).alpha(0.5),
+                        pit_opacity: 0.68,
+                    },
+                    relative: RelativeStyle {
+                        columns: vec![
+                            RelativeColumn::Number,
+                            RelativeColumn::Name,
+                            RelativeColumn::Time,
+                        ],
+                    },
+                })
+            );
+            assert_unchanged(&dir, &layout_text, &theme_text);
+        }
+    }
+
+    /// A file this build can't read is the driver's all the same: the default
+    /// is used, and the file isn't replaced or repaired.
+    #[test]
+    fn an_unreadable_layout_or_theme_is_left_as_it_is() {
+        for (test, broken, read_only) in [
+            ("newer", ["version = 2\n", "version = 2\n"], false),
+            (
+                "cut-off",
+                [&LAYOUT_V1[..LAYOUT_V1.len() - 10], &THEME_V1[..900]],
+                false,
+            ),
+            ("empty", ["", ""], false),
+            ("read-only", ["version = 2\n", "version = 2\n"], true),
+        ] {
+            let dir = existing_folder(
+                &format!("unreadable-{test}"),
+                broken[0],
+                broken[1],
+                read_only,
+            );
+            let layout_path = file(&dir, layout::FILE, layout::DEFAULT).unwrap();
+            let theme_path = file(&dir, theme::FILE, theme::DEFAULT).unwrap();
+            assert_eq!(
+                layout(Some(layout_path)).load(),
+                Some(layout::parse(layout::DEFAULT).unwrap()),
+                "{test}"
+            );
+            assert_eq!(
+                theme(Some(theme_path)).load(),
+                Some(Style::default()),
+                "{test}"
+            );
+            assert_unchanged(&dir, broken[0], broken[1]);
+        }
     }
 
     #[test]

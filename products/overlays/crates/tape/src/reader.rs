@@ -1,5 +1,6 @@
-//! Reads `.reo-tape` files block by block. Every length is checked against
-//! the file and the block before it is used: a tape is untrusted input.
+//! Reads `.fennec-tape` and legacy `.reo-tape` files block by block. Every
+//! length is checked against the file and the block before it is used: a tape
+//! is untrusted input.
 
 use std::fs::File;
 use std::io::{BufReader, Read, Seek, SeekFrom};
@@ -9,17 +10,18 @@ use zstd::bulk::Decompressor;
 
 use crate::format::{
     BLOCK_HEADER_LEN, BlockHeader, CHUNK_BLOCK, CHUNK_HEADER_LEN, CHUNK_INDEX, CODEC_STORED,
-    CODEC_ZSTD, FILE_HEADER_LEN, INDEX_ENTRY_LEN, INDEX_HEADER_LEN, IndexEntry, LAYOUT_PREFIX_LEN,
-    MAGIC, MAJOR, MAX_CHUNK_LEN, RECORD_DISCONNECT, RECORD_GAP, RECORD_HEADER_LEN, RECORD_LAYOUT,
-    RECORD_REPEAT, RECORD_ROW, RECORD_SESSION, ROW_PREFIX_LEN, ROW_WHOLE, ROW_XOR,
-    SESSION_PREFIX_LEN, SIM_IRACING, TRAILER_LEN, TRAILER_MAGIC, i32_at, u16_at, u32_at, u64_at,
+    CODEC_ZSTD, Container, FILE_HEADER_LEN, INDEX_ENTRY_LEN, INDEX_HEADER_LEN, IndexEntry,
+    LAYOUT_PREFIX_LEN, MAJOR, MAX_CHUNK_LEN, RECORD_DISCONNECT, RECORD_GAP, RECORD_HEADER_LEN,
+    RECORD_LAYOUT, RECORD_REPEAT, RECORD_ROW, RECORD_SESSION, ROW_PREFIX_LEN, ROW_WHOLE, ROW_XOR,
+    SESSION_PREFIX_LEN, SIM_IRACING, TRAILER_LEN, i32_at, u16_at, u32_at, u64_at,
 };
 use crate::{Error, Event, Stamp, bad};
 
 /// Longest file header a reader accepts; a minor version may lengthen it.
 const MAX_FILE_HEADER_LEN: usize = 4096;
 
-pub(crate) struct ReoReader {
+pub(crate) struct TapeReader {
+    container: Container,
     file: BufReader<File>,
     /// Where `file` is positioned.
     pos: u64,
@@ -40,14 +42,18 @@ pub(crate) struct ReoReader {
 /// A record found in the current block: kind, stamp, payload start and length.
 type Span = (u16, Stamp, usize, usize);
 
-impl ReoReader {
+impl TapeReader {
     /// Reads the file header and, if the tape has one, the index.
     pub(crate) fn open(mut file: File) -> Result<Self, Error> {
-        let data_start = read_file_header(&mut file)?;
+        let FileHeader {
+            container,
+            data_start,
+        } = read_file_header(&mut file)?;
         let file_len = file.metadata()?.len();
-        let index = read_index(&mut file, file_len, data_start);
+        let index = read_index(&mut file, file_len, data_start, container);
         file.seek(SeekFrom::Start(data_start))?;
         Ok(Self {
+            container,
             file: BufReader::with_capacity(1 << 20, file),
             pos: data_start,
             file_len,
@@ -62,6 +68,10 @@ impl ReoReader {
             jumped: false,
             ended: false,
         })
+    }
+
+    pub(crate) fn container(&self) -> Container {
+        self.container
     }
 
     pub(crate) fn index(&self) -> Option<&[IndexEntry]> {
@@ -309,7 +319,7 @@ fn truncated() -> Error {
     Error::Truncated
 }
 
-/// The blocks of a `.reo-tape` whose first chunk starts at `at`, found by
+/// The blocks of a `.fennec-tape` whose first chunk starts at `at`, found by
 /// scanning chunk headers up to the index or the end of the file.
 pub(crate) struct Scan {
     pub blocks: Vec<IndexEntry>,
@@ -359,23 +369,28 @@ pub(crate) fn scan_blocks(file: &mut File, mut at: u64) -> Result<Scan, Error> {
     })
 }
 
-/// Checks the magic, the major version and the sim. Returns where the first
-/// chunk starts; `file` is left just past the fixed header fields.
-pub(crate) fn read_file_header(file: &mut File) -> Result<u64, Error> {
+/// What a tape's file header says.
+pub(crate) struct FileHeader {
+    pub container: Container,
+    /// Where the first chunk starts.
+    pub data_start: u64,
+}
+
+/// Checks the magic, the major version and the sim. `file` is left just past
+/// the fixed header fields.
+pub(crate) fn read_file_header(file: &mut File) -> Result<FileHeader, Error> {
     file.seek(SeekFrom::Start(0))?;
     let mut h = [0u8; 16];
     file.read_exact(&mut h)
-        .map_err(|_| bad("truncated .reo-tape header"))?;
-    if &h[0..8] != MAGIC {
-        return Err(bad("not a .reo-tape"));
-    }
+        .map_err(|_| bad("truncated tape header"))?;
+    let container = Container::from_magic(&h[0..8]).ok_or(Error::NotATape)?;
     let major = u16_at(&h, 8);
     if major != MAJOR {
         return Err(Error::UnsupportedVersion { found: major });
     }
     let header_len = usize::from(u16_at(&h, 12));
     if !(FILE_HEADER_LEN..=MAX_FILE_HEADER_LEN).contains(&header_len) {
-        return Err(bad("implausible .reo-tape header length"));
+        return Err(bad("implausible tape header length"));
     }
     let sim = u16_at(&h, 14);
     if sim != SIM_IRACING {
@@ -383,11 +398,19 @@ pub(crate) fn read_file_header(file: &mut File) -> Result<u64, Error> {
             "the tape holds sim {sim}, which this reo can't play"
         )));
     }
-    Ok(header_len as u64)
+    Ok(FileHeader {
+        container,
+        data_start: header_len as u64,
+    })
 }
 
 /// The index named by the trailer, if the tape has a valid one.
-fn read_index(file: &mut File, file_len: u64, data_start: u64) -> Option<Vec<IndexEntry>> {
+fn read_index(
+    file: &mut File,
+    file_len: u64,
+    data_start: u64,
+    container: Container,
+) -> Option<Vec<IndexEntry>> {
     let min = data_start + (CHUNK_HEADER_LEN + INDEX_HEADER_LEN + TRAILER_LEN) as u64;
     if file_len < min {
         return None;
@@ -396,7 +419,7 @@ fn read_index(file: &mut File, file_len: u64, data_start: u64) -> Option<Vec<Ind
     let mut trailer = [0u8; TRAILER_LEN];
     file.seek(SeekFrom::Start(tail_at)).ok()?;
     file.read_exact(&mut trailer).ok()?;
-    if &trailer[8..16] != TRAILER_MAGIC {
+    if &trailer[8..16] != container.trailer_magic() {
         return None;
     }
     let at = u64_at(&trailer, 0);

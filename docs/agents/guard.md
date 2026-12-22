@@ -14,7 +14,7 @@ Each `##` heading is one setting, defined in `.agents/skills/open-pr/settings/gu
 
 ## Ask commands
 
-- `^git add\b.*\.(irdt|lmudt|reo-tape)\b` — recordings can contain identities and car setups.
+- `^git add\b.*\.(fennec-tape|irdt|lmudt|reo-tape)\b` — recordings can contain identities and car setups.
 - `^(docker compose|docker-compose)\b.*\s(stop|down|kill)\b` — a running database may be intentional.
 - `^docker (volume (rm|prune)|system prune\b.*\s--volumes)\b` — pruning can remove seeded data.
 

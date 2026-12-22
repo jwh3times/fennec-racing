@@ -43,13 +43,20 @@ adapting. Keep reports and the scratch index outside the monorepo.
 
 From the suite root, compare with the selected tree using
 `git diff 40e8890f81e1ba1947c9ca5eda738f3138c4b7d1 HEAD -- products/overlays`.
-The initial import changed only documentation after selection.
+The initial import changed only documentation after selection. Later changes are listed here.
 
 - For the CI rehearsal, the thread priority test in
   [threads.rs](apps/reo-app/src/threads.rs) waits for its worker to start before
   sampling. Reconcile this test-only adaptation against
   [Overlays issue #136](https://github.com/jwh3times/RaceEngineerOverlays/issues/136)
   on the next refresh. The source pin and runtime code are unchanged.
+
+- New recordings are `.fennec-tape` files, for
+  [suite issue #34](https://github.com/jwh3times/fennec-racing/issues/34). `.reo-tape` files
+  stay readable and are never written to. Synthetic
+  [tape](crates/tape/tests/fixtures/reo-tape-v1.bin), [layout](apps/reo-app/fixtures/layout-v1.toml)
+  and [theme](apps/reo-app/fixtures/theme-v1.toml) fixtures hold the version 1 formats as they
+  were at the pin. Regenerate none of them on a refresh.
 
 - [README](README.md) and [agent guidance](AGENTS.md) point to suite policy,
   describe the rehearsal and omit the legacy site and duplicate agent setup.

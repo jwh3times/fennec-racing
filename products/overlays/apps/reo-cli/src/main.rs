@@ -51,21 +51,22 @@ enum Command {
     /// Run a whole tape through the iRacing adapter and the telemetry service
     /// as fast as possible and report timings and sanity statistics.
     Check {
-        /// Path to a tape: a `.reo-tape` or an irDashies `.irdt`.
+        /// Path to a tape: a `.fennec-tape`, a `.reo-tape` or an irDashies
+        /// `.irdt`.
         tape: PathBuf,
     },
-    /// Record a live iRacing run to a `.reo-tape`, or convert a tape to one.
+    /// Record a live iRacing run to a `.fennec-tape`, or convert a tape to one.
     ///
     /// Live, it waits for iRacing to start and records until Ctrl+C or until
     /// the sim exits.
     #[command(after_help = record::PRIVACY_NOTICE)]
     Record {
-        /// Convert this tape (`.irdt`, or a `.reo-tape` to re-write with an
+        /// Convert this tape (`.irdt`, `.reo-tape`, or a `.fennec-tape` to re-write with an
         /// index) instead of recording live.
         #[arg(long)]
         tape: Option<PathBuf>,
         /// Where to write the tape. Default:
-        /// `tapes/<yyyy-mm-dd-hhmm>-<track>-<session type>.reo-tape`.
+        /// `tapes/<yyyy-mm-dd-hhmm>-<track>-<session type>.fennec-tape`.
         /// An existing file is never overwritten.
         #[arg(long)]
         out: Option<PathBuf>,
@@ -74,7 +75,8 @@ enum Command {
 
 #[derive(Args, Clone)]
 struct Input {
-    /// Read a tape (a `.reo-tape` or an irDashies `.irdt`) instead of the live sim.
+    /// Read a tape (a `.fennec-tape`, a `.reo-tape` or an irDashies `.irdt`)
+    /// instead of the live sim.
     #[arg(long, conflicts_with = "mapping")]
     tape: Option<PathBuf>,
     /// Shared-memory mapping name (default: iRacing's).

@@ -26,9 +26,9 @@ fn recorded(name: &str) -> (Vec<u8>, Vec<Record>) {
 
 #[test]
 fn an_unknown_major_version_is_refused_with_the_re_record_message() {
-    let (mut bytes, _) = recorded("major.reo-tape");
+    let (mut bytes, _) = recorded("major.fennec-tape");
     bytes[8..10].copy_from_slice(&2u16.to_le_bytes());
-    let tape = TempFile(temp_path("major-2.reo-tape"));
+    let tape = TempFile(temp_path("major-2.fennec-tape"));
     std::fs::write(&tape.0, &bytes).unwrap();
 
     let error = Player::open(&tape.0).err().expect("refused");
@@ -41,16 +41,16 @@ fn an_unknown_major_version_is_refused_with_the_re_record_message() {
 
 #[test]
 fn a_higher_minor_version_plays() {
-    let (mut bytes, expected) = recorded("minor.reo-tape");
+    let (mut bytes, expected) = recorded("minor.fennec-tape");
     bytes[10..12].copy_from_slice(&9u16.to_le_bytes());
-    let tape = TempFile(temp_path("minor-9.reo-tape"));
+    let tape = TempFile(temp_path("minor-9.fennec-tape"));
     std::fs::write(&tape.0, &bytes).unwrap();
     assert_eq!(play(&tape.0).unwrap(), expected);
 }
 
 #[test]
 fn a_longer_header_and_an_unknown_chunk_from_a_newer_minor_version_are_skipped() {
-    let (bytes, expected) = recorded("chunk.reo-tape");
+    let (bytes, expected) = recorded("chunk.fennec-tape");
     // Drop the index (its offsets would move), lengthen the header by 16
     // bytes, and put a chunk of an unknown kind before the first block.
     let header_len = u16::from_le_bytes([bytes[12], bytes[13]]) as usize;
@@ -66,14 +66,14 @@ fn a_longer_header_and_an_unknown_chunk_from_a_newer_minor_version_are_skipped()
     newer.extend_from_slice(b"later");
     newer.extend_from_slice(&bytes[header_len..index_at]);
 
-    let tape = TempFile(temp_path("chunk-newer.reo-tape"));
+    let tape = TempFile(temp_path("chunk-newer.fennec-tape"));
     std::fs::write(&tape.0, &newer).unwrap();
     assert_eq!(play(&tape.0).unwrap(), expected);
 }
 
 #[test]
 fn a_file_that_is_neither_format_is_not_a_tape() {
-    let tape = TempFile(temp_path("not-a-tape.reo-tape"));
+    let tape = TempFile(temp_path("not-a-tape.fennec-tape"));
     for bytes in [&b""[..], b"REO", b"PK\x03\x04 a zip file, say"] {
         std::fs::write(&tape.0, bytes).unwrap();
         let error = Player::open(&tape.0).err().expect("refused");
@@ -83,8 +83,8 @@ fn a_file_that_is_neither_format_is_not_a_tape() {
 
 #[test]
 fn a_truncated_tape_gives_an_error_not_a_panic() {
-    let (bytes, expected) = recorded("truncate.reo-tape");
-    let tape = TempFile(temp_path("truncated.reo-tape"));
+    let (bytes, expected) = recorded("truncate.fennec-tape");
+    let tape = TempFile(temp_path("truncated.fennec-tape"));
     let mut errors = 0;
     for len in (0..bytes.len()).step_by(37) {
         std::fs::write(&tape.0, &bytes[..len]).unwrap();
@@ -99,8 +99,8 @@ fn a_truncated_tape_gives_an_error_not_a_panic() {
 
 #[test]
 fn a_corrupt_tape_gives_an_error_not_a_panic() {
-    let (bytes, expected) = recorded("corrupt.reo-tape");
-    let tape = TempFile(temp_path("corrupted.reo-tape"));
+    let (bytes, expected) = recorded("corrupt.fennec-tape");
+    let tape = TempFile(temp_path("corrupted.fennec-tape"));
     let mut errors = 0;
     for at in (0..bytes.len()).step_by(31) {
         for flip in [0x01u8, 0xFF] {

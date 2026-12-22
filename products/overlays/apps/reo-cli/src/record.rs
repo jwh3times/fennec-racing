@@ -1,5 +1,5 @@
-//! `reo record`: records a live iRacing run to a `.reo-tape`, or converts a
-//! tape to one. The format lives in `reo-tape`; this is only the command.
+//! `reo record`: records a live iRacing run to a `.fennec-tape`, or converts
+//! a tape to one. The format lives in `reo-tape`; this is only the command.
 
 use std::fs::File;
 use std::io::BufWriter;
