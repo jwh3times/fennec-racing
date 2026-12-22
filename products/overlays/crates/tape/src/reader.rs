@@ -78,6 +78,13 @@ impl TapeReader {
         self.index.as_deref()
     }
 
+    /// Whether the index says a block starts at `offset`.
+    fn index_lists(&self, offset: u64) -> bool {
+        self.index
+            .as_ref()
+            .is_some_and(|i| i.binary_search_by_key(&offset, |e| e.offset).is_ok())
+    }
+
     /// The row of the last row event.
     pub(crate) fn current_row(&self) -> &[u8] {
         &self.row
@@ -237,6 +244,9 @@ impl TapeReader {
                 return Err(truncated());
             }
             self.next_chunk = end;
+            if kind != CHUNK_BLOCK && self.index_lists(at) {
+                return Err(bad("a block's kind is corrupt"));
+            }
             match kind {
                 CHUNK_INDEX => {
                     self.ended = true;

@@ -4,7 +4,7 @@
 
 mod common;
 
-use common::{TempFile, record_to, temp_path};
+use common::{TempFile, index_start, record_to, temp_path};
 use reo_tape::{Error, Player, Record};
 
 /// Plays a whole tape, returning its records or the first error.
@@ -54,10 +54,7 @@ fn a_longer_header_and_an_unknown_chunk_from_a_newer_minor_version_are_skipped()
     // Drop the index (its offsets would move), lengthen the header by 16
     // bytes, and put a chunk of an unknown kind before the first block.
     let header_len = u16::from_le_bytes([bytes[12], bytes[13]]) as usize;
-    let index_at = {
-        let n = bytes.len();
-        u64::from_le_bytes(bytes[n - 16..n - 8].try_into().unwrap()) as usize
-    };
+    let index_at = index_start(&bytes);
     let mut newer = bytes[..header_len].to_vec();
     newer[12..14].copy_from_slice(&((header_len + 16) as u16).to_le_bytes());
     newer.extend_from_slice(&[0xAB; 16]);
@@ -72,7 +69,7 @@ fn a_longer_header_and_an_unknown_chunk_from_a_newer_minor_version_are_skipped()
 }
 
 #[test]
-fn a_file_that_is_neither_format_is_not_a_tape() {
+fn a_file_in_no_known_format_is_not_a_tape() {
     let tape = TempFile(temp_path("not-a-tape.fennec-tape"));
     for bytes in [&b""[..], b"REO", b"PK\x03\x04 a zip file, say"] {
         std::fs::write(&tape.0, bytes).unwrap();

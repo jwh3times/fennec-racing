@@ -260,7 +260,7 @@ map (2026-11-27 to 2026-12-07), which holds the decision behind each step.
    - **Recording:** `reo record`, live, or converting `.irdt` with `--tape <in>`.
    - **Reading:** `--tape` replaces `--irdt`, and the format is detected from the file.
    - **The `.irdt` reader** is in the crate, read-only.
-   - **Git:** `.reo-tape` is in `.gitignore` and rule 7 in `AGENTS.md`.
+   - **Git:** `.reo-tape`, and the `.fennec-tape` that replaced it, are in `.gitignore` and rule 7 in `AGENTS.md`.
    - **Tape privacy** ([#62](https://github.com/jwh3times/RaceEngineerOverlays/issues/62)):
      tapes stay raw and local, with nothing redacted. Every `reo record` run prints what a tape
      holds and asks the recorder to keep it to themselves, with no prompt; `reo record --help`,

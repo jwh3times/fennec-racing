@@ -49,7 +49,7 @@ The initial import changed only documentation after selection. Later changes are
   [threads.rs](apps/reo-app/src/threads.rs) waits for its worker to start before
   sampling. Reconcile this test-only adaptation against
   [Overlays issue #136](https://github.com/jwh3times/RaceEngineerOverlays/issues/136)
-  on the next refresh. The source pin and runtime code are unchanged.
+  on the next refresh. This adaptation changes no runtime code.
 
 - New recordings are `.fennec-tape` files, for
   [suite issue #34](https://github.com/jwh3times/fennec-racing/issues/34). `.reo-tape` files
@@ -57,6 +57,7 @@ The initial import changed only documentation after selection. Later changes are
   [tape](crates/tape/tests/fixtures/reo-tape-v1.bin), [layout](apps/reo-app/fixtures/layout-v1.toml)
   and [theme](apps/reo-app/fixtures/theme-v1.toml) fixtures hold the version 1 formats as they
   were at the pin. Regenerate none of them on a refresh.
+  `.gitignore` also ignores `*.fennec-tape`, and `.gitattributes` marks `*.bin` as binary.
 
 - [README](README.md) and [agent guidance](AGENTS.md) point to suite policy,
   describe the rehearsal and omit the legacy site and duplicate agent setup.

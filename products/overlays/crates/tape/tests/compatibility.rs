@@ -10,16 +10,16 @@ mod common;
 use std::time::Duration;
 
 use common::{
-    Expected, REVISION_2_AT, SESSION_1, SESSION_2, TempFile, elapsed_of, record_script, record_to,
-    temp_path,
+    Expected, REVISION_2_AT, SESSION_1, SESSION_2, TempFile, elapsed_of, index_start,
+    record_script, record_to, temp_path,
 };
 use reo_irsdk::{Client, Frame, Update};
 use reo_tape::{Error, Format, Player, Record, TapeWriter};
 
 const LEGACY: &[u8] = include_bytes!("fixtures/reo-tape-v1.bin");
 
-/// The legacy fixture, or an edit of it, in a file of its own.
-fn legacy_file(name: &str, bytes: &[u8]) -> TempFile {
+/// `bytes` in a file of their own.
+fn tape_file(name: &str, bytes: &[u8]) -> TempFile {
     let tape = TempFile(temp_path(name));
     std::fs::write(&tape.0, bytes).unwrap();
     tape
@@ -46,12 +46,6 @@ fn play(player: &mut Player) -> (Vec<Record>, Vec<(i32, Vec<u8>)>) {
     (records, rows)
 }
 
-/// Where the index chunk starts, from the trailer.
-fn index_start(bytes: &[u8]) -> usize {
-    let n = bytes.len();
-    u64::from_le_bytes(bytes[n - 16..n - 8].try_into().unwrap()) as usize
-}
-
 #[test]
 fn a_new_recording_is_a_version_1_fennec_tape() {
     let tape = TempFile(temp_path("new.fennec-tape"));
@@ -69,9 +63,9 @@ fn a_new_recording_is_a_version_1_fennec_tape() {
 #[test]
 fn a_legacy_tape_plays_every_record_and_row() {
     let expected = scripted();
-    let tape = legacy_file("legacy.reo-tape", LEGACY);
+    let tape = tape_file("legacy.reo-tape", LEGACY);
     let mut player = Player::open(&tape.0).unwrap();
-    assert_eq!(player.format(), Format::Reo);
+    assert_eq!(player.format(), Format::LegacyReo);
     let (records, rows) = play(&mut player);
     assert_eq!(records, expected.records);
     assert!(rows == expected.rows, "the legacy rows differ");
@@ -83,7 +77,7 @@ fn a_legacy_tape_plays_every_record_and_row() {
 
 #[test]
 fn a_legacy_tape_jumps_to_the_session_in_force() {
-    let tape = legacy_file("legacy-jump.reo-tape", LEGACY);
+    let tape = tape_file("legacy-jump.reo-tape", LEGACY);
     let mut player = Player::open(&tape.0).unwrap();
     assert!(player.has_index());
     for (tick, session) in [(200, SESSION_2), (REVISION_2_AT - 5, SESSION_1)] {
@@ -104,7 +98,7 @@ fn a_legacy_tape_jumps_to_the_session_in_force() {
 #[test]
 fn a_legacy_tape_converts_to_a_fennec_tape_that_plays_the_same() {
     let expected = scripted();
-    let old = legacy_file("legacy-convert.reo-tape", LEGACY);
+    let old = tape_file("legacy-convert.reo-tape", LEGACY);
     let new = TempFile(temp_path("converted.fennec-tape"));
     let file = std::fs::File::create(&new.0).unwrap();
     let converted = reo_tape::convert(&old.0, file).unwrap();
@@ -127,7 +121,7 @@ fn a_legacy_tape_converts_to_a_fennec_tape_that_plays_the_same() {
 /// and re-indexing one is refused for what it is, not for failing to write.
 #[test]
 fn a_read_only_legacy_tape_is_enough() {
-    let tape = legacy_file("legacy-read-only.reo-tape", LEGACY);
+    let tape = tape_file("legacy-read-only.reo-tape", LEGACY);
     let set_read_only = |on| {
         let mut permissions = std::fs::metadata(&tape.0).unwrap().permissions();
         permissions.set_readonly(on);
@@ -155,7 +149,7 @@ fn a_read_only_legacy_tape_is_enough() {
 fn a_legacy_tape_is_never_reindexed_in_place() {
     let cut = &LEGACY[..index_start(LEGACY) - 40];
     for (name, bytes) in [("whole.reo-tape", LEGACY), ("cut.reo-tape", cut)] {
-        let tape = legacy_file(&format!("legacy-reindex-{name}"), bytes);
+        let tape = tape_file(&format!("legacy-reindex-{name}"), bytes);
         let error = reo_tape::reindex(&tape.0).unwrap_err();
         assert!(matches!(error, Error::LegacyReadOnly), "{name}: {error:?}");
         assert!(
@@ -164,7 +158,7 @@ fn a_legacy_tape_is_never_reindexed_in_place() {
         );
     }
 
-    let old = legacy_file("legacy-cut.reo-tape", cut);
+    let old = tape_file("legacy-cut.reo-tape", cut);
     let new = TempFile(temp_path("recovered.fennec-tape"));
     let file = std::fs::File::create(&new.0).unwrap();
     assert!(
@@ -180,7 +174,7 @@ fn a_legacy_tape_is_never_reindexed_in_place() {
 fn an_unsupported_legacy_version_is_refused() {
     let mut bytes = LEGACY.to_vec();
     bytes[8..10].copy_from_slice(&2u16.to_le_bytes());
-    let tape = legacy_file("legacy-major-2.reo-tape", &bytes);
+    let tape = tape_file("legacy-major-2.reo-tape", &bytes);
     let error = Player::open(&tape.0).err().expect("refused");
     assert!(
         matches!(error, Error::UnsupportedVersion { found: 2 }),
@@ -202,10 +196,42 @@ fn an_index_of_the_other_format_is_not_trusted() {
         let mut mixed = bytes.to_vec();
         let at = mixed.len() - 8;
         mixed[at..].copy_from_slice(other);
-        let tape = legacy_file(name, &mixed);
+        let tape = tape_file(name, &mixed);
         let mut player = Player::open(&tape.0).unwrap();
         assert!(!player.has_index(), "{name}");
         assert_eq!(play(&mut player).0, expected.records, "{name}");
+    }
+}
+
+/// The index lists every block, so one whose kind was damaged isn't mistaken
+/// for the end of the blocks or for a newer chunk to skip, which would lose
+/// its records without a word.
+#[test]
+fn a_block_damaged_into_another_kind_is_an_error() {
+    let new = TempFile(temp_path("kind-source.fennec-tape"));
+    record_to(&new.0);
+    let current = std::fs::read(&new.0).unwrap();
+    for (name, bytes) in [("kind.reo-tape", LEGACY), ("kind.fennec-tape", &current)] {
+        // Past the file header and the whole first chunk.
+        let first_len = u32::from_le_bytes(bytes[36..40].try_into().unwrap()) as usize;
+        let second = 32 + 8 + first_len;
+        assert_eq!(bytes[second..second + 4], 1u32.to_le_bytes(), "a block");
+        for kind in [2u32, 77] {
+            let mut damaged = bytes.to_vec();
+            damaged[second..second + 4].copy_from_slice(&kind.to_le_bytes());
+            let tape = tape_file(name, &damaged);
+            let mut player = Player::open(&tape.0).unwrap();
+            let played = loop {
+                match player.next_record() {
+                    Ok(Some(_)) => {}
+                    Ok(None) => break Ok(()),
+                    Err(e) => break Err(e),
+                }
+            };
+            assert!(played.is_err(), "{name}: kind {kind} played to an end");
+            let converted = reo_tape::convert(&tape.0, Vec::new());
+            assert!(converted.is_err(), "{name}: kind {kind} converted");
+        }
     }
 }
 
@@ -214,7 +240,7 @@ fn an_index_of_the_other_format_is_not_trusted() {
 #[test]
 fn a_damaged_legacy_tape_gives_an_error_not_a_panic() {
     let read = |bytes: &[u8]| -> Result<(), Error> {
-        let tape = legacy_file("legacy-damaged.reo-tape", bytes);
+        let tape = tape_file("legacy-damaged.reo-tape", bytes);
         let mut player = Player::open(&tape.0)?;
         while player.next_record()?.is_some() {}
         Ok(())

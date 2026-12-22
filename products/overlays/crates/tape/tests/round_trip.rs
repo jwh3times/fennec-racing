@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use common::{
     GAP, REVISION_2_AT, SESSION_1, SESSION_2, SESSION_CAPACITY, TICKS, TempFile, elapsed_of,
-    record_to, source, temp_path,
+    index_start, record_to, source, temp_path,
 };
 use reo_irsdk::{Client, Frame, Update};
 use reo_model::{Poll, Telemetry, TelemetrySource};
@@ -232,13 +232,6 @@ fn reindexing_drops_a_block_cut_off_mid_write() {
     let mut player = Player::open(&tape.0).unwrap();
     assert!(player.has_index());
     while player.next_record().unwrap().is_some() {}
-}
-
-/// Where the index chunk starts, from the trailer.
-fn index_start(bytes: &[u8]) -> usize {
-    let n = bytes.len();
-    assert_eq!(&bytes[n - 8..], b"FENNINDX");
-    u64::from_le_bytes(bytes[n - 16..n - 8].try_into().unwrap()) as usize
 }
 
 /// A new layout mid-block (the sim restarted with other variables): rows of

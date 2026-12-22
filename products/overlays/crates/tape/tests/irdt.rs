@@ -196,6 +196,7 @@ fn a_converted_irdt_tape_replays_the_same_records() {
     for session in [&b"WeekendInfo:\n TrackName: y\n"[..], &[b'x'; 64][..]] {
         let irdt = TempFile(temp_path("convert.irdt"));
         write_tape_with_session(&irdt.0, session);
+        let original = std::fs::read(&irdt.0).unwrap();
         let converted = TempFile(temp_path("converted.fennec-tape"));
         let file = std::fs::File::create(&converted.0).unwrap();
         reo_tape::convert(&irdt.0, file).unwrap();
@@ -204,6 +205,10 @@ fn a_converted_irdt_tape_replays_the_same_records() {
         assert_eq!(player.format(), Format::Fennec);
         assert!(player.has_index());
         assert_eq!(play(&converted.0), play(&irdt.0));
+        assert!(
+            std::fs::read(&irdt.0).unwrap() == original,
+            "the .irdt changed"
+        );
     }
 }
 

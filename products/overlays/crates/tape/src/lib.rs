@@ -84,7 +84,7 @@ pub enum Format {
     /// The `.fennec-tape` written now.
     Fennec,
     /// The `.reo-tape` written before Fennec Racing, read-only.
-    Reo,
+    LegacyReo,
     /// irDashies' `.irdt`, read-only.
     Irdt,
 }
@@ -119,7 +119,7 @@ impl Source {
             let reader = TapeReader::open(file)?;
             let format = match reader.container() {
                 Container::Fennec => Format::Fennec,
-                Container::LegacyReo => Format::Reo,
+                Container::LegacyReo => Format::LegacyReo,
             };
             Ok((Self::Tape(reader), format))
         } else if &magic == irdt::MAGIC {
