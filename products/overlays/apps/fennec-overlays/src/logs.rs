@@ -16,6 +16,8 @@ use windows::Win32::System::Console::{
 use windows::Win32::System::Pipes::CreatePipe;
 use windows::Win32::System::SystemInformation::GetLocalTime;
 
+use crate::settings;
+
 /// The log file, and the last run's.
 pub const FILE: &str = "fennec-overlays.log";
 pub const PREVIOUS: &str = "fennec-overlays.1.log";
@@ -36,10 +38,7 @@ pub fn open(folder: &Path) -> io::Result<File> {
 pub fn folder() -> anyhow::Result<PathBuf> {
     use anyhow::Context;
     let local = std::env::var_os("LOCALAPPDATA").context("LOCALAPPDATA is not set")?;
-    let folder = PathBuf::from(local)
-        .join("Fennec Racing")
-        .join("Overlays")
-        .join("logs");
+    let folder = settings::folder_in(PathBuf::from(local)).join("logs");
     std::fs::create_dir_all(&folder).with_context(|| format!("creating {}", folder.display()))?;
     Ok(folder)
 }

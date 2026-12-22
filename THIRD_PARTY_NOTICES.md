@@ -68,6 +68,12 @@ and Inter. The [brand guide](assets/brand/README.md) describes the distribution
 review for original artwork. An application license does not clear third-party
 assets. Preserve notices beside product dependencies and imported assets.
 
+## Velopack
+
+The Fennec Overlays installer, portable ZIP and update package contain programs from
+[Velopack](https://github.com/velopack/velopack) (MIT). Its license is in
+`products/overlays/packaging/VELOPACK-LICENSE.txt`, and each package carries a copy.
+
 ## Community guidelines
 
 The [code of conduct](CODE_OF_CONDUCT.md) retains the Contributor Covenant

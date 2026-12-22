@@ -13,6 +13,12 @@ use crate::import;
 use crate::layout::{self, Layout};
 use crate::theme;
 
+/// Fennec Overlays' folder in `profile`, a Windows user's `%APPDATA%` for its
+/// settings or `%LOCALAPPDATA%` for its logs.
+pub fn folder_in(profile: PathBuf) -> PathBuf {
+    profile.join("Fennec Racing").join("Overlays")
+}
+
 /// The folder each Windows user's roaming settings are in.
 fn appdata() -> Result<PathBuf> {
     let appdata = std::env::var_os("APPDATA").context("APPDATA is not set")?;
@@ -21,7 +27,7 @@ fn appdata() -> Result<PathBuf> {
 
 /// The driver's settings folder, created if missing.
 pub fn folder() -> Result<PathBuf> {
-    let folder = appdata()?.join("Fennec Racing").join("Overlays");
+    let folder = folder_in(appdata()?);
     fs::create_dir_all(&folder).with_context(|| format!("creating {}", folder.display()))?;
     Ok(folder)
 }

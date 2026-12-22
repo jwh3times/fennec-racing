@@ -5,22 +5,19 @@
 //   cargo build --workspace --release --locked
 //   node packaging/pack.mjs
 //
-// Needs the .NET SDK, for the `vpk` version pinned in dotnet-tools.json. Everything is written to
-// target/packaging/. Nothing is signed or published.
+// Needs the .NET SDK, for the `vpk` version pinned in dotnet-tools.json. Dependabot doesn't watch
+// that pin, so check it by hand. Everything is written to target/packaging/. Nothing is signed or
+// published.
 
 import { spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-const root = path.resolve(import.meta.dirname, "..");
-const packaging = path.join(root, "target", "packaging");
-const app = path.join(packaging, "app");
-const release = path.join(packaging, "release");
+import {
+  APP, CLI, DOCUMENTS, ID, INSTALLER, PORTABLE, SUMS, TITLE, packaging, release, root, sha256,
+} from "./packages.mjs";
 
-// Permanent: an installed copy only ever updates to packages with the same ID.
-const ID = "FennecRacing.Overlays";
-const PROGRAMS = ["fennec-overlays.exe", "fennec-cli.exe"];
+const app = path.join(packaging, "app");
 
 function run(command, args, options = {}) {
   const result = spawnSync(command, args, { encoding: "utf8", windowsHide: true, ...options });
@@ -31,24 +28,34 @@ function run(command, args, options = {}) {
   return result.stdout;
 }
 
+/** Checks a built program is this version, and starts on a PC with nothing else installed. */
+function checkProgram(built, version) {
+  if (!existsSync(built)) throw new Error(`${built} is missing. Build the release first.`);
+  const reported = run(built, ["--version"]).trim();
+  const expected = `${path.parse(built).name} ${version}`;
+  if (reported !== expected) {
+    throw new Error(`${built} reports "${reported}", not "${expected}". Build it again.`);
+  }
+  const runtime = /(vcruntime|msvcp)\d+\w*\.dll/i.exec(readFileSync(built, "latin1"));
+  if (runtime) {
+    throw new Error(
+      `${built} needs ${runtime[0]}, which many PCs don't have. Build it from products/overlays, ` +
+      "where .cargo/config.toml links the C runtime in.",
+    );
+  }
+}
+
 function pack() {
   const version = readFileSync(path.join(root, "VERSION"), "utf8").trim();
   rmSync(packaging, { recursive: true, force: true });
   mkdirSync(app, { recursive: true });
 
-  for (const program of PROGRAMS) {
+  for (const program of [APP, CLI]) {
     const built = path.join(root, "target", "release", program);
-    if (!existsSync(built)) throw new Error(`${built} is missing. Build the release first.`);
-    const reported = run(built, ["--version"]).trim();
-    const expected = `${path.parse(program).name} ${version}`;
-    if (reported !== expected) {
-      throw new Error(`${program} reports "${reported}", not "${expected}". Build it again.`);
-    }
+    checkProgram(built, version);
     copyFileSync(built, path.join(app, program));
   }
-  for (const file of ["LICENSE", "README.md"]) {
-    copyFileSync(path.join(root, file), path.join(app, file));
-  }
+  for (const [name, file] of Object.entries(DOCUMENTS)) copyFileSync(file, path.join(app, name));
 
   const vpk = { cwd: import.meta.dirname, stdio: "inherit" };
   run("dotnet", ["tool", "restore"], vpk);
@@ -56,10 +63,10 @@ function pack() {
     "vpk", "--yes", "--skip-updates", "--legacyConsole", "pack",
     "--packId", ID,
     "--packVersion", version,
-    "--packTitle", "Fennec Overlays",
+    "--packTitle", TITLE,
     "--packAuthors", "Fennec Racing",
     "--packDir", app,
-    "--mainExe", PROGRAMS[0],
+    "--mainExe", APP,
     "--icon", path.join(root, "assets", "brand", "favicon.ico"),
     "--runtime", "win-x64",
     // Updates use full packages only.
@@ -67,17 +74,11 @@ function pack() {
     "--outputDir", release,
   ], vpk);
 
-  const files = [
-    `${ID}-win-Setup.exe`,
-    `${ID}-win-Portable.zip`,
-    `${ID}-${version}-full.nupkg`,
-  ];
-  const sums = files.map(file => {
-    const hash = createHash("sha256").update(readFileSync(path.join(release, file)));
-    return `${hash.digest("hex")}  ${file}\n`;
-  });
-  writeFileSync(path.join(release, "SHA256SUMS.txt"), sums.join(""));
-  console.log(`\nPacked ${version} in ${release}:\n${sums.join("")}`);
+  const sums = [INSTALLER, PORTABLE, `${ID}-${version}-full.nupkg`]
+    .map(file => `${sha256(path.join(release, file))}  ${file}\n`)
+    .join("");
+  writeFileSync(path.join(release, SUMS), sums);
+  console.log(`\nPacked ${version} in ${release}:\n${sums}`);
 }
 
 try {

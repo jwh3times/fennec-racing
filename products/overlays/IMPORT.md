@@ -70,7 +70,8 @@ The initial import changed only documentation after selection. Later changes are
 
 - Settings and logs have Fennec folders, and the app copies a driver's old layout and theme on its
   first run, for [suite issue #45](https://github.com/jwh3times/fennec-racing/issues/45). `packaging/`
-  makes a Velopack installer and a portable ZIP, and needs the .NET SDK.
+  makes a Velopack installer and a portable ZIP, and needs the .NET SDK. `.cargo/config.toml` links
+  the C runtime into the programs, so they need nothing else installed.
 
 - [README](README.md) and [agent guidance](AGENTS.md) point to suite policy,
   describe the rehearsal and omit the legacy site and duplicate agent setup.
@@ -107,8 +108,8 @@ These old names are deliberate, and permanent.
 
 | Name | Where | Why it stays |
 | --- | --- | --- |
-| `%APPDATA%\reo\` | [settings.rs](apps/fennec-overlays/src/settings.rs) | Where Race Engineer Overlays kept a driver's layout and theme. The first run copies them from there and never writes to it. |
-| `Local\reo-app` | [instance.rs](apps/fennec-overlays/src/instance.rs) | The instance lock the old app holds. This app claims it before its own, `Local\FennecRacing.Overlays`, so the two never run at once. |
+| `%APPDATA%\reo\` | [settings.rs](apps/fennec-overlays/src/settings.rs), the app's tests and `packaging/` | Where Race Engineer Overlays kept a driver's layout and theme. The first run copies them from there and never writes to it. |
+| `Local\reo-app` | [instance.rs](apps/fennec-overlays/src/instance.rs) and the app's tests | The instance lock the old app holds. This app claims it before its own, `Local\FennecRacing.Overlays`, so the two never run at once. |
 | `.reo-tape`, `REO-TAPE`, `REOINDEX`, `Format::LegacyReo` | [the tape crate](crates/tape/src/format.rs), its tests and the ignore rules | Identify recordings made before Fennec Racing, which stay readable. |
 | [reo-tape-v1.bin](crates/tape/tests/fixtures/reo-tape-v1.bin), and "reo" inside the version 1 [layout](apps/fennec-overlays/fixtures/layout-v1.toml) and [theme](apps/fennec-overlays/fixtures/theme-v1.toml) | Test fixtures | Frozen copies of what the old app wrote. |
 
@@ -127,7 +128,7 @@ and `cargo test --workspace --locked`. Capture the `--version` of
 `fennec-overlays.exe` and `fennec-cli.exe` through a pipe and compare with `VERSION`.
 
 To check the installer and the portable ZIP, run `node packaging/pack.mjs` and then
-`node packaging/check-installer.mjs`. They need the .NET SDK, and the second one installs and removes
+`node packaging/check-installer.mjs`. The first needs the .NET SDK. The second installs and removes
 Fennec Overlays for the current user.
 
 For the historical replay, run `fennec-cli check <tape>` on a recording made before the rename,

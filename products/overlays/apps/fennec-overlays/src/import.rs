@@ -38,18 +38,22 @@ any it found here. It won't look again.
 /// The next run tries it again, so nothing else may be written in its place.
 pub fn run(from: &Path, to: &Path) -> Vec<&'static str> {
     let mut held = Vec::new();
-    let done = to.join(DONE);
-    if done.exists() {
+    let marker = to.join(DONE);
+    if marker.exists() {
         return held;
     }
     let transfers = FILES.map(|(name, check)| {
         let transfer = Transfer::of(name, to);
-        let made = transfer.make(&from.join(name), check);
-        (transfer, made)
+        let staged = transfer.stage(&from.join(name), check);
+        (transfer, staged)
     });
-    for ((name, _), (transfer, made)) in FILES.into_iter().zip(transfers) {
-        let placed = made.and_then(|made| if made { transfer.place() } else { Ok(()) });
-        if let Err(e) = placed {
+    for ((name, _), (transfer, staged)) in FILES.into_iter().zip(transfers) {
+        let done = match staged {
+            Ok(true) => transfer.finish(),
+            Ok(false) => Ok(()),
+            Err(e) => Err(e),
+        };
+        if let Err(e) = done {
             eprintln!(
                 "fennec-overlays: the old {name} isn't copied yet; trying again at the next start: {e:#}"
             );
@@ -59,33 +63,33 @@ pub fn run(from: &Path, to: &Path) -> Vec<&'static str> {
         let _ = fs::remove_file(&transfer.staged);
     }
     if held.is_empty()
-        && let Err(e) = fs::write(&done, DONE_TEXT)
+        && let Err(e) = fs::write(&marker, DONE_TEXT)
     {
-        eprintln!("fennec-overlays: writing {}: {e}", done.display());
+        eprintln!("fennec-overlays: writing {}: {e}", marker.display());
     }
     held
 }
 
 /// One file being copied.
 struct Transfer {
-    /// Where the copy is made, in the same folder as its place, so that putting it
-    /// there is one step.
+    /// Where the copy is made: beside its destination, so that moving it there
+    /// is one step.
     staged: PathBuf,
-    place: PathBuf,
+    destination: PathBuf,
 }
 
 impl Transfer {
     fn of(name: &str, folder: &Path) -> Transfer {
         Transfer {
             staged: folder.join(format!("{name}.importing")),
-            place: folder.join(name),
+            destination: folder.join(name),
         }
     }
 
     /// Copies `from`, and checks the copy is whole and can be read. `false` if
     /// there is nothing to copy, or the driver already has this file.
-    fn make(&self, from: &Path, check: Check) -> Result<bool> {
-        if self.place.exists() {
+    fn stage(&self, from: &Path, check: Check) -> Result<bool> {
+        if self.destination.exists() {
             return Ok(false);
         }
         let bytes = match fs::read(from) {
@@ -108,17 +112,17 @@ impl Transfer {
         Ok(true)
     }
 
-    /// Puts the copy in its place, unless a file has come to be there.
-    fn place(&self) -> Result<()> {
+    /// Moves the copy to its destination, unless a file has come to be there.
+    fn finish(&self) -> Result<()> {
         let (from, to) = (
             HSTRING::from(self.staged.as_os_str()),
-            HSTRING::from(self.place.as_os_str()),
+            HSTRING::from(self.destination.as_os_str()),
         );
         // Unlike `fs::rename`, this never replaces a file.
         // SAFETY: moves a file between two paths that outlive the call.
         match unsafe { MoveFileExW(&from, &to, MOVEFILE_WRITE_THROUGH) } {
             Err(e) if e.code() == ERROR_ALREADY_EXISTS.to_hresult() => Ok(()),
-            moved => moved.with_context(|| format!("writing {}", self.place.display())),
+            moved => moved.with_context(|| format!("writing {}", self.destination.display())),
         }
     }
 }
@@ -248,9 +252,9 @@ mod tests {
         let folders = Folders::new("appears");
         let transfer = Transfer::of("layout.toml", &folders.new);
         let from = folders.old.join("layout.toml");
-        assert!(transfer.make(&from, |_| Ok(())).unwrap());
+        assert!(transfer.stage(&from, |_| Ok(())).unwrap());
         fs::write(folders.new.join("layout.toml"), "the driver's own").unwrap();
-        transfer.place().unwrap();
+        transfer.finish().unwrap();
         assert_eq!(folders.new_text("layout.toml"), "the driver's own");
     }
 

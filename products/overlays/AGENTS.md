@@ -14,6 +14,9 @@ more sims to follow. "reo" is the former codename: it stays only where the
 dependencies with incompatible licenses (MIT, Apache-2.0, BSD, MPL-2.0 and LGPL are fine, and fonts
 under the SIL Open Font License 1.1, shipped with their `OFL.txt`).
 
+Run `cargo` from `products/overlays/`: `.cargo/config.toml` there links the C runtime into the
+programs, and `packaging/pack.mjs` refuses a build without it.
+
 Read [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) before structural changes. It records the
 stack decision, the performance budget, the crate roles, the measured numbers and the route to 1.0.
 

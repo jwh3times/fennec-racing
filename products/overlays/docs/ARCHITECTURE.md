@@ -127,7 +127,8 @@ The convention: libraries go in `crates/<name>` as package `fennec-<name>`, and 
 
 `data/` holds the data files Fennec Overlays ships: the default layout (`layout.toml`) and the
 default theme (`theme.toml`) so far, and later the car-to-manufacturer table and pit service times.
-`packaging/` makes the Velopack installer, the portable ZIP and the full update package. The app
+`packaging/` makes the Velopack installer, the portable ZIP and the full update package. The programs
+have the C runtime linked in (`.cargo/config.toml`), so a driver needs nothing else installed. The app
 answers Velopack's install hooks itself and doesn't use the `velopack` crate yet: that comes with
 automatic updates, and by default it applies a downloaded update as the app starts. Later
 `packaging/` also holds the pinned emblem pack version.
@@ -313,14 +314,14 @@ map (2026-11-27 to 2026-12-07), which holds the decision behind each step.
      `reo-app.exe`, beside `reo.exe`
      ([#120](https://github.com/jwh3times/RaceEngineerOverlays/issues/120)). The `package` job
      checks that both report the tag's version and that the zip lists every file before it uploads,
-     and the README's install section installs from the zip.
+     and its README's install section installs from the zip.
    - **Velopack:** its configuration in `packaging/` (done). The release workflow's `package` job runs
      `vpk pack`, and its `Setup.exe`, portable zip and update packages replace the hand-built zip.
    - **Promotion:** every merge mints a prerelease, and only promoted releases reach users.
    - **Updates in `fennec-overlays`:** a check at start-up and every few hours, never during a live
      session. The download runs in the background and applies on restart, and a setting turns the
      checks off. This is Fennec Overlays' only network call.
-   - **The README's install section** moves from the zip to `Setup.exe`.
+   - **The README's install section** covers `Setup.exe` and the portable zip (done).
    - **Names:** settled as `fennec-overlays` for the end-user exe, `fennec-cli` for the CLI
      ([the rename decision](https://github.com/jwh3times/fennec-racing/issues/23#issuecomment-7893884790))
      and `FennecRacing.Overlays` for Velopack's package ID

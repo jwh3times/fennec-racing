@@ -10,20 +10,21 @@
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
 import {
   cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-const root = path.resolve(import.meta.dirname, "..");
-const release = path.join(root, "target", "packaging", "release");
+import {
+  APP, CLI, DOCUMENTS, ID, INSTALLER, PORTABLE, SUMS, TITLE, release, root, sha256,
+} from "./packages.mjs";
+
 const fixtures = path.join(root, "apps", "fennec-overlays", "fixtures");
 const system = path.join(process.env.SystemRoot, "System32");
 
-const ID = "FennecRacing.Overlays";
 const installed = path.join(process.env.LOCALAPPDATA, ID);
+const app = path.join(installed, "current", APP);
 const UNINSTALL = String.raw`Software\Microsoft\Windows\CurrentVersion\Uninstall` + `\\${ID}`;
 
 const LAYOUT = readFileSync(path.join(fixtures, "layout-v1.toml"), "utf8");
@@ -31,6 +32,14 @@ const THEME = readFileSync(path.join(fixtures, "theme-v1.toml"), "utf8");
 
 const read = file => readFileSync(file, "utf8");
 const step = text => console.log(`- ${text}`);
+
+/** Waits up to ten seconds for `done`, and returns whether it came. */
+function wait(done) {
+  for (let tries = 0; tries < 40 && !done(); tries++) {
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 250);
+  }
+  return done();
+}
 
 function run(command, args, options = {}) {
   return spawnSync(command, args, {
@@ -44,16 +53,19 @@ function succeed(command, args, options) {
   return result.stdout;
 }
 
-const registered = hive => run(path.join(system, "reg.exe"), ["query", `${hive}\\${UNINSTALL}`]).status === 0;
+const registered = hive =>
+  run(path.join(system, "reg.exe"), ["query", `${hive}\\${UNINSTALL}`]).status === 0;
 
-/** The shortcuts to Fennec Overlays on the driver's desktop and Start menu. */
+/** What each Fennec Overlays shortcut on the driver's desktop and Start menu starts. */
 function shortcuts() {
-  const script = "[Environment]::GetFolderPath('Desktop'); [Environment]::GetFolderPath('StartMenu')";
+  const script = `
+    $shell = New-Object -ComObject WScript.Shell
+    foreach ($folder in 'Desktop', 'Programs') {
+      $link = Join-Path ([Environment]::GetFolderPath($folder)) '${TITLE}.lnk'
+      if (Test-Path -LiteralPath $link) { $shell.CreateShortcut($link).TargetPath }
+    }`;
   const powershell = path.join(system, "WindowsPowerShell", "v1.0", "powershell.exe");
-  const [desktop, menu] = succeed(powershell, ["-NoProfile", "-Command", script]).trim().split(/\r?\n/);
-  return [desktop, path.join(menu, "Programs")]
-    .map(folder => path.join(folder, "Fennec Overlays.lnk"))
-    .filter(file => existsSync(file));
+  return succeed(powershell, ["-NoProfile", "-Command", script]).split(/\r?\n/).filter(Boolean);
 }
 
 /** A PC's settings folders, with what Race Engineer Overlays left in them. */
@@ -77,6 +89,13 @@ class Driver {
     assert.match(result.stderr, /opening missing\.fennec-tape/, "it didn't get to its settings");
   }
 
+  /** Starts the app through the ZIP's launcher, which doesn't wait for it. */
+  launch(launcher) {
+    run(launcher, ["--tape", "missing.fennec-tape"], { env: this.env });
+    const reached = () => existsSync(this.log) && read(this.log).includes("missing.fennec-tape");
+    assert.ok(wait(reached), `${launcher} didn't start the app`);
+  }
+
   check(layout) {
     assert.equal(read(path.join(this.settings, "layout.toml")), layout);
     assert.equal(read(path.join(this.settings, "theme.toml")), THEME);
@@ -87,20 +106,18 @@ class Driver {
 }
 
 function install(driver) {
-  const setup = path.join(release, `${ID}-win-Setup.exe`);
-  succeed(setup, ["--silent"], { env: driver.env });
-  assert.ok(existsSync(path.join(installed, "current", "fennec-overlays.exe")));
+  succeed(path.join(release, INSTALLER), ["--silent"], { env: driver.env });
+  assert.ok(existsSync(app));
   assert.ok(registered("HKCU"), "Windows' list of installed apps doesn't have it");
-  assert.equal(shortcuts().length, 2, "a shortcut is missing");
+  const targets = shortcuts();
+  assert.equal(targets.length, 2, "a shortcut is missing");
+  for (const target of targets) assert.equal(target.toLowerCase(), app.toLowerCase());
 }
 
 function uninstall(driver) {
   succeed(path.join(installed, "Update.exe"), ["--silent", "uninstall"], { env: driver.env });
   // The uninstaller deletes itself a moment after it finishes.
-  for (let tries = 0; existsSync(installed) && tries < 40; tries++) {
-    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 250);
-  }
-  assert.ok(!existsSync(installed), `${installed} is left`);
+  assert.ok(wait(() => !existsSync(installed)), `${installed} is left`);
   assert.ok(!registered("HKCU"), "Windows still lists it as installed");
   assert.deepEqual(shortcuts(), []);
 }
@@ -122,10 +139,9 @@ function main() {
   let mayBeInstalled = false;
   const driver = new Driver(path.join(scratch, "installer"));
   try {
-    for (const line of read(path.join(release, "SHA256SUMS.txt")).trim().split("\n")) {
+    for (const line of read(path.join(release, SUMS)).trim().split("\n")) {
       const [hash, file] = line.split("  ");
-      const actual = createHash("sha256").update(readFileSync(path.join(release, file))).digest("hex");
-      assert.equal(actual, hash, file);
+      assert.equal(sha256(path.join(release, file)), hash, file);
     }
     step("the checksums match");
 
@@ -135,7 +151,6 @@ function main() {
     assert.ok(!existsSync(driver.settings), "installing opened the settings");
     step("it installs for this user without administrator rights");
 
-    const app = path.join(installed, "current", "fennec-overlays.exe");
     driver.start(app);
     driver.check(LAYOUT);
     step("the first start copies the old layout and theme");
@@ -159,16 +174,16 @@ function main() {
     const zip = path.join(scratch, "zip");
     mkdirSync(zip);
     succeed(path.join(system, "tar.exe"), [
-      "-xf", path.join(release, `${ID}-win-Portable.zip`), "-C", zip,
+      "-xf", path.join(release, PORTABLE), "-C", zip,
     ]);
-    for (const file of ["LICENSE", "README.md", "fennec-cli.exe"]) {
+    for (const file of [CLI, ...Object.keys(DOCUMENTS)]) {
       assert.ok(existsSync(path.join(zip, "current", file)), file);
     }
     const portable = new Driver(path.join(scratch, "portable"));
     // Any folder will do, whatever its name.
     const moveTo = path.join(scratch, "Sim racing Zürich");
     cpSync(zip, moveTo, { recursive: true });
-    portable.start(path.join(moveTo, "current", "fennec-overlays.exe"));
+    portable.launch(path.join(moveTo, `${TITLE}.exe`));
     portable.check(LAYOUT);
     assert.ok(!registered("HKCU") && !existsSync(installed), "the ZIP installed something");
     step("the portable ZIP runs from any folder and copies the old settings too");

@@ -76,35 +76,35 @@ that is already in the new folder. If it is interrupted, the next start finishes
 If it can't read one of the old files, it copies the other, uses the default for that one and tries
 again at each start. The log says what is wrong. Fix the old file, or put your own in the new
 folder. Once nothing is left to copy, it writes `import-complete` in the new folder and doesn't look
-again. You can then delete the Race Engineer Overlays program. Its old settings folder is yours to
-keep or delete.
+again, so if your old files turn up later, copy them to the new folder yourself. You can then delete
+the Race Engineer Overlays program. Its old settings folder is yours to keep or delete.
 
 ### Running `fennec-overlays`
 
 Start `fennec-overlays.exe` before or after iRacing, and leave it running: it waits for the sim, and
 shows its widgets only while you're in a session. It has no window. Its icon in the notification
-area has **Open settings folder**, which opens
-`%APPDATA%\Fennec Racing\Overlays\`, and **Quit**, which stops it. Only one runs at a time: starting it again leaves the first one running.
+area has **Open settings folder**, which opens `%APPDATA%\Fennec Racing\Overlays\`, and **Quit**,
+which stops it. Only one runs at a time: starting it again leaves the first one running.
 
 Run iRacing in **borderless** or **windowed** mode. Exclusive fullscreen draws over every other
 window, overlays included, so Fennec Overlays can't show over it.
 
 `fennec-overlays` logs to `%LOCALAPPDATA%\Fennec Racing\Overlays\logs\fennec-overlays.log`, and
-keeps the previous run's log beside it as `fennec-overlays.1.log`. Don't attach either to a public bug report
-([getting help](../../SUPPORT.md)). About once a minute the log gets a counters line: frames
-presented and shown on each monitor, the CPU each thread used, and private memory.
+keeps the previous run's log beside it as `fennec-overlays.1.log`. Don't attach either to a public
+bug report ([getting help](../../SUPPORT.md)). About once a minute the log gets a counters line:
+frames presented and shown on each monitor, the CPU each thread used, and private memory.
 
 `fennec-overlays` places its widgets from a layout file, `layout.toml` in its settings folder, which
-it writes from the shipped default on its first run. The file puts each widget on a monitor (`primary`,
-or a monitor's device path, which `fennec-overlays` logs for each monitor it finds), at an anchor
-with an offset and a scale; its comments describe every setting. A widget whose monitor isn't
-connected is left out until the monitor returns.
+it copies from Race Engineer Overlays or writes from the shipped default on its first run. The file
+puts each widget on a monitor (`primary`, or a monitor's device path, which `fennec-overlays` logs
+for each monitor it finds), at an anchor with an offset and a scale; its comments describe every
+setting. A widget whose monitor isn't connected is left out until the monitor returns.
 
-It draws them in a theme file, `theme.toml` in the same folder, also written from the shipped default on
-its first run: the font, the sizes and spacing, the colours, and Relative's columns. Every setting
-in it must be present, and its comments describe each one. A colour is `"#RRGGBB"`, or
-`{ rgb = "#RRGGBB", alpha = 0.94 }` to see through it. If the font isn't installed, the widgets
-are drawn in Segoe UI.
+It draws them in a theme file, `theme.toml` in the same folder, which gets there the same way: the
+font, the sizes and spacing, the colours, and Relative's columns. Every setting in it must be
+present, and its comments describe each one. A colour is `"#RRGGBB"`, or
+`{ rgb = "#RRGGBB", alpha = 0.94 }` to see through it. If the font isn't installed, the widgets are
+drawn in Segoe UI.
 
 `fennec-overlays` reads both files at start, whenever a monitor is added or removed or changes
 resolution or scaling, and whenever you save one while it runs: the change shows within about half a

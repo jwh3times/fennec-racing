@@ -8,9 +8,10 @@
 //! It logs to `%LOCALAPPDATA%\Fennec Racing\Overlays\logs\`, with a counters
 //! line about once a minute. Widgets are placed from the driver's layout file
 //! and drawn in their theme file (`layout.toml` and `theme.toml` in
-//! `%APPDATA%\Fennec Racing\Overlays\`), each copied from the shipped default
-//! on first run and read again within a second of being saved. Started from a
-//! terminal, it writes its log there too and Ctrl+C stops it.
+//! `%APPDATA%\Fennec Racing\Overlays\`), each copied on first run from Race
+//! Engineer Overlays' settings or else the shipped default, and read again
+//! within a second of being saved. Started from a terminal, it writes its log
+//! there too and Ctrl+C stops it.
 
 // No console window: fennec-overlays is a tray app. Tests keep the console.
 #![cfg_attr(all(windows, not(test)), windows_subsystem = "windows")]
