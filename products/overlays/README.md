@@ -89,7 +89,8 @@ will change when edit mode arrives.
 ## The `reo` CLI
 
 A developer tool for recording and inspecting telemetry, live from iRacing or from a tape. A
-tape is reo's own `.reo-tape` or an irDashies `.irdt`; reo tells them apart from the file.
+tape is a `.fennec-tape`, a `.reo-tape` from an earlier build or an irDashies `.irdt`; reo tells
+them apart from the file. It only ever reads the last two, and never changes them.
 
 ```bash
 reo watch                     # a running summary line, live from iRacing
@@ -98,10 +99,10 @@ reo vars --tape <tape>        # every SDK variable with its current value
 reo session --raw --tape <tape>
 reo check <tape>              # replay a whole tape through the adapter and the telemetry service, and report timings and sanity statistics
 reo record                    # record a live iRacing run to tapes/, until Ctrl+C or the sim exits
-reo record --tape <tape>      # convert a tape to a .reo-tape, or re-write one cut off mid-recording
+reo record --tape <tape>      # convert a tape to a .fennec-tape, or re-write one cut off mid-recording
 ```
 
-`reo record` names a tape `tapes/<yyyy-mm-dd-hhmm>-<track>-<session type>.reo-tape`, or takes
+`reo record` names a tape `tapes/<yyyy-mm-dd-hhmm>-<track>-<session type>.fennec-tape`, or takes
 `--out <path>`, and never overwrites a file.
 
 ### Tapes and privacy

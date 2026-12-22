@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use common::{
     GAP, REVISION_2_AT, SESSION_1, SESSION_2, SESSION_CAPACITY, TICKS, TempFile, elapsed_of,
-    record_to, source, temp_path,
+    index_start, record_to, source, temp_path,
 };
 use reo_irsdk::{Client, Frame, Update};
 use reo_model::{Poll, Telemetry, TelemetrySource};
@@ -15,11 +15,11 @@ use reo_tape::{Error, Format, Player, Record};
 
 #[test]
 fn replays_the_same_records_rows_and_session_revisions() {
-    let tape = TempFile(temp_path("round-trip.reo-tape"));
+    let tape = TempFile(temp_path("round-trip.fennec-tape"));
     let expected = record_to(&tape.0);
 
     let mut player = Player::open(&tape.0).unwrap();
-    assert_eq!(player.format(), Format::Reo);
+    assert_eq!(player.format(), Format::Fennec);
     assert!(player.has_index());
     let mut client = Client::new(player.memory());
     let mut frame = Frame::default();
@@ -67,7 +67,7 @@ fn replays_the_same_records_rows_and_session_revisions() {
 
 #[test]
 fn the_adapter_builds_the_same_model_from_the_tape() {
-    let tape = TempFile(temp_path("adapter.reo-tape"));
+    let tape = TempFile(temp_path("adapter.fennec-tape"));
     let expected = record_to(&tape.0);
 
     let mut player = Player::open(&tape.0).unwrap();
@@ -113,7 +113,7 @@ fn play_from(player: &mut Player, to: Duration) -> (Record, i32, String, i32) {
 
 #[test]
 fn jumps_to_a_time_with_the_session_in_force_there() {
-    let tape = TempFile(temp_path("jump.reo-tape"));
+    let tape = TempFile(temp_path("jump.fennec-tape"));
     let expected = record_to(&tape.0);
     let mut player = Player::open(&tape.0).unwrap();
 
@@ -157,7 +157,7 @@ fn jumps_to_a_time_with_the_session_in_force_there() {
 
 #[test]
 fn a_tape_without_its_index_plays_and_can_be_reindexed() {
-    let tape = TempFile(temp_path("no-index.reo-tape"));
+    let tape = TempFile(temp_path("no-index.fennec-tape"));
     let file = std::fs::File::create(&tape.0).unwrap();
     let mut writer = reo_tape::TapeWriter::new(file).unwrap();
     common::record_script(&mut writer);
@@ -192,7 +192,7 @@ fn a_tape_without_its_index_plays_and_can_be_reindexed() {
 
 #[test]
 fn reindexing_drops_a_block_cut_off_mid_write() {
-    let tape = TempFile(temp_path("cut.reo-tape"));
+    let tape = TempFile(temp_path("cut.fennec-tape"));
     record_to(&tape.0);
     // Cut the file in the middle of its last (fifth) block: drop the index
     // and the block's last bytes.
@@ -212,7 +212,7 @@ fn reindexing_drops_a_block_cut_off_mid_write() {
     assert!(matches!(error, Error::Truncated), "{error:?}");
 
     // Converting recovers it into a new tape, without the cut block.
-    let recovered = TempFile(temp_path("recovered.reo-tape"));
+    let recovered = TempFile(temp_path("recovered.fennec-tape"));
     let file = std::fs::File::create(&recovered.0).unwrap();
     let converted = reo_tape::convert(&tape.0, file).unwrap();
     assert!(converted.dropped_cut_block);
@@ -234,13 +234,6 @@ fn reindexing_drops_a_block_cut_off_mid_write() {
     while player.next_record().unwrap().is_some() {}
 }
 
-/// Where the index chunk starts, from the trailer.
-fn index_start(bytes: &[u8]) -> usize {
-    let n = bytes.len();
-    assert_eq!(&bytes[n - 8..], b"REOINDEX");
-    u64::from_le_bytes(bytes[n - 16..n - 8].try_into().unwrap()) as usize
-}
-
 /// A new layout mid-block (the sim restarted with other variables): rows of
 /// the new length replay, and a jump past it applies the new layout.
 #[test]
@@ -256,7 +249,7 @@ fn a_layout_change_mid_block_replays_and_jumps() {
             .build()
     };
     let mem = common::Shared::new(common::builder().build());
-    let tape = TempFile(temp_path("layout-change.reo-tape"));
+    let tape = TempFile(temp_path("layout-change.fennec-tape"));
     let file = std::fs::File::create(&tape.0).unwrap();
     let mut writer = reo_tape::TapeWriter::new(file).unwrap();
     let mut recorder = reo_tape::Recorder::new(Client::new(mem.clone()));
@@ -309,7 +302,7 @@ fn a_layout_change_mid_block_replays_and_jumps() {
 
 #[test]
 fn reindexing_a_finished_tape_changes_nothing() {
-    let tape = TempFile(temp_path("reindex-finished.reo-tape"));
+    let tape = TempFile(temp_path("reindex-finished.fennec-tape"));
     let expected = record_to(&tape.0);
     let before = std::fs::read(&tape.0).unwrap();
     let done = reo_tape::reindex(&tape.0).unwrap();
@@ -328,7 +321,7 @@ fn reindexing_a_finished_tape_changes_nothing() {
 
 #[test]
 fn an_index_entry_outside_the_blocks_is_no_index() {
-    let tape = TempFile(temp_path("bad-index.reo-tape"));
+    let tape = TempFile(temp_path("bad-index.fennec-tape"));
     let expected = record_to(&tape.0);
     let mut bytes = std::fs::read(&tape.0).unwrap();
     let at = index_start(&bytes);

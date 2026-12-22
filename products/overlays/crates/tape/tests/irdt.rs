@@ -1,5 +1,5 @@
 //! Seam 1: irDashies' `.irdt` tapes play through the same player, and convert
-//! to `.reo-tape` without losing anything. The tapes are synthetic, written
+//! to `.fennec-tape` without losing anything. The tapes are synthetic, written
 //! here byte by byte.
 
 mod common;
@@ -196,27 +196,32 @@ fn a_converted_irdt_tape_replays_the_same_records() {
     for session in [&b"WeekendInfo:\n TrackName: y\n"[..], &[b'x'; 64][..]] {
         let irdt = TempFile(temp_path("convert.irdt"));
         write_tape_with_session(&irdt.0, session);
-        let converted = TempFile(temp_path("converted.reo-tape"));
+        let original = std::fs::read(&irdt.0).unwrap();
+        let converted = TempFile(temp_path("converted.fennec-tape"));
         let file = std::fs::File::create(&converted.0).unwrap();
         reo_tape::convert(&irdt.0, file).unwrap();
 
         let player = Player::open(&converted.0).unwrap();
-        assert_eq!(player.format(), Format::Reo);
+        assert_eq!(player.format(), Format::Fennec);
         assert!(player.has_index());
         assert_eq!(play(&converted.0), play(&irdt.0));
+        assert!(
+            std::fs::read(&irdt.0).unwrap() == original,
+            "the .irdt changed"
+        );
     }
 }
 
 #[test]
-fn a_converted_reo_tape_is_the_same_tape_with_an_index() {
-    let original = TempFile(temp_path("reconvert.reo-tape"));
+fn a_converted_fennec_tape_is_the_same_tape_with_an_index() {
+    let original = TempFile(temp_path("reconvert.fennec-tape"));
     let file = std::fs::File::create(&original.0).unwrap();
     let mut writer = reo_tape::TapeWriter::new(file).unwrap();
     let expected = common::record_script(&mut writer);
     drop(writer);
     assert!(!Player::open(&original.0).unwrap().has_index());
 
-    let converted = TempFile(temp_path("reconverted.reo-tape"));
+    let converted = TempFile(temp_path("reconverted.fennec-tape"));
     let file = std::fs::File::create(&converted.0).unwrap();
     reo_tape::convert(&original.0, file).unwrap();
     let mut player = Player::open(&converted.0).unwrap();

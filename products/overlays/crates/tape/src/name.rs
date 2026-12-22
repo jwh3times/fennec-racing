@@ -1,4 +1,4 @@
-//! The default tape name: `<yyyy-mm-dd-hhmm>-<track>-<session type>.reo-tape`.
+//! The default tape name: `<yyyy-mm-dd-hhmm>-<track>-<session type>.fennec-tape`.
 //!
 //! The track name and the session come from session-info text, which
 //! SECURITY.md treats as untrusted, so both are reduced to `a-z`, `0-9` and
@@ -11,8 +11,8 @@ use std::path::{Path, PathBuf};
 use jiff::civil::DateTime;
 use reo_model::{SessionInfo, SessionKind};
 
-/// The extension of reo's own tapes.
-pub const EXTENSION: &str = "reo-tape";
+/// The extension of the tapes written now.
+pub const EXTENSION: &str = "fennec-tape";
 
 /// Longest a track or session part of a name may be.
 const MAX_PART: usize = 40;
@@ -42,7 +42,7 @@ pub fn default_tape_stem(
     )
 }
 
-/// Creates `<dir>/<stem>.reo-tape`, or `<stem>-2.reo-tape` and so on when that
+/// Creates `<dir>/<stem>.fennec-tape`, or `<stem>-2.fennec-tape` and so on when that
 /// exists, creating `dir` if it is missing. An existing file is never opened
 /// or overwritten. Returns the new file and its path.
 pub fn create_new_tape(dir: &Path, stem: &str) -> io::Result<(File, PathBuf)> {
@@ -209,9 +209,9 @@ mod tests {
         std::fs::write(&first, b"keep").unwrap();
         let (_, second) = create_new_tape(&nested, "x").unwrap();
         let (_, third) = create_new_tape(&nested, "x").unwrap();
-        assert_eq!(first, nested.join("x.reo-tape"));
-        assert_eq!(second, nested.join("x-2.reo-tape"));
-        assert_eq!(third, nested.join("x-3.reo-tape"));
+        assert_eq!(first, nested.join("x.fennec-tape"));
+        assert_eq!(second, nested.join("x-2.fennec-tape"));
+        assert_eq!(third, nested.join("x-3.fennec-tape"));
         assert_eq!(std::fs::read(&first).unwrap(), b"keep");
         std::fs::remove_dir_all(&dir).ok();
     }

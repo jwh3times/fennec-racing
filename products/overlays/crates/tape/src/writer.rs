@@ -1,4 +1,4 @@
-//! Writes `.reo-tape` files: about a second of records per zstd block, rows
+//! Writes `.fennec-tape` files: about a second of records per zstd block, rows
 //! XORed with the row before, and an index at the end.
 
 use std::io::Write;
@@ -300,7 +300,7 @@ mod tests {
         let bytes = w.finish().unwrap();
 
         let path =
-            std::env::temp_dir().join(format!("reo-tape-kind-{}.reo-tape", std::process::id()));
+            std::env::temp_dir().join(format!("reo-tape-kind-{}.fennec-tape", std::process::id()));
         std::fs::write(&path, bytes).unwrap();
         let mut player = Player::open(&path).unwrap();
         let records: Vec<_> = std::iter::from_fn(|| player.next_record().unwrap()).collect();

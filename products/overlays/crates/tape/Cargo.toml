@@ -1,6 +1,6 @@
 [package]
 name = "reo-tape"
-description = "reo's tape format: record iRacing's raw shared-memory data and replay it, plus the read-only irDashies .irdt reader"
+description = "The .fennec-tape format: record iRacing's raw shared-memory data and replay it, plus read-only readers for the legacy .reo-tape and irDashies' .irdt"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

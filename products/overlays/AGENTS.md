@@ -29,12 +29,13 @@ cargo build --release --locked -p reo-cli
 cargo build --release --locked -p reo-app   # the overlay app, target/release/reo-app.exe
 
 # Validate the core against a recorded race (no sim needed). A tape is a
-# .reo-tape or an irDashies .irdt; the format is detected from the file.
+# .fennec-tape, a legacy .reo-tape or an irDashies .irdt; the format is detected
+# from the file.
 target/release/reo check tapes/ai-race-10min.irdt
 target/release/reo watch --tape tapes/ai-race-10min.irdt --speed 10
 target/release/reo vars  --tape <tape>      # every variable with its current value
 target/release/reo session --raw --tape <tape>
-target/release/reo record --tape tapes/ai-race-10min.irdt   # convert to a .reo-tape in tapes/
+target/release/reo record --tape tapes/ai-race-10min.irdt   # convert to a .fennec-tape in tapes/
 
 # Draw the overlay from a tape over the desktop (--tape and --speed are hidden
 # developer flags). Ctrl+C or the tray icon's Quit stops it. Only one reo-app
@@ -61,8 +62,8 @@ tests with `node --test scripts/check-cargo-version.test.mjs`. Use the
   downstream. Adapters must not leak sim-specific types past it.
 - `crates/irsdk`: iRacing shared-memory reader.
 - `crates/iracing`: iRacing adapter onto the model.
-- `crates/tape`: reo's tape format (`.reo-tape`), the recorder and the player, and the read-only
-  irDashies `.irdt` reader. The CLI holds no format code.
+- `crates/tape`: the tape format (`.fennec-tape`), the recorder and the player, and the read-only
+  readers for the legacy `.reo-tape` and irDashies' `.irdt`. The CLI holds no format code.
 - `crates/service`: the telemetry service: one snapshot per sim tick, its derived state (Relative's
   for now), and the lock-free hand-off to widgets. Depends only on `crates/model`. Its public
   `testing` module holds a scripted `TelemetrySource` and model-value builders, for the service's
@@ -107,6 +108,8 @@ tests with `node --test scripts/check-cargo-version.test.mjs`. Use the
    test must fail without its fix: check that before trusting it.
 6. iRacing strings are Windows-1252, and its session YAML is not always valid YAML (unquoted
    names). Go through `reo_iracing::session::sanitize`.
-7. **Telemetry recordings stay out of git** (`*.reo-tape`, `*.irdt`, `*.lmudt` are ignored). They
-   carry driver names and customer IDs, the session's IDs and the recorder's car setup; tests
-   build synthetic data instead.
+7. **Telemetry recordings stay out of git** (`*.fennec-tape`, `*.reo-tape`, `*.irdt`, `*.lmudt`
+   are ignored). They carry driver names and customer IDs, the session's IDs and the recorder's
+   car setup; tests build synthetic data instead. The compatibility fixtures
+   (`crates/tape/tests/fixtures/`, `apps/reo-app/fixtures/`) are synthetic too, and frozen:
+   never regenerate or update them.

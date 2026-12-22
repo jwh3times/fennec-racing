@@ -1,8 +1,8 @@
-//! The `.reo-tape` container. All integers are little-endian.
+//! The `.fennec-tape` container. All integers are little-endian.
 //!
 //! ```text
 //! file      = file header, chunk*, [index chunk, trailer]
-//! header    = magic "REO-TAPE", major u16, minor u16, header length u16, sim u16,
+//! header    = magic "FENNTAPE", major u16, minor u16, header length u16, sim u16,
 //!             reserved to the header length
 //! chunk     = kind u32, length u32, payload (length bytes)
 //! block     = codec u8, flags u8, reserved u16, raw length u32, first tick i32,
@@ -12,8 +12,12 @@
 //! index     = count u32, reserved u32, entry*
 //! entry     = block offset u64, first tick i32, flags u8, reserved [u8; 3],
 //!             first elapsed ns u64
-//! trailer   = index chunk offset u64, "REOINDEX"
+//! trailer   = index chunk offset u64, "FENNINDX"
 //! ```
+//!
+//! A legacy `.reo-tape`, written before Fennec Racing, is the same container
+//! with "REO-TAPE" and "REOINDEX" for its magics (see [`Container`]). It is
+//! only ever read.
 //!
 //! A reader skips chunk and record kinds it doesn't know, so a minor version
 //! can add them. The first row of every block is whole; later rows in the
@@ -23,8 +27,10 @@
 //! [`RECORD_REPEAT`]: playback that reached the block in order skips them, and
 //! playback that jumped to it applies them.
 
-/// The first eight bytes of every `.reo-tape`.
-pub(crate) const MAGIC: &[u8; 8] = b"REO-TAPE";
+/// The first eight bytes of every `.fennec-tape`.
+const MAGIC: &[u8; 8] = b"FENNTAPE";
+/// The first eight bytes of every legacy `.reo-tape`.
+const LEGACY_MAGIC: &[u8; 8] = b"REO-TAPE";
 /// Bumped when the meaning of something that exists changes. A reader refuses
 /// a major version it doesn't know.
 pub(crate) const MAJOR: u16 = 1;
@@ -68,10 +74,39 @@ pub(crate) const SESSION_PREFIX_LEN: usize = 8;
 pub(crate) const INDEX_HEADER_LEN: usize = 8;
 pub(crate) const INDEX_ENTRY_LEN: usize = 24;
 pub(crate) const TRAILER_LEN: usize = 16;
-pub(crate) const TRAILER_MAGIC: &[u8; 8] = b"REOINDEX";
+const TRAILER_MAGIC: &[u8; 8] = b"FENNINDX";
+const LEGACY_TRAILER_MAGIC: &[u8; 8] = b"REOINDEX";
 
 /// Largest chunk or decompressed block a reader accepts.
 pub(crate) const MAX_CHUNK_LEN: usize = 256 << 20;
+
+/// Which tape the container is, by the magic it starts with.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Container {
+    Fennec,
+    /// Written before Fennec Racing: read, never written.
+    LegacyReo,
+}
+
+impl Container {
+    pub(crate) fn from_magic(magic: &[u8]) -> Option<Self> {
+        if magic == MAGIC {
+            Some(Self::Fennec)
+        } else if magic == LEGACY_MAGIC {
+            Some(Self::LegacyReo)
+        } else {
+            None
+        }
+    }
+
+    /// What ends a tape that has an index.
+    pub(crate) fn trailer_magic(self) -> &'static [u8; 8] {
+        match self {
+            Self::Fennec => TRAILER_MAGIC,
+            Self::LegacyReo => LEGACY_TRAILER_MAGIC,
+        }
+    }
+}
 
 /// The fixed fields at the start of a block chunk's payload.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -7,9 +7,10 @@
 //! them, so the real `reo-irsdk` reader and `reo-iracing` adapter run on it as
 //! they do live, and a tape stays valid when the adapter or the model changes.
 //!
-//! [`Player`] reads reo's own `.reo-tape` format and irDashies' `.irdt`,
-//! detecting which from the file. [`Recorder`] and [`TapeWriter`] write
-//! `.reo-tape`; [`convert`] turns either format into one.
+//! [`Player`] reads the `.fennec-tape` format, the legacy `.reo-tape` it
+//! replaced and irDashies' `.irdt`, detecting which from the file. [`Recorder`]
+//! and [`TapeWriter`] write `.fennec-tape`; [`convert`] turns any format into
+//! one. Nothing here writes to a `.reo-tape` or an `.irdt`.
 //!
 //! A tape is untrusted input: every length is bounds-checked and every size
 //! capped, and a corrupt or truncated file gives an [`Error`], never a panic.
@@ -35,10 +36,10 @@ pub use name::{EXTENSION, create_new_tape, default_tape_stem};
 pub use recorder::{Recorder, Step};
 pub use writer::TapeWriter;
 
-use format::{FLAG_LEAD_LAYOUT, FLAG_LEAD_SESSION, encode_index};
+use format::{Container, FLAG_LEAD_LAYOUT, FLAG_LEAD_SESSION, encode_index};
 use image::Image;
 use irdt::IrdtReader;
-use reader::ReoReader;
+use reader::TapeReader;
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
@@ -46,7 +47,7 @@ pub enum Error {
     Io(#[from] std::io::Error),
     #[error("{0}")]
     Invalid(String),
-    #[error("not a tape: neither a .reo-tape nor an irDashies .irdt file")]
+    #[error("not a tape: not a .fennec-tape, a .reo-tape or an irDashies .irdt file")]
     NotATape,
     #[error(
         "this tape is format version {found}, and this reo reads only version {}: re-record it",
@@ -63,8 +64,12 @@ pub enum Error {
         "the tape ends in the middle of a block; re-write it (`reo record --tape <tape>`) to drop the unfinished block"
     )]
     Truncated,
-    #[error("only a .reo-tape can jump; this is an irDashies .irdt tape")]
+    #[error("an irDashies .irdt tape can't jump")]
     CannotJump,
+    #[error(
+        "a .reo-tape is never changed; re-write it as a .fennec-tape (`reo record --tape <tape>`) instead"
+    )]
+    LegacyReadOnly,
     #[error(transparent)]
     Sdk(#[from] reo_irsdk::Error),
 }
@@ -76,8 +81,10 @@ pub(crate) fn bad(msg: impl Into<String>) -> Error {
 /// Which format a tape is in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Format {
-    /// reo's own `.reo-tape`.
-    Reo,
+    /// The `.fennec-tape` written now.
+    Fennec,
+    /// The `.reo-tape` written before Fennec Racing, read-only.
+    LegacyReo,
     /// irDashies' `.irdt`, read-only.
     Irdt,
 }
@@ -96,7 +103,7 @@ pub enum Record {
 }
 
 enum Source {
-    Reo(ReoReader),
+    Tape(TapeReader),
     Irdt(IrdtReader),
 }
 
@@ -108,8 +115,13 @@ impl Source {
             return Err(Error::NotATape);
         }
         file.seek(SeekFrom::Start(0))?;
-        if &magic == format::MAGIC {
-            Ok((Self::Reo(ReoReader::open(file)?), Format::Reo))
+        if Container::from_magic(&magic).is_some() {
+            let reader = TapeReader::open(file)?;
+            let format = match reader.container() {
+                Container::Fennec => Format::Fennec,
+                Container::LegacyReo => Format::LegacyReo,
+            };
+            Ok((Self::Tape(reader), format))
         } else if &magic == irdt::MAGIC {
             Ok((Self::Irdt(IrdtReader::open(file)?), Format::Irdt))
         } else {
@@ -119,13 +131,13 @@ impl Source {
 
     fn next_event(&mut self) -> Result<Option<Event<'_>>, Error> {
         match self {
-            Self::Reo(r) => r.next_event(),
+            Self::Tape(r) => r.next_event(),
             Self::Irdt(r) => r.next_event(),
         }
     }
 }
 
-/// Plays a tape of either format into an in-process shared-memory image that
+/// Plays a tape of any format into an in-process shared-memory image that
 /// a [`reo_irsdk::Client`] (or an `IRacingSource`) reads as if it were the sim.
 pub struct Player {
     source: Source,
@@ -157,7 +169,7 @@ impl Player {
 
     /// Whether the tape has an index to jump with.
     pub fn has_index(&self) -> bool {
-        matches!(&self.source, Source::Reo(r) if r.index().is_some())
+        matches!(&self.source, Source::Tape(r) if r.index().is_some())
     }
 
     /// The image a [`reo_irsdk::Client`] should read.
@@ -169,8 +181,8 @@ impl Player {
     /// of the tape.
     pub fn next_record(&mut self) -> Result<Option<Record>, Error> {
         if let Some((stamp, buf)) = self.pending.take() {
-            let Source::Reo(r) = &self.source else {
-                unreachable!("only .reo-tape jumps")
+            let Source::Tape(r) = &self.source else {
+                unreachable!("an .irdt never jumps")
             };
             let row = r.current_row();
             return self.image.apply(&Event::Row { stamp, buf, row });
@@ -187,10 +199,10 @@ impl Player {
 
     /// Jumps so that the next record is the first row at or after `to` (the
     /// time since the recording started), with the layout and the session
-    /// revision in force there applied. Only a `.reo-tape` with an index can
-    /// jump.
+    /// revision in force there applied. Only a `.fennec-tape` or a
+    /// `.reo-tape` with an index can jump.
     pub fn seek(&mut self, to: Duration) -> Result<(), Error> {
-        let Source::Reo(reader) = &mut self.source else {
+        let Source::Tape(reader) = &mut self.source else {
             return Err(Error::CannotJump);
         };
         let index = reader.index().ok_or(Error::NoIndex)?.to_vec();
@@ -251,9 +263,10 @@ pub struct Converted<W> {
     pub dropped_cut_block: bool,
 }
 
-/// Converts a tape of either format to a `.reo-tape` written to `out`, with
-/// an index. A `.reo-tape` whose last block was cut off mid-write converts
-/// without that block, so this is also how a crashed recording is recovered.
+/// Converts a tape of any format to a `.fennec-tape` written to `out`, with an
+/// index, leaving `input` as it is. A tape whose last block was cut off
+/// mid-write converts without that block, so this is also how a crashed
+/// recording is recovered.
 pub fn convert<W: Write>(input: &Path, out: W) -> Result<Converted<W>, Error> {
     let (mut source, _) = Source::open(input)?;
     let mut writer = TapeWriter::new(out)?;
@@ -284,13 +297,27 @@ pub struct Reindexed {
     pub discarded: u64,
 }
 
-/// Rebuilds the index of a `.reo-tape` in place by scanning its blocks, so a
+/// Rebuilds the index of a `.fennec-tape` in place by scanning its blocks, so a
 /// tape whose recorder crashed can jump again. An unfinished block at the end
-/// (cut off mid-write) is removed. [`convert`] does the same into a new file.
+/// (cut off mid-write) is removed. [`convert`] does the same into a new file,
+/// which is the only way for a legacy `.reo-tape`: it is refused here, as
+/// [`Error::LegacyReadOnly`]. So is a tape whose index lists a block the scan
+/// doesn't find, as when the block is damaged: a new index would lose it.
 pub fn reindex(path: &Path) -> Result<Reindexed, Error> {
-    let mut file = OpenOptions::new().read(true).write(true).open(path)?;
-    let data_start = reader::read_file_header(&mut file)?;
-    let scan = reader::scan_blocks(&mut file, data_start)?;
+    // Read and checked before it is opened for writing, which a legacy or a
+    // damaged tape never is.
+    let mut file = File::open(path)?;
+    let header = reader::read_file_header(&mut file)?;
+    if header.container == Container::LegacyReo {
+        return Err(Error::LegacyReadOnly);
+    }
+    let scan = reader::scan_blocks(&mut file, header.data_start)?;
+    if let Some(index) = reader::read_index(&mut file, &header)?
+        && !index.iter().all(|e| scan.has_block_at(e.offset))
+    {
+        return Err(bad("a block the index lists is corrupt"));
+    }
+    let mut file = OpenOptions::new().write(true).open(path)?;
     let mut tail = Vec::new();
     encode_index(&scan.blocks, scan.end, &mut tail);
     file.set_len(scan.end)?;

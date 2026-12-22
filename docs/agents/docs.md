@@ -9,7 +9,7 @@
   `products/insights/web/AGENTS.md`, `products/insights/src/CLAUDE.md`,
   `products/insights/web/CLAUDE.md` and `products/insights/docs/agents/verification.md`
   guide work on the backend and client. Update with architecture and test procedures.
-- `products/insights/CHANGELOG.md`, `products/insights/changelog.d/README.md`
+- `products/insights/CHANGELOG.md`, `products/insights/changelog.d/*.md`
   and `products/insights/THIRD_PARTY_NOTICES.md` preserve release history and attribution.
 - `products/insights/docs/*.md`, `products/insights/docs/design/*.md`,
   `products/insights/docs/adr/*.md` and `products/insights/docs/research/*.md`
@@ -25,7 +25,7 @@
   `products/overlays/IMPORT.md` cover use, native checks and snapshot provenance.
   Review when the toolchain, setup or pin changes.
 - `products/overlays/GLOSSARY.md` defines product terms. Update with domain changes.
-- `products/overlays/CHANGELOG.md`, `products/overlays/changelog.d/README.md`
+- `products/overlays/CHANGELOG.md`, `products/overlays/changelog.d/*.md`
   cover release history and fragments. Preserve the pre-migration entries.
 - `products/overlays/docs/ARCHITECTURE.md` records the native architecture and budgets.
   Review when crate boundaries or performance goals change.

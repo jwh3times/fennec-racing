@@ -254,6 +254,12 @@ pub fn record_to(path: &Path) -> Expected {
     expected
 }
 
+/// Where the index chunk starts, from the trailer.
+pub fn index_start(bytes: &[u8]) -> usize {
+    let n = bytes.len();
+    u64::from_le_bytes(bytes[n - 16..n - 8].try_into().unwrap()) as usize
+}
+
 /// Removes a temp file when dropped, so a failed assertion doesn't leave it.
 pub struct TempFile(pub PathBuf);
 
