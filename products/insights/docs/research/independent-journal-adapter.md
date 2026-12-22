@@ -47,6 +47,29 @@ authentication rather than reading as a different fact. The records must decrypt
 because `IPublicationHistoryAuthority.ReadAsync()` returns raw `RecipientUserId` and dependency
 `DriverScope` values that the stores compare.
 
+## Record formats
+
+A record's first byte is its format. Both formats are always readable, side by side, and a record
+is never rewritten in the other one ([#36](https://github.com/jwh3times/fennec-racing/issues/36)).
+
+| Format           | Associated data                         | Genesis version and fingerprint prefix      |
+| ---------------- | --------------------------------------- | ------------------------------------------- |
+| 1 (`apexracers`) | The blob name                           | 1, `apexracers-journal-{purpose}:`          |
+| 2 (`fennec`)     | `fennec-insights-journal:v2:{blob name}` | 2, `fennec-insights-journal-{purpose}:`     |
+
+Everything else is the same, including the blob names. A retried operation therefore finds the
+record it already has, whichever format that is in, and create-once still holds across both. A
+record whose format byte was changed fails authentication. A genesis of either format is trusted
+when its epoch and both key fingerprints match, whichever format the process writes. These
+identities are part of stored records and stay fixed whatever the product is called.
+
+`INDEPENDENT_JOURNAL_RECORD_FORMAT` chooses the format of new records and of a newly provisioned
+genesis. The default is `apexracers`. **Choosing `fennec` can't be undone:** an ApexRacers build
+can't open a format 2 record, reads the journal as unavailable, and refuses Driver data and Real
+Field output with 503. Write-once storage can't take the record back. Set `fennec` only when no
+build from before this change will be restored. Setting it back to `apexracers` later is safe for a
+build that reads both formats, but doesn't reopen the way back to one that doesn't.
+
 ## Semantics
 
 The adapter reproduces the controlled PostgreSQL fixtures' behavior; a shared contract suite runs the
@@ -119,7 +142,7 @@ did land still applies.
 ## Fail-closed reads
 
 Every operation first confirms `genesis`. Its epoch must equal the configured trusted epoch, and both
-key fingerprints must match. A wrong name key would otherwise compute different names, find nothing
+key fingerprints must match those of its own format. A wrong name key would otherwise compute different names, find nothing
 and read as permissive. Reads report unavailable, never empty, when:
 - genesis is missing or differs
 - a record fails decryption or sits under the wrong name
@@ -147,6 +170,7 @@ secret store through the usual hyphen-to-underscore mapping.
 | `INDEPENDENT_JOURNAL_PAYLOAD_AES`           | Base64 of 32 different random bytes                          |
 | `INDEPENDENT_JOURNAL_TRUSTED_EPOCH`         | Non-empty GUID, matching genesis                             |
 | `INDEPENDENT_JOURNAL_WRITE_GENESIS`         | Optional `true`/`false`; default `false`                     |
+| `INDEPENDENT_JOURNAL_RECORD_FORMAT`         | Optional `apexracers`/`fennec`; default `apexracers` (see [Record formats](#record-formats)) |
 
 With no settings, the unavailable adapters remain, silently. If any required setting is missing or
 any supplied setting is invalid, the unavailable adapters remain and startup logs a warning naming
@@ -185,6 +209,13 @@ Local Debug runs, 2026-11-06, against `mcr.microsoft.com/azure-storage/azurite:3
   both authorities, and each missing or invalid setting keeps the unavailable adapters.
 - `IndependentAuthorityContract` runs eight scenarios each against the controlled PostgreSQL
   fixture and the blob adapter.
+
+`JournalCompatibilityTests` (#36) reads `Fixtures/apexracers-journal-v1.json`, a whole journal the
+adapter wrote before it had a second format: intents, a reconciliation, a User deletion, an applied
+and a lifted Field Exclusion, and sent, unsent and undispatched releases. The tests check that both
+write formats read all of it, that new records of either format leave every stored byte as it was,
+and that a retry returns the original. Never regenerate that file: its value is that the current
+code didn't write it.
 
 For the conservative fold and the orphan check, mutating the implementation made the corresponding
 tests fail, and restoring it made them pass.

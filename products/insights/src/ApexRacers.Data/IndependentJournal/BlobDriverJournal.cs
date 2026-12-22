@@ -9,8 +9,12 @@ namespace ApexRacers.Data.IndependentJournal;
 
 /// <summary>Secret material and trust anchor for the independent journal. <see cref="NameHmac"/>
 /// derives blob names; <see cref="PayloadAes"/> encrypts records. <see cref="WriteGenesisWhenEmpty"/>
-/// is an operator's one-time provisioning switch, never a recovery path.</summary>
-public sealed record IndependentJournalSettings(byte[] NameHmac, byte[] PayloadAes, Guid TrustedEpoch, bool WriteGenesisWhenEmpty = false);
+/// is an operator's one-time provisioning switch, never a recovery path. <see cref="WriteFormat"/> is
+/// the format of new records and of a new genesis. It stays <see cref="JournalRecordFormat.ApexRacers"/>
+/// until an operator chooses otherwise, because an ApexRacers build can't open a Fennec record and
+/// write-once storage can't take one back.</summary>
+public sealed record IndependentJournalSettings(byte[] NameHmac, byte[] PayloadAes, Guid TrustedEpoch, bool WriteGenesisWhenEmpty = false,
+    JournalRecordFormat WriteFormat = JournalRecordFormat.ApexRacers);
 
 /// <summary>
 /// The production independent enforcement journal and publication history, over write-once blob
@@ -100,6 +104,7 @@ public sealed class BlobDriverJournal : IDriverEnforcementJournal, IPublicationH
         IndependentJournalSettings settings, TimeProvider clock)
     {
         if (settings.TrustedEpoch == Guid.Empty) throw new ArgumentException("A trusted epoch is required.", nameof(settings));
+        if (!Enum.IsDefined(settings.WriteFormat)) throw new ArgumentException("An unknown record format can't be written.", nameof(settings));
         this.enforcement = enforcement;
         this.history = history;
         this.settings = settings;
@@ -301,10 +306,12 @@ public sealed class BlobDriverJournal : IDriverEnforcementJournal, IPublicationH
 
     // ---- Trust anchor ----
 
-    private Genesis Expected => new(1, settings.TrustedEpoch, codec.NamingFingerprint, codec.SealingFingerprint);
+    private Genesis Expected(JournalRecordFormat format) =>
+        new((int)format, settings.TrustedEpoch, codec.NamingFingerprint(format), codec.SealingFingerprint(format));
 
     /// <summary>Confirms the containers belong to this epoch and these keys. A wrong naming key
     /// would otherwise find no records and read as permissive, so nothing proceeds without this.
+    /// A genesis of either format is trusted, whichever format this process writes.
     /// Genesis is written only on an explicit provisioning opt-in, and only into two empty
     /// containers: records without a genesis are never re-anchored.</summary>
     private async Task EnsureTrustedAsync(CancellationToken ct)
@@ -315,12 +322,13 @@ public sealed class BlobDriverJournal : IDriverEnforcementJournal, IPublicationH
         {
             try
             {
-                await history.GetBlobClient(GenesisName).UploadAsync(BinaryData.FromObjectAsJson(Expected), CreateOnly(), ct);
+                await history.GetBlobClient(GenesisName).UploadAsync(BinaryData.FromObjectAsJson(Expected(settings.WriteFormat)), CreateOnly(), ct);
             }
             catch (RequestFailedException occupied) when (occupied.Status is 409 or 412) { }
             genesis = await ReadGenesisAsync(ct);
         }
-        if (genesis != Expected) throw new JournalUnavailableException();
+        if (genesis != Expected(JournalRecordFormat.ApexRacers) && genesis != Expected(JournalRecordFormat.Fennec))
+            throw new JournalUnavailableException();
         trusted = true;
     }
 
@@ -384,7 +392,7 @@ public sealed class BlobDriverJournal : IDriverEnforcementJournal, IPublicationH
     {
         try
         {
-            await container.GetBlobClient(name).UploadAsync(BinaryData.FromBytes(codec.Seal(name, record)), CreateOnly(), ct);
+            await container.GetBlobClient(name).UploadAsync(BinaryData.FromBytes(codec.Seal(settings.WriteFormat, name, record)), CreateOnly(), ct);
             return record;
         }
         catch (RequestFailedException occupied) when (occupied.Status is 409 or 412)

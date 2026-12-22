@@ -319,7 +319,8 @@ allowance or the high-water mark could be 0, since either would silently deny th
   `IPublicationHistoryAuthority` and `IFieldExclusionJournal` only when every required one is present and every supplied one is
   valid. Otherwise it keeps the
   unavailable adapters, and its binding names the problem settings (never their values) for the
-  startup warning.
+  startup warning. `INDEPENDENT_JOURNAL_RECORD_FORMAT=fennec` starts writing records an ApexRacers
+  build can't read, which can't be undone; both formats are always read.
 - `DataProtectionRegistration` — the Data Protection key ring that protects Identity's
   email-confirmation and password-reset tokens: persisted to `identity.DataProtectionKeys` through
   `AppDbContext` under the fixed application name `ApexRacers`, so a link outlives the process that

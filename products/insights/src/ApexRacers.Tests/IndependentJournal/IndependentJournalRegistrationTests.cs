@@ -79,6 +79,8 @@ public sealed class IndependentJournalRegistrationTests
     [InlineData(R.PayloadAesSetting, "not base64!")]
     [InlineData(R.TrustedEpochSetting, "00000000-0000-0000-0000-000000000000")]
     [InlineData(R.WriteGenesisSetting, "sometimes")]
+    [InlineData(R.RecordFormatSetting, "newest")]
+    [InlineData(R.RecordFormatSetting, "2")]
     public void Any_invalid_setting_keeps_the_unavailable_adapters(string setting, string value)
     {
         var values = Complete();
@@ -112,6 +114,30 @@ public sealed class IndependentJournalRegistrationTests
         var (_, binding) = Build(values);
 
         Assert.True(binding.Options!.Settings.WriteGenesisWhenEmpty);
+    }
+
+    [Theory]
+    [InlineData(null, JournalRecordFormat.ApexRacers)]
+    [InlineData("apexracers", JournalRecordFormat.ApexRacers)]
+    [InlineData("fennec", JournalRecordFormat.Fennec)]
+    [InlineData(" Fennec ", JournalRecordFormat.Fennec)]
+    public void Fennec_records_are_written_only_when_an_operator_asks_for_them(string? value, JournalRecordFormat expected)
+    {
+        var values = Complete();
+        values["INDEPENDENT_JOURNAL_RECORD_FORMAT"] = value;
+
+        var (_, binding) = Build(values);
+
+        Assert.Equal(expected, binding.Options!.Settings.WriteFormat);
+    }
+
+    [Fact]
+    public void A_record_format_with_no_journal_settings_is_reported_as_incomplete()
+    {
+        var (provider, binding) = Build(new() { [R.RecordFormatSetting] = "fennec" });
+
+        Assert.Equal(IndependentJournalState.Incomplete, binding.State);
+        AssertUnavailable(provider);
     }
 
     [Fact]
