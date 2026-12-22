@@ -34,7 +34,7 @@ independently current enforcement and release history remain required.
 | `src/Fennec.Insights.Api/`       | ASP.NET Core Web API (controllers, services, auth)                         |
 | `src/Fennec.Insights.Ingestion/` | Background worker that pulls data from the iRacing API                     |
 | `src/Fennec.Insights.Seeder/`    | CLI tool that seeds synthetic lap time data (idempotent)                   |
-| `src/ApexRacers.Tests/`     | xUnit unit and PostgreSQL integration tests                                |
+| `src/Fennec.Insights.Tests/`     | xUnit unit and PostgreSQL integration tests                                |
 | `web/`                      | Vite + React + TypeScript frontend                                         |
 | `docs/`                     | Public product, roadmap, and documentation-index pages                     |
 
@@ -192,8 +192,8 @@ All ports used across the project's config files (`docker-compose.yml`, `Dockerf
 | `5000` | API (local `dotnet run`) | `launchSettings.json`, `vite.config.ts` (proxy fallback)                                            | Default when running the API directly                                   |
 | `5173` | Vite dev server          | `vite.config.ts` (`server.port`, `strictPort`)                                                      | Fails if the port is taken; the API's `ViteDev` CORS origin expects it  |
 | `4173` | Vite preview             | `vite.config.ts` (`preview.port`, `strictPort`)                                                     | `npm run preview`; fails if the port is taken                           |
-| `8185` | Privacy test host        | `web/playwright.privacy.config.ts`, `src/ApexRacers.Tests/References/BrowserFixture.cs`             | Synthetic browser/privacy rehearsal only                                |
-| `8186` | BrowserDemoHost          | `web/playwright.privacy.config.ts`, `src/ApexRacers.Tests/References/BrowserDemoHost.cs`            | Synthetic browser/privacy rehearsal only                                |
+| `8185` | Privacy test host        | `web/playwright.privacy.config.ts`, `src/Fennec.Insights.Tests/References/BrowserFixture.cs`             | Synthetic browser/privacy rehearsal only                                |
+| `8186` | BrowserDemoHost          | `web/playwright.privacy.config.ts`, `src/Fennec.Insights.Tests/References/BrowserDemoHost.cs`            | Synthetic browser/privacy rehearsal only                                |
 | `443`  | API (cloud deployment)   | `web/.env.cloud`                                                                                    | Configure with the maintainer-provided cloud API base URL.              |
 
 The ingestion worker (`ingestion.Dockerfile`) exposes no port — it is a background worker with no HTTP listener.

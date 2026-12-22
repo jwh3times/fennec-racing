@@ -87,7 +87,7 @@ Use a new directory on each run, preserving original exit codes even when a suit
 export DRIVER_PRIVACY_EVIDENCE_DIR="$PWD/TestResults/privacy-contract-local"
 export PLAYWRIGHT_JSON_OUTPUT_NAME="$DRIVER_PRIVACY_EVIDENCE_DIR/browser.json"
 python3 scripts/driver-privacy-contract.py start "$DRIVER_PRIVACY_EVIDENCE_DIR"
-dotnet test --project src/ApexRacers.Tests/ApexRacers.Tests.csproj --configuration Release --no-build \
+dotnet test --project src/Fennec.Insights.Tests/Fennec.Insights.Tests.csproj --configuration Release --no-build \
   --report-xunit-trx --report-xunit-trx-filename backend.trx \
   --results-directory "$DRIVER_PRIVACY_EVIDENCE_DIR"
 backend_exit=$?

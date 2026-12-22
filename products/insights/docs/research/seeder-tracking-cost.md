@@ -75,8 +75,8 @@ part of this receipt.
 With Docker running, from the public root:
 
 ```bash
-dotnet test --project src/ApexRacers.Tests/ApexRacers.Tests.csproj \
-  --filter-class ApexRacers.Tests.Seeder.SeederTrackingTests
+dotnet test --project src/Fennec.Insights.Tests/Fennec.Insights.Tests.csproj \
+  --filter-class Fennec.Insights.Tests.Seeder.SeederTrackingTests
 ```
 
 For a new performance observation, use separate disposable migrated databases for captured and

@@ -48,8 +48,8 @@ Docker must be running. The checked-in fixture uses `postgres:18.0-alpine`; the 
 .NET SDK 10.0.112 with the repository's Microsoft Testing Platform runner. From the public root:
 
 ```bash
-dotnet test --project src/ApexRacers.Tests/ApexRacers.Tests.csproj \
-  --filter-class ApexRacers.Tests.Services.PercentileHistoryCharacterizationTests \
+dotnet test --project src/Fennec.Insights.Tests/Fennec.Insights.Tests.csproj \
+  --filter-class Fennec.Insights.Tests.Services.PercentileHistoryCharacterizationTests \
   --report-xunit-trx --report-xunit-trx-filename characterization.trx \
   --results-directory "$PWD/TestResults/352-history"
 ```

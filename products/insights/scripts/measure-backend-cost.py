@@ -21,7 +21,7 @@ import time
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
-TEST_OUTPUT = ROOT / "src/ApexRacers.Tests/bin/Release/net10.0"
+TEST_OUTPUT = ROOT / "src/Fennec.Insights.Tests/bin/Release/net10.0"
 NS = {"t": "http://microsoft.com/schemas/VisualStudio/TeamTest/2010"}
 
 
@@ -189,7 +189,7 @@ def main():
         parser.error("pairs must be positive")
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=False)
-    binary = TEST_OUTPUT / "ApexRacers.Tests"
+    binary = TEST_OUTPUT / "Fennec.Insights.Tests"
     if not binary.exists():
         parser.error("Build Release before measuring")
     expected_build = inventory()
@@ -216,7 +216,7 @@ def main():
         env = os.environ.copy()
         env["APEXRACERS_COST_PROBE_DIR"] = str(probe)
         env["DRIVER_PRIVACY_EVIDENCE_DIR"] = str(directory / "artifacts")
-        command = ["dotnet", "test", "--project", "src/ApexRacers.Tests/ApexRacers.Tests.csproj", "--configuration", "Release", "--no-build", "--report-xunit-trx", "--report-xunit-trx-filename", "backend.trx", "--results-directory", str(directory)]
+        command = ["dotnet", "test", "--project", "src/Fennec.Insights.Tests/Fennec.Insights.Tests.csproj", "--configuration", "Release", "--no-build", "--report-xunit-trx", "--report-xunit-trx-filename", "backend.trx", "--results-directory", str(directory)]
         if coverage:
             command += ["--coverage", "--coverage-output", "coverage.cobertura.xml", "--coverage-output-format", "cobertura", "--coverage-settings", str(ROOT / "coverage.runsettings")]
         start = time.monotonic()

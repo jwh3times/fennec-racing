@@ -113,7 +113,7 @@ def focus(output, tool, build_root):
                 'sdk': product.cost.sdk_inventory(), 'runtime': product.probe.inventory(Path(shutil.which('dotnet')).resolve().parent / 'shared'),
                 'tool': product.probe.inventory(tool.parent / '.store/dotnet-coverage/18.12.0')}
     context['before'] = capture()
-    deps = json.loads((canonical / 'ApexRacers.Tests.deps.json').read_text())
+    deps = json.loads((canonical / 'Fennec.Insights.Tests.deps.json').read_text())
     context['packageBindings'] = [key for key in deps['libraries'] if 'xunit.v3.mtp' in key or 'CodeCoverage' in key]
     product.write(output / 'context.json', context)
     def run(label, command, env=None):
@@ -143,9 +143,9 @@ def focus(output, tool, build_root):
             raise ValueError('Original failed invocation: ' + label)
         return directory
     try:
-        discovery = run('discovery', [canonical / 'ApexRacers.Tests', '--list-tests', 'json'])
+        discovery = run('discovery', [canonical / 'Fennec.Insights.Tests', '--list-tests', 'json'])
         allrows = json.loads((discovery / 'original.log').read_text())['tests']
-        expected = [row for row in allrows if row['type']['namespace'] + '.' + row['type']['typeName'] == 'ApexRacers.Tests.Services.AdminServiceTests']
+        expected = [row for row in allrows if row['type']['namespace'] + '.' + row['type']['typeName'] == 'Fennec.Insights.Tests.Services.AdminServiceTests']
         if not expected:
             raise ValueError('Focused class not discovered')
         context['executionsPerProducer'] = len(expected)
@@ -166,9 +166,9 @@ def focus(output, tool, build_root):
                 shutil.copytree(canonical, build)
                 if product.probe.inventory(build) != context['before']['canonical']:
                     raise ValueError('Copied binaries changed')
-                discovered = run(mode + f'-discovery-{index + 1}', [build / 'ApexRacers.Tests', '--list-tests', 'json'])
+                discovered = run(mode + f'-discovery-{index + 1}', [build / 'Fennec.Insights.Tests', '--list-tests', 'json'])
                 mapping = discovery_module.map_discovery(allrows, json.loads((discovered / 'original.log').read_text())['tests'])
-                producers.append({'directory': str(producer), 'executable': str(build / 'ApexRacers.Tests'), 'uids': [mapping[row['displayName']] for row in expected]})
+                producers.append({'directory': str(producer), 'executable': str(build / 'Fennec.Insights.Tests'), 'uids': [mapping[row['displayName']] for row in expected]})
                 product.write(producer / 'mapping-original.json', [{'displayName': row['displayName'], 'canonicalUid': row['uid'], 'copiedUid': mapping[row['displayName']]} for row in expected])
             report = directory / 'original.xml'
             if mode.startswith('mtp'):
@@ -238,8 +238,8 @@ def diagnostic(output, tool, canonical, fixture, modes=None, call_order="user-fi
     context['inputsBefore'] = inputs
     product.write(output / 'settings-binding-original.json', {'path': str(settings), 'sha256': digest(settings)})
     def command(mode, directory):
-        return ['dotnet', 'exec', '--depsfile', str(canonical / 'ApexRacers.Tests.deps.json'),
-                '--runtimeconfig', str(canonical / 'ApexRacers.Tests.runtimeconfig.json'), str(fixture / 'AsyncCoverageDiagnostic.dll'),
+        return ['dotnet', 'exec', '--depsfile', str(canonical / 'Fennec.Insights.Tests.deps.json'),
+                '--runtimeconfig', str(canonical / 'Fennec.Insights.Tests.runtimeconfig.json'), str(fixture / 'AsyncCoverageDiagnostic.dll'),
                 mode, str(directory / 'observations-original.json'), call_order]
     def run(label, argv, directory, env):
         owner.directories.append(directory)

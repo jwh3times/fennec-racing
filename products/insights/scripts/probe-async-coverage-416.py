@@ -105,7 +105,7 @@ def main():
                 label = 'real-warm-' + order
                 directory = output / label
                 directory.mkdir()
-                run(label, [str(tool), 'collect', '--settings', str(settings), '--output-format', 'cobertura', '--output', str(directory / 'original.cobertura.xml'), 'dotnet', 'exec', '--depsfile', str(args.canonical.resolve() / 'ApexRacers.Tests.deps.json'), '--runtimeconfig', str(args.canonical.resolve() / 'ApexRacers.Tests.runtimeconfig.json'), str(build / 'RealCacheWarm.dll'), str(args.fixture_root.resolve() / 'AsyncCoverageDiagnostic.dll'), order, str(directory / 'observations-original.json'), str(directory / 'warm-original.json')])
+                run(label, [str(tool), 'collect', '--settings', str(settings), '--output-format', 'cobertura', '--output', str(directory / 'original.cobertura.xml'), 'dotnet', 'exec', '--depsfile', str(args.canonical.resolve() / 'Fennec.Insights.Tests.deps.json'), '--runtimeconfig', str(args.canonical.resolve() / 'Fennec.Insights.Tests.runtimeconfig.json'), str(build / 'RealCacheWarm.dll'), str(args.fixture_root.resolve() / 'AsyncCoverageDiagnostic.dll'), order, str(directory / 'observations-original.json'), str(directory / 'warm-original.json')])
                 observations = json.loads((directory / 'observations-original.json').read_text())
                 warm = json.loads((directory / 'warm-original.json').read_text())
                 report = ET.parse(directory / 'original.cobertura.xml').getroot()

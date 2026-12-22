@@ -110,7 +110,7 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
-      - run: dotnet restore ApexRacers.sln -p:NuGetAudit=true -p:NuGetAuditMode=all -p:NuGetAuditLevel=high -warnaserror:NU1900,NU1903,NU1904,NU1905
+      - run: dotnet restore Fennec.Insights.sln -p:NuGetAudit=true -p:NuGetAuditMode=all -p:NuGetAuditLevel=high -warnaserror:NU1900,NU1903,NU1904,NU1905
         working-directory: products/insights
       - run: npm audit --audit-level=high
         working-directory: products/insights/web
@@ -131,7 +131,7 @@ jobs:
         working-directory: products/insights
         run: |
           python3 scripts/driver-privacy-contract.py start "$DRIVER_PRIVACY_EVIDENCE_DIR"
-          dotnet test --project src/ApexRacers.Tests/ApexRacers.Tests.csproj --configuration Release --no-build \
+          dotnet test --project src/Fennec.Insights.Tests/Fennec.Insights.Tests.csproj --configuration Release --no-build \
             --coverage --coverage-output coverage.cobertura.xml --coverage-output-format cobertura \
             --coverage-settings "$PWD/coverage.runsettings" --report-xunit-trx \
             --report-xunit-trx-filename backend.trx --results-directory "$DRIVER_PRIVACY_EVIDENCE_DIR"

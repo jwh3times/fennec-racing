@@ -101,7 +101,7 @@ even when exact counts are omitted.
 Run the reproducible candidate suite from the repository root:
 
 ```bash
-dotnet test --configuration Release --filter-class ApexRacers.Tests.Services.WholeCohortCandidateTests \
+dotnet test --configuration Release --filter-class Fennec.Insights.Tests.Services.WholeCohortCandidateTests \
   --report-xunit-trx --report-xunit-trx-filename whole-cohort-candidates.trx \
   --results-directory ./TestResults
 ```

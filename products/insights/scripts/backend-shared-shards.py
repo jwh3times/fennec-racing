@@ -581,7 +581,7 @@ def main():
             raise ValueError('Collector must be pinned18.12.0')
         context['toolVersion'] = version
         context['before'] = snapshots(tool)
-        discovery = run('discovery', [product.cost.TEST_OUTPUT / 'ApexRacers.Tests', '--list-tests', 'json'])
+        discovery = run('discovery', [product.cost.TEST_OUTPUT / 'Fennec.Insights.Tests', '--list-tests', 'json'])
         allrows = json.loads((discovery / 'original.log').read_text())['tests']
         shared.map_discovery(allrows, allrows)
         rows = allrows
@@ -599,7 +599,7 @@ def main():
             ownership.directories.append(directory)
             context['producerDirectories'] = [str(p) for p in ownership.directories]
             write(out / 'context.json', context)
-            cmd = product.invocation(product.cost.TEST_OUTPUT / 'ApexRacers.Tests', directory,
+            cmd = product.invocation(product.cost.TEST_OUTPUT / 'Fennec.Insights.Tests', directory,
                                      [r['uid'] for r in rows] if args.filter_class else None)
             cmd += ['--coverage', '--coverage-output', 'original.xml', '--coverage-output-format', 'cobertura',
                     '--coverage-settings', str(ROOT / 'coverage.runsettings')]
@@ -647,11 +647,11 @@ def main():
                 shutil.copytree(product.cost.TEST_OUTPUT, copied)
                 if product.probe.inventory(copied) != product.probe.inventory(product.cost.TEST_OUTPUT):
                     raise ValueError('Copied product build differs')
-                discovered = run(f'discovery-{index}', [copied / 'ApexRacers.Tests', '--list-tests', 'json'])
+                discovered = run(f'discovery-{index}', [copied / 'Fennec.Insights.Tests', '--list-tests', 'json'])
                 mapping = shared.map_discovery(allrows, json.loads((discovered / 'original.log').read_text())['tests'])
                 write(directory / 'mapping-original.json', [{'canonicalUid': r['uid'], 'copiedUid': mapping[r['displayName']],
                                                             'displayName': r['displayName']} for r in shard])
-                producers.append({'directory': str(directory), 'executable': str(copied / 'ApexRacers.Tests'),
+                producers.append({'directory': str(directory), 'executable': str(copied / 'Fennec.Insights.Tests'),
                                   'uids': [mapping[r['displayName']] for r in shard]})
                 reports.append((directory, shard))
             write(out / 'children-original.json', {'producers': producers, 'fault': args.fault, 'faultAfter': args.fault_after})

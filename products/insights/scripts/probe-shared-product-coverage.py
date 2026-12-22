@@ -62,7 +62,7 @@ def main():
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
     material = [Path(__file__).resolve(), ROOT / 'scripts/probe-product-coverage-preservation.py',
-                ROOT / 'scripts/probe-coverage-preservation.py', ROOT / 'scripts/measure-backend-cost.py', ROOT / 'ApexRacers.sln']
+                ROOT / 'scripts/probe-coverage-preservation.py', ROOT / 'scripts/measure-backend-cost.py', ROOT / 'Fennec.Insights.sln']
     inputs = {str(p.relative_to(ROOT)): product.cost.digest(p) for p in material}
     originals = [reference, baseline / 'original.xml', baseline / 'original.trx', baseline / 'original.log',
                  baseline / 'command-original.json', reference.parent / 'discovery-original.json', reference.parent / 'partition.json']
@@ -104,7 +104,7 @@ def main():
         shutil.copytree(product.cost.TEST_OUTPUT, copy)
         if product.probe.inventory(copy) != product.probe.inventory(product.cost.TEST_OUTPUT):
             raise ValueError('Copied build bytes differ')
-        command = [str(copy / 'ApexRacers.Tests'), '--list-tests', 'json']
+        command = [str(copy / 'Fennec.Insights.Tests'), '--list-tests', 'json']
         result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
         (directory / 'discovery-original.json').write_text(result.stdout)
         (directory / 'discovery-original.stderr').write_text(result.stderr)
@@ -115,7 +115,7 @@ def main():
         mapping = map_discovery(rows, json.loads(result.stdout)['tests'])
         product.write(directory / 'uid-mapping-original.json',
                       [{'canonicalUid': r['uid'], 'copiedUid': mapping[r['displayName']], 'displayName': r['displayName']} for r in shard])
-        children.append({'directory': str(directory), 'executable': str(copy / 'ApexRacers.Tests'),
+        children.append({'directory': str(directory), 'executable': str(copy / 'Fennec.Insights.Tests'),
                          'uids': [mapping[r['displayName']] for r in shard]})
     product.write(shared / 'children-original.json', children)
     command = [str(tool), 'collect', '--settings', str(shared / 'settings-original.config'), '--output-format', 'cobertura',

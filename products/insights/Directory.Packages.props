@@ -57,7 +57,7 @@
       an API-compatible repackaging that replaces lib.e_sqlite3 with SourceGear.sqlite3
       (>= 3.50.4.5, i.e. SQLite >= 3.50.2 — patched), so pinning the bundle + core to 3.0.x
       drops the vulnerable native package from the graph. Sqlite is test-only here (the app
-      uses Npgsql), so this only affects ApexRacers.Tests.
+      uses Npgsql), so this only affects Fennec.Insights.Tests.
     -->
     <PackageVersion Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.3" />
     <PackageVersion Include="SQLitePCLRaw.core" Version="3.0.3" />

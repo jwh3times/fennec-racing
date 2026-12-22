@@ -76,18 +76,18 @@ all client commands. Personal batches use four source reads, including typed upl
 With Docker running, from the public root:
 
 ```bash
-dotnet test --project src/ApexRacers.Tests/ApexRacers.Tests.csproj \
-  --filter-class ApexRacers.Tests.Services.PercentileRefreshTests \
-    ApexRacers.Tests.Services.PrivateUploadLifecycleTests \
-    ApexRacers.Tests.Seeder.DemoPercentileSeederTests \
-    ApexRacers.Tests.Services.PercentileCalculationServiceTests \
-    ApexRacers.Tests.Services.PercentileCalculationServiceUploadedLapTests \
-    ApexRacers.Tests.Services.CarRecommendationServiceTests \
-    ApexRacers.Tests.Services.CarRecommendationServiceUploadedLapTests \
-    ApexRacers.Tests.Services.PercentileHistoryCharacterizationTests \
-    ApexRacers.Tests.Services.StrategyServiceTests \
-    ApexRacers.Tests.Restore.DriverSnapshotRestoreTests \
-    ApexRacers.Tests.Services.EvidenceCopyLifecycleTests \
+dotnet test --project src/Fennec.Insights.Tests/Fennec.Insights.Tests.csproj \
+  --filter-class Fennec.Insights.Tests.Services.PercentileRefreshTests \
+    Fennec.Insights.Tests.Services.PrivateUploadLifecycleTests \
+    Fennec.Insights.Tests.Seeder.DemoPercentileSeederTests \
+    Fennec.Insights.Tests.Services.PercentileCalculationServiceTests \
+    Fennec.Insights.Tests.Services.PercentileCalculationServiceUploadedLapTests \
+    Fennec.Insights.Tests.Services.CarRecommendationServiceTests \
+    Fennec.Insights.Tests.Services.CarRecommendationServiceUploadedLapTests \
+    Fennec.Insights.Tests.Services.PercentileHistoryCharacterizationTests \
+    Fennec.Insights.Tests.Services.StrategyServiceTests \
+    Fennec.Insights.Tests.Restore.DriverSnapshotRestoreTests \
+    Fennec.Insights.Tests.Services.EvidenceCopyLifecycleTests \
   --report-xunit-trx --report-xunit-trx-filename combined-final.trx \
   --results-directory "$PWD/TestResults/427-refresh"
 ```

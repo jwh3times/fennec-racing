@@ -19,8 +19,7 @@ public static class MappedEvidenceContract
         if (type.IsArray) return ContainsSdkOrUntypedValue(type.GetElementType()!, visited);
         if (type.IsGenericType && type.GetGenericArguments().Any(t => ContainsSdkOrUntypedValue(t, visited)))
             return true;
-        return (type.Namespace?.StartsWith("Fennec.Insights.", StringComparison.Ordinal) == true
-                || type.Namespace?.StartsWith("ApexRacers.", StringComparison.Ordinal) == true)
+        return type.Namespace?.StartsWith("Fennec.Insights.", StringComparison.Ordinal) == true
             && type.GetProperties(BindingFlags.Instance | BindingFlags.Public)
                 .Any(p => ContainsSdkOrUntypedValue(p.PropertyType, visited));
     }

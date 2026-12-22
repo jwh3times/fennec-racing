@@ -46,7 +46,7 @@ def summarize(path):
         for item in root.findall("t:TestDefinitions/t:UnitTest", NS)
     }
     postgres_classes = set()
-    for source in (ROOT / "src/ApexRacers.Tests").rglob("*.cs"):
+    for source in (ROOT / "src/Fennec.Insights.Tests").rglob("*.cs"):
         text = source.read_text()
         if "[Collection(PostgreSqlCollection.Name)]" in text:
             namespace = re.search(r"namespace ([\w.]+);", text)

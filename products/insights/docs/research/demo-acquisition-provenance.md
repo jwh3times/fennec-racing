@@ -91,10 +91,10 @@ per test. Tests exercise the real migration chain, composite constraints, the ac
 teardown script, repeated credential-free seeding and a controlled provider callback.
 
 ```sh
-dotnet test --filter-class ApexRacers.Tests.Data.DemoProvenanceMigrationTests
-dotnet test --filter-class ApexRacers.Tests.Data.DemoTransitionTests
-dotnet test --filter-class ApexRacers.Tests.Services.DemoAcquisitionTests
-dotnet test --filter-class ApexRacers.Tests.Services.IRacingRequestContextTests
+dotnet test --filter-class Fennec.Insights.Tests.Data.DemoProvenanceMigrationTests
+dotnet test --filter-class Fennec.Insights.Tests.Data.DemoTransitionTests
+dotnet test --filter-class Fennec.Insights.Tests.Services.DemoAcquisitionTests
+dotnet test --filter-class Fennec.Insights.Tests.Services.IRacingRequestContextTests
 ```
 
 Observed cases include legacy ambiguous payloads with preserved original clocks, old-writer

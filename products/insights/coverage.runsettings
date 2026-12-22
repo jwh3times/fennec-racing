@@ -4,10 +4,10 @@
     <!-- Only product assemblies belong in the backend coverage denominator. -->
     <ModulePaths>
       <Include>
-        <ModulePath>.*(ApexRacers|Fennec\.Insights)\..*\.dll$</ModulePath>
+        <ModulePath>.*Fennec\.Insights\..*\.dll$</ModulePath>
       </Include>
       <Exclude>
-        <ModulePath>.*ApexRacers\.Tests\.dll$</ModulePath>
+        <ModulePath>.*Fennec\.Insights\.Tests\.dll$</ModulePath>
         <!-- The deliberately archived insecure binary is rollback-test input, not current product. -->
         <ModulePath>.*[/\\]apexracers_restore_legacy_[^/\\]+[/\\].*</ModulePath>
       </Exclude>

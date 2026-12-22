@@ -79,10 +79,10 @@ reader integration were subsequent #428 work, now documented in the reader contr
 Reproduce the three focused classes from the repository root with Docker running:
 
 ```bash
-dotnet test --project src/ApexRacers.Tests/ApexRacers.Tests.csproj \
-  --filter-class ApexRacers.Tests.Services.PercentileSelectionTests \
-    ApexRacers.Tests.Services.PercentileHistoryContributionTests \
-    ApexRacers.Tests.Services.PercentileHistoryOwnerTests
+dotnet test --project src/Fennec.Insights.Tests/Fennec.Insights.Tests.csproj \
+  --filter-class Fennec.Insights.Tests.Services.PercentileSelectionTests \
+    Fennec.Insights.Tests.Services.PercentileHistoryContributionTests \
+    Fennec.Insights.Tests.Services.PercentileHistoryOwnerTests
 ```
 
 The focused run passed 26 cases with no failures or skips. Full suites, coverage and the integrated

@@ -58,7 +58,7 @@ and deployment-job outcomes; it does not certify live Driver permission or produ
 
 ## Where backend time goes
 
-The [fixture](../../src/ApexRacers.Tests/Helpers/PostgreSqlFixture.cs) defines a single collection
+The [fixture](../../src/Fennec.Insights.Tests/Helpers/PostgreSqlFixture.cs) defines a single collection
 sharing one pinned PostgreSQL container. xUnit's default collection scheduling serializes its test
 classes. Each ordinary fixture request creates a fresh database and current EF schema; HTTP
 topologies instead create independently migrated primary/history databases and real child hosts.

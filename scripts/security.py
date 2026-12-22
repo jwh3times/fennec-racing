@@ -154,7 +154,7 @@ def workflow(ci):
         "overlays": ["cargo audit"],
         "insights": [
             "npm audit --audit-level=high",
-            "dotnet restore ApexRacers.sln -p:NuGetAudit=true -p:NuGetAuditMode=all "
+            "dotnet restore Fennec.Insights.sln -p:NuGetAudit=true -p:NuGetAuditMode=all "
             "-p:NuGetAuditLevel=high -warnaserror:NU1900,NU1903,NU1904,NU1905",
             'python3 scripts/driver-privacy-contract.py start "$DRIVER_PRIVACY_EVIDENCE_DIR"',
             "npx playwright test --config playwright.privacy.config.ts --reporter=json",

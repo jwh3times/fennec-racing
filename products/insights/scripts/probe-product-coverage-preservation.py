@@ -93,7 +93,9 @@ def plan_shards(rows):
     for run in historic['runs']:
         if str(run['run']).endswith('-coverage'):
             for method, data in run['methods'].items():
-                methods[method.rsplit('.', 1)[0]].append((method, data['trxSeconds']))
+                # The recorded runs predate the Fennec Insights rename.
+                name = method.rsplit('.', 1)[0].replace('ApexRacers.', 'Fennec.Insights.', 1)
+                methods[name].append((method, data['trxSeconds']))
     groups = defaultdict(list)
     for row in rows:
         kind = row['type']
@@ -210,14 +212,14 @@ def main():
     context['sdkBefore'] = cost.sdk_inventory()
     material = [Path(__file__).resolve(), ROOT / 'scripts/probe-coverage-preservation.py',
                 ROOT / 'scripts/measure-backend-cost.py', ROOT / 'docs/testing/backend-fixture-cost.json',
-                ROOT / 'ApexRacers.sln']
+                ROOT / 'Fennec.Insights.sln']
     context['researchInputsBefore'] = {str(p.relative_to(ROOT)): cost.digest(p) for p in material}
     runtimes = Path(shutil.which('dotnet')).resolve().parent / 'shared'
     context['runtimeBefore'] = probe.inventory(runtimes)
     store = tool.parent / '.store/dotnet-coverage/18.12.0'
     context['toolBefore'] = probe.inventory(store)
     context['dockerBefore'] = docker_ids()
-    executable = cost.TEST_OUTPUT / 'ApexRacers.Tests'
+    executable = cost.TEST_OUTPUT / 'Fennec.Insights.Tests'
     run('discovery', [str(executable), '--list-tests', 'json'])
     discovery = (out / 'discovery/original.log').read_text()
     (out / 'discovery-original.json').write_text(discovery)

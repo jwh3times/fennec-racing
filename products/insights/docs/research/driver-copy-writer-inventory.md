@@ -165,10 +165,10 @@ telemetry, access-log collection and sink retention remain operator evidence und
 With Docker running, execute from the repository root:
 
 ```bash
-dotnet test --filter-class ApexRacers.Tests.Services.EvidenceCopyLifecycleTests
-dotnet test --project src/ApexRacers.Tests/ApexRacers.Tests.csproj \
-  --filter-class ApexRacers.Tests.Services.EvidenceCopyClockTests \
-    ApexRacers.Tests.Services.EvidenceCopyClockMigrationTests
+dotnet test --filter-class Fennec.Insights.Tests.Services.EvidenceCopyLifecycleTests
+dotnet test --project src/Fennec.Insights.Tests/Fennec.Insights.Tests.csproj \
+  --filter-class Fennec.Insights.Tests.Services.EvidenceCopyClockTests \
+    Fennec.Insights.Tests.Services.EvidenceCopyClockMigrationTests
 dotnet test
 dotnet ef migrations has-pending-model-changes --project src/Fennec.Insights.Data --startup-project src/Fennec.Insights.Api
 ```
