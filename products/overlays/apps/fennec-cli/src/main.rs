@@ -1,4 +1,4 @@
-//! `reo`: developer CLI for recording and inspecting telemetry and checking the
+//! `fennec-cli`: developer CLI for recording and inspecting telemetry and checking the
 //! core against tapes.
 
 mod record;
@@ -17,7 +17,7 @@ use fennec_tape::{Player, Record};
 
 #[derive(Parser)]
 #[command(
-    name = "reo",
+    name = "fennec-cli",
     version,
     about = "Record and inspect live or recorded sim telemetry"
 )]
@@ -550,7 +550,7 @@ fn check(path: &std::path::Path) -> Result<()> {
     Ok(())
 }
 
-/// What `reo check` reports about the telemetry service.
+/// What `fennec-cli check` reports about the telemetry service.
 #[derive(Default)]
 struct ServiceStats {
     /// The service's share of each tick: deriving and publishing the snapshot.

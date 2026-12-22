@@ -1,4 +1,4 @@
-//! reo's tapes: recordings of a sim's raw data that replay in place of the
+//! Tapes: recordings of a sim's raw data that replay in place of the
 //! live sim.
 //!
 //! A tape holds iRacing's raw shared-memory data, not `fennec-model` snapshots:
@@ -50,24 +50,24 @@ pub enum Error {
     #[error("not a tape: not a .fennec-tape, a .reo-tape or an irDashies .irdt file")]
     NotATape,
     #[error(
-        "this tape is format version {found}, and this reo reads only version {}: re-record it",
+        "this tape is format version {found}, and this build reads only version {}: re-record it",
         format::MAJOR
     )]
     UnsupportedVersion { found: u16 },
     #[error(
-        "this tape has no index; re-write it with one (`reo record --tape <tape>`) to jump within it"
+        "this tape has no index; re-write it with one (`fennec-cli record --tape <tape>`) to jump within it"
     )]
     NoIndex,
     /// The last block was cut off mid-write, as when a recorder crashes while
     /// writing it.
     #[error(
-        "the tape ends in the middle of a block; re-write it (`reo record --tape <tape>`) to drop the unfinished block"
+        "the tape ends in the middle of a block; re-write it (`fennec-cli record --tape <tape>`) to drop the unfinished block"
     )]
     Truncated,
     #[error("an irDashies .irdt tape can't jump")]
     CannotJump,
     #[error(
-        "a .reo-tape is never changed; re-write it as a .fennec-tape (`reo record --tape <tape>`) instead"
+        "a .reo-tape is never changed; re-write it as a .fennec-tape (`fennec-cli record --tape <tape>`) instead"
     )]
     LegacyReadOnly,
     #[error(transparent)]

@@ -1,6 +1,6 @@
 [package]
 name = "fennec-widgets"
-description = "reo's widgets, one module each: what each shows from the telemetry service's snapshot, and how it draws"
+description = "The widgets, one module each: what each shows from the telemetry service's snapshot, and how it draws"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

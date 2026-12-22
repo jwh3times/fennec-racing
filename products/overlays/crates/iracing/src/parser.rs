@@ -21,7 +21,7 @@ use fennec_model::SessionInfo;
 
 use crate::session;
 
-/// Counters for the session parse, for diagnostics such as `reo check`.
+/// Counters for the session parse, for diagnostics such as `fennec-cli check`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct SessionStats {
     /// Session revisions read from the sim and handed to the parser.

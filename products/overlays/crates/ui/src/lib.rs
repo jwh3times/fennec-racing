@@ -1,4 +1,4 @@
-//! reo's drawing layer: the style table that carries a theme, plain geometry
+//! The drawing layer: the style table that carries a theme, plain geometry
 //! in device-independent pixels, and (on Windows) a Direct2D and DirectWrite
 //! canvas that widgets draw on, with the [`Widget`] trait they implement.
 //!

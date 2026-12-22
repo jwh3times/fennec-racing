@@ -165,7 +165,7 @@ fn plays_an_irdt_tape_with_its_gaps_and_disconnect() {
 }
 
 /// iRacing reports the whole reserved session region in `sessionInfoLen`, with
-/// the text NUL-terminated inside it. Replay must keep that, or `reo check`
+/// the text NUL-terminated inside it. Replay must keep that, or `fennec-cli check`
 /// measures a smaller copy than the live sim causes.
 #[test]
 fn replay_keeps_the_recorded_session_region_length() {

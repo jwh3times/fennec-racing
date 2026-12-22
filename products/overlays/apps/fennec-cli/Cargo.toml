@@ -1,5 +1,5 @@
 [package]
-name = "reo-cli"
+name = "fennec-cli"
 description = "Developer CLI: record, inspect and replay live or recorded sim telemetry, and benchmark the core"
 version.workspace = true
 edition.workspace = true
@@ -9,19 +9,19 @@ license.workspace = true
 repository.workspace = true
 
 [[bin]]
-name = "reo"
+name = "fennec-cli"
 path = "src/main.rs"
 
 [dependencies]
 anyhow.workspace = true
 clap.workspace = true
 ctrlc.workspace = true
-jiff = { workspace = true, features = ["tz-system", "tzdb-bundle-platform", "tzdb-zoneinfo"] }
 fennec-iracing.workspace = true
 fennec-irsdk.workspace = true
 fennec-model.workspace = true
 fennec-service.workspace = true
 fennec-tape.workspace = true
+jiff = { workspace = true, features = ["tz-system", "tzdb-bundle-platform", "tzdb-zoneinfo"] }
 
 [lints]
 workspace = true

@@ -1,4 +1,4 @@
-//! `reo record`: records a live iRacing run to a `.fennec-tape`, or converts
+//! `fennec-cli record`: records a live iRacing run to a `.fennec-tape`, or converts
 //! a tape to one. The format lives in `fennec-tape`; this is only the command.
 
 use std::fs::File;
@@ -10,7 +10,7 @@ use anyhow::{Context, Result};
 use fennec_model::{Poll, SessionInfo, Telemetry, TelemetrySource};
 use fennec_tape::{Player, Record};
 
-/// Printed on every run, and in `reo record --help`.
+/// Printed on every run, and in `fennec-cli record --help`.
 pub const PRIVACY_NOTICE: &str = "\
 Tapes hold other drivers' names and iRacing customer IDs, your own customer ID, \
 the session's IDs (enough to look the race up on iRacing) and your car setup. \
@@ -43,7 +43,10 @@ fn create(
     let (file, path) = match out {
         Some(path) => {
             let file = File::create_new(path).with_context(|| {
-                format!("creating {} (reo never overwrites a tape)", path.display())
+                format!(
+                    "creating {} (fennec-cli never overwrites a tape)",
+                    path.display()
+                )
             })?;
             (file, path.to_owned())
         }

@@ -230,7 +230,7 @@ impl Window {
             let hwnd = CreateWindowExW(
                 ex,
                 class,
-                w!("reo"),
+                w!("Fennec Overlays"),
                 WS_POPUP,
                 r.x,
                 r.y,

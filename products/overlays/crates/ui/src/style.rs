@@ -1,6 +1,6 @@
 //! The style table: everything a theme sets, read by every widget.
 //!
-//! The default is reo's default theme, the timing slab chosen with
+//! The default is the shipped theme, the timing slab chosen with
 //! `/prototype` on #64: a dark slab of rows in Bahnschrift SemiCondensed with
 //! tabular figures. `reo-app` reads a driver's theme file into it, and falls
 //! back to this default while no theme file has been read.
