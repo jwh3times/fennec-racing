@@ -34,13 +34,18 @@ public static partial class IndependentJournalRegistration
     public const string TrustedEpochSetting = "INDEPENDENT_JOURNAL_TRUSTED_EPOCH";
     public const string WriteGenesisSetting = "INDEPENDENT_JOURNAL_WRITE_GENESIS";
 
+    /// <summary>The format of new records: <c>apexracers</c> (the default) or <c>fennec</c>. Choosing
+    /// <c>fennec</c> is one-way: an ApexRacers build refuses whatever depends on a record written in
+    /// it, so it is set only when no such build will be restored.</summary>
+    public const string RecordFormatSetting = "INDEPENDENT_JOURNAL_RECORD_FORMAT";
+
     private static readonly string[] Required =
         [EndpointSetting, EnforcementContainerSetting, HistoryContainerSetting, NameHmacSetting, PayloadAesSetting, TrustedEpochSetting];
 
     public static IndependentJournalBinding Bind(IConfiguration configuration)
     {
         string? Value(string name) => configuration[name] is { Length: > 0 } v ? v.Trim() : null;
-        if (Required.Append(WriteGenesisSetting).All(name => Value(name) is null))
+        if (Required.Append(WriteGenesisSetting).Append(RecordFormatSetting).All(name => Value(name) is null))
             return new(IndependentJournalState.NotConfigured, null, []);
 
         var problems = Required.Where(name => Value(name) is null).ToList();
@@ -63,10 +68,17 @@ public static partial class IndependentJournalRegistration
         var writeGenesis = false;
         if (Value(WriteGenesisSetting) is { } rawGenesis && !bool.TryParse(rawGenesis, out writeGenesis))
             problems.Add(WriteGenesisSetting);
+        JournalRecordFormat? writeFormat = Value(RecordFormatSetting)?.ToLowerInvariant() switch
+        {
+            null or "apexracers" => JournalRecordFormat.ApexRacers,
+            "fennec" => JournalRecordFormat.Fennec,
+            _ => null,
+        };
+        if (writeFormat is null) problems.Add(RecordFormatSetting);
 
         if (problems.Count > 0) return new(IndependentJournalState.Incomplete, null, problems.Distinct().ToList());
         return new(IndependentJournalState.Configured, new(endpoint!, Value(EnforcementContainerSetting)!, Value(HistoryContainerSetting)!,
-            new IndependentJournalSettings(nameHmac!, payloadAes!, epoch, writeGenesis)), []);
+            new IndependentJournalSettings(nameHmac!, payloadAes!, epoch, writeGenesis, writeFormat!.Value)), []);
     }
 
     public static void Register(IServiceCollection services, IndependentJournalBinding binding, TokenCredential credential)

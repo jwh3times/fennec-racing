@@ -36,19 +36,10 @@ public sealed class DriverMigrationRestoreTests(PostgreSqlFixture fixture) : IAs
         await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(target, o => o.MigrationsHistoryTable("__EFMigrationsHistory", "iracing")).Options, new IRacingDataScope(DataProvenance.Real));
         var migration = db.GetService<IMigrator>();
         contextProbe.Dispose();
-        await FixtureCostProbe.MeasureAsync("schema.legacy-migrations", () => migration.MigrateAsync("20260912044021_AddKnownDevices", Ct));
+        await FixtureCostProbe.MeasureAsync("schema.legacy-migrations", () => migration.MigrateAsync(LegacyRestoreDataset.Migration, Ct));
         using (FixtureCostProbe.Begin("seed.legacy-dataset"))
         {
-            await db.Database.ExecuteSqlRawAsync("""
-                INSERT INTO identity."Users" ("Id", "DisplayName", "IRacingCustomerId", "EmailConfirmed", "PhoneNumberConfirmed", "TwoFactorEnabled", "LockoutEnabled", "AccessFailedCount")
-                VALUES ('aaaaaaaa-3750-4000-8000-000000000001', 'Synthetic unverified legacy User', 100001, true, false, false, false, 0);
-                INSERT INTO iracing."Cars" ("Id", "Name", "NameAbbreviated", "RainEnabled") VALUES (40, 'Synthetic legacy car', 'SLC', false);
-                INSERT INTO iracing."Tracks" ("Id", "Name", "ConfigName", "IsDirt", "IsOval", "Retired", "NightLighting", "HasSvgMap")
-                VALUES (30, 'Synthetic legacy track', '', false, false, false, false, false);
-                INSERT INTO iracing."UploadedLaps" ("Id", "UserId", "DriverCustId", "CarId", "TrackId", "LapTimeSeconds", "SessionType", "AirTempCelsius", "TrackTempCelsius", "TrackWetness", "RecordedAt")
-                VALUES ('aaaaaaaa-3770-4000-8000-000000000001', 'aaaaaaaa-3750-4000-8000-000000000001', 100001, 40, 30, 93.125, 0, 20, 30, 0, TIMESTAMPTZ '2020-01-01 00:00:00+00');
-                """, Ct);
-            await LegacyRestoreDataset.SeedAdditionalAsync(db, Ct);
+            await LegacyRestoreDataset.SeedAsync(db, Ct);
         }
         var snapshot = await PrimarySnapshot.CaptureAsync(fixture, target, Ct);
         // Exercise actual restore of the legacy schema, not just a fresh database upgrade.

@@ -319,11 +319,12 @@ allowance or the high-water mark could be 0, since either would silently deny th
   `IPublicationHistoryAuthority` and `IFieldExclusionJournal` only when every required one is present and every supplied one is
   valid. Otherwise it keeps the
   unavailable adapters, and its binding names the problem settings (never their values) for the
-  startup warning.
-- `DataProtectionRegistration` — the Data Protection key ring that protects Identity's
-  email-confirmation and password-reset tokens: persisted to `identity.DataProtectionKeys` through
-  `AppDbContext` under the fixed application name `ApexRacers`, so a link outlives the process that
-  sent it. Wherever `AZURE_KEY_VAULT_URL` is set, `DATA_PROTECTION_KEY_ID` (an absolute https Key
+  startup warning. `INDEPENDENT_JOURNAL_RECORD_FORMAT=fennec` starts writing records an ApexRacers
+  build can't read, which can't be undone; both formats are always read.
+- `DataProtectionRegistration` — the Data Protection key ring that protects the tokens in
+  account links (email confirmation, password reset, email change and deletion cancel): persisted to
+  `identity.DataProtectionKeys` through `AppDbContext` under the fixed application name
+  `ApexRacers`, so a link outlives the process that sent it. Wherever `AZURE_KEY_VAULT_URL` is set, `DATA_PROTECTION_KEY_ID` (an absolute https Key
   Vault key identifier, versionless so rotation needs no config change) is required and wraps the
   ring; startup fails without it. Local Compose and CI keep the ring unencrypted.
 - `SpanExportSources` — decides from `Logging:LogLevel` which automatic span sources the in-process

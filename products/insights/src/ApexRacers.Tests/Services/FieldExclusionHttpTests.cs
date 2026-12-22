@@ -6,9 +6,7 @@ using ApexRacers.Core;
 using ApexRacers.Core.Models;
 using ApexRacers.Data;
 using ApexRacers.Tests.Helpers;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace ApexRacers.Tests.Services;
@@ -22,7 +20,7 @@ namespace ApexRacers.Tests.Services;
 [Collection(PostgreSqlCollection.Name)]
 public sealed class FieldExclusionHttpTests(PostgreSqlFixture postgres)
 {
-    private const string Password = "SyntheticPass1234!";
+    private const string Password = SyntheticAccounts.Password;
     private const string StandardEmail = "http-exclusion-user@example.com";
     private const string AdminEmail = "http-exclusion-admin@example.com";
     private const string Route = "/api/admin/field-exclusions";
@@ -32,8 +30,8 @@ public sealed class FieldExclusionHttpTests(PostgreSqlFixture postgres)
     public async Task Only_an_Admin_can_apply_and_list_Field_Exclusions_and_with_no_journal_a_new_one_is_refused()
     {
         await using var host = await OrdinaryApiHost.StartAsync(postgres, "field-exclusion-synthetic", Ct);
-        await SeedUserAsync(host, StandardEmail);
-        await SeedUserAsync(host, AdminEmail, "Admin");
+        await SyntheticAccounts.CreateAsync(host.Options, StandardEmail);
+        await SyntheticAccounts.CreateAsync(host.Options, AdminEmail, role: "Admin");
         var standard = await SignInAsync(host, StandardEmail);
         var admin = await SignInAsync(host, AdminEmail);
         var body = new AdminApplyFieldExclusionRequest(7777, DateTimeOffset.UtcNow.AddDays(-1), "Emailed request.");
@@ -141,25 +139,5 @@ public sealed class FieldExclusionHttpTests(PostgreSqlFixture postgres)
         if (body is not null) request.Content = JsonContent.Create(body);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return request;
-    }
-
-    /// <summary>Creates a confirmed account, in <paramref name="role"/> when one is named (the API
-    /// seeds the roles at startup).</summary>
-    private async Task SeedUserAsync(OrdinaryApiHost host, string email, string? role = null)
-    {
-        var services = new ServiceCollection();
-        services.AddLogging();
-        services.AddScoped(_ => new AppDbContext(host.Options));
-        services.AddIdentityCore<ApplicationUser>().AddRoles<IdentityRole<Guid>>().AddEntityFrameworkStores<AppDbContext>();
-        await using var provider = services.BuildServiceProvider();
-        await using var scope = provider.CreateAsyncScope();
-        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-        var user = new ApplicationUser
-        {
-            Id = Guid.NewGuid(), UserName = email, Email = email, EmailConfirmed = true, DisplayName = "Synthetic Exclusion User",
-        };
-        Assert.True((await users.CreateAsync(user, Password)).Succeeded);
-        if (role is not null)
-            Assert.True((await users.AddToRoleAsync(user, role)).Succeeded);
     }
 }

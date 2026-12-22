@@ -56,6 +56,21 @@ its inventories outside the suite. Compare each path, blob and mode from
   objects before Windows cleanup. Measure Git init, fetch and archive separately.
   The real legacy API and assertions stay intact.
 
+## Changes since the import
+
+Dependency updates are not listed.
+
+- For [suite issue #36](https://github.com/jwh3times/fennec-racing/issues/36), the independent
+  journal reads two [record formats](docs/research/independent-journal-adapter.md#record-formats)
+  and `INDEPENDENT_JOURNAL_RECORD_FORMAT` chooses the one it writes. The default is the only
+  format the source build reads. The change is in `JournalCodec.cs`, `BlobDriverJournal.cs` and
+  `IndependentJournalRegistration.cs`.
+- The same issue adds `JournalCompatibilityTests`, `ApexRacersAccountLinkTests` and
+  `IdentityRenameRollbackTests`. Keep the frozen `apexracers-journal-v1.json` as it is on a
+  refresh. The account deletion and Field Exclusion HTTP tests now share `SyntheticAccounts`, the
+  migration restore test seeds through `LegacyRestoreDataset.SeedAsync`, and `OrdinaryApiHost`
+  also accepts `fennec_insights_test_` databases.
+
 ## Verify independently
 
 Use an isolated checkout with no Overlays directory. For a staged import,

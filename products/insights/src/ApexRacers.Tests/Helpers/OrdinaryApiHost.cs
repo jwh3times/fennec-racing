@@ -50,10 +50,16 @@ internal sealed class OrdinaryApiHost(Process child, HttpClient client, string c
         return await StartAsync(connection, options, ct);
     }
 
+    /// <summary>Starts the API over a disposable database that already exists, for a test that
+    /// restarts it over the same data. The API applies any pending migration.</summary>
+    public static Task<OrdinaryApiHost> StartOverAsync(string connection, CancellationToken ct) =>
+        StartAsync(connection, new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connection).Options, ct);
+
     private static async Task<OrdinaryApiHost> StartAsync(string connection, DbContextOptions<AppDbContext> options, CancellationToken ct)
     {
         var target = new NpgsqlConnectionStringBuilder(connection);
-        if (target.Host != "127.0.0.1" || target.Database?.StartsWith("apexracers_test_", StringComparison.Ordinal) != true)
+        if (target.Host != "127.0.0.1" || target.Database is not { } database
+            || !new[] { "apexracers_test_", "fennec_insights_test_" }.Any(prefix => database.StartsWith(prefix, StringComparison.Ordinal)))
             throw new InvalidOperationException("Only a disposable loopback PostgreSQL fixture may host ordinary API tests.");
         var listener = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
         listener.Start();
