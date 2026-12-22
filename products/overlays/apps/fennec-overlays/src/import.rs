@@ -180,11 +180,13 @@ mod tests {
 
     #[test]
     fn a_file_this_build_cannot_read_is_held_until_it_is_fixed() {
+        // Whole but for one byte, so that only the text check can refuse it.
+        let not_utf8 = [THEME.as_bytes(), b"# Jos\xe9\n"].concat();
         for (test, broken) in [
             ("newer", &b"version = 2\n"[..]),
             ("cut-off", &THEME.as_bytes()[..900]),
             ("empty", b""),
-            ("not-utf8", b"version = 1 # Jos\xe9\n"),
+            ("not-utf8", &not_utf8),
         ] {
             let folders = Folders::new(test);
             let old_theme = folders.old.join("theme.toml");
@@ -245,6 +247,14 @@ mod tests {
         drop(locked);
         assert!(run(&folders.old, &folders.new).is_empty());
         assert_eq!(folders.new_text("layout.toml"), LAYOUT);
+    }
+
+    #[test]
+    fn a_copy_that_cannot_be_moved_into_place_is_an_error() {
+        let folders = Folders::new("unmoved");
+        // Nothing was staged, so there is nothing to move.
+        let moved = Transfer::of("layout.toml", &folders.new).finish();
+        assert!(moved.is_err());
     }
 
     #[test]
