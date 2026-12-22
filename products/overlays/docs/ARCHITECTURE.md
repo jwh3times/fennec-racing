@@ -266,8 +266,8 @@ map (2026-11-27 to 2026-12-07), which holds the decision behind each step.
    - **Tape privacy** ([#62](https://github.com/jwh3times/RaceEngineerOverlays/issues/62)): tapes
      stay raw and local, with nothing redacted. Every `fennec-cli record` run prints what a tape
      holds and asks the recorder to keep it to themselves, with no prompt;
-     `fennec-cli record --help`, the README and SECURITY.md say the same. The track and session type
-     are made safe before they go into a file name.
+     `fennec-cli record --help` and the README say the same. The track and session type are made
+     safe before they go into a file name.
 3. **The telemetry service (`fennec-service`).** It holds:
    - the per-tick snapshot, the latest-value hand-off and the connection state;
    - session resets and sim time;

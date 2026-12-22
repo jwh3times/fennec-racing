@@ -56,10 +56,11 @@ The alpha isn't signed (signing starts with 1.0), so Windows treats the download
   PowerShell, `(Get-FileHash <zip>).Hash.ToLower()` prints the zip's SHA-256, which must match the
   zip's line in `SHA256SUMS.txt`.
 
-Every merge to `main` publishes a release. Its zip holds `reo-app.exe` and `reo.exe`, with
-`README.md`, `LICENSE`, `SECURITY.md` and the release notes as `RELEASE-NOTES.md`. There are no automatic updates yet: to move to a newer release, quit the app and
-replace its folder with the new zip's. Your layout and theme stay in `%APPDATA%\reo\`. An installer
-with updates replaces the zip later in the alpha.
+Every merge to the original repository's `main` publishes a release. Its zip holds `reo-app.exe` and
+`reo.exe`, with `README.md`, `LICENSE`, `SECURITY.md` and the release notes as `RELEASE-NOTES.md`.
+There are no automatic updates yet: to move to a newer release, quit the app and replace its folder
+with the new zip's. Your layout and theme stay in `%APPDATA%\reo\`. An installer with updates
+replaces the zip later in the alpha.
 
 ### Running `fennec-overlays`
 
@@ -72,9 +73,9 @@ Run iRacing in **borderless** or **windowed** mode. Exclusive fullscreen draws o
 window, overlays included, so Fennec Overlays can't show over it.
 
 `fennec-overlays` logs to `%LOCALAPPDATA%\reo\logs\fennec-overlays.log`, and keeps the previous
-run's log beside it as `fennec-overlays.1.log`; attach both to a bug report. About once a minute
-the log gets a counters line: frames presented and shown on each monitor, the CPU each thread used,
-and private memory.
+run's log beside it as `fennec-overlays.1.log`. Don't attach either to a public bug report
+([getting help](../../SUPPORT.md)). About once a minute the log gets a counters line: frames
+presented and shown on each monitor, the CPU each thread used, and private memory.
 
 `fennec-overlays` places its widgets from a layout file, `%APPDATA%\reo\layout.toml`, which it
 writes from the shipped default on its first run. The file puts each widget on a monitor (`primary`,
