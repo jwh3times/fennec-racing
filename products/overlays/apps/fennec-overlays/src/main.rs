@@ -1,6 +1,6 @@
-//! reo, the end-user app: the iRacing adapter (or a tape, for development),
-//! the telemetry service, the overlay runtime and the widgets, wired
-//! together.
+//! Fennec Overlays, the end-user app: the iRacing adapter (or a tape, for
+//! development), the telemetry service, the overlay runtime and the widgets,
+//! wired together.
 //!
 //! The driver starts it and leaves it running, before or after iRacing. It
 //! has no window and no console: it shows an icon in the notification area,
@@ -12,7 +12,7 @@
 //! a second of being saved. Started from a terminal, it writes its log there
 //! too and Ctrl+C stops it.
 
-// No console window: reo-app is a tray app. Tests keep the console.
+// No console window: fennec-overlays is a tray app. Tests keep the console.
 #![cfg_attr(all(windows, not(test)), windows_subsystem = "windows")]
 
 #[cfg_attr(not(windows), allow(dead_code))]
@@ -49,7 +49,7 @@ fn main() -> std::process::ExitCode {
 
 #[cfg(not(windows))]
 fn main() {
-    eprintln!("reo-app draws overlays with Direct2D and runs only on Windows");
+    eprintln!("fennec-overlays draws overlays with Direct2D and runs only on Windows");
     std::process::exit(1);
 }
 
@@ -97,12 +97,12 @@ mod app {
     /// How often the log gets a counters line.
     const COUNTERS: Duration = Duration::from_secs(60);
 
-    /// Set by Ctrl+C in the terminal reo-app was started from.
+    /// Set by Ctrl+C in the terminal fennec-overlays was started from.
     static STOP: AtomicBool = AtomicBool::new(false);
 
     #[derive(Parser)]
     #[command(
-        name = "reo-app",
+        name = "fennec-overlays",
         version,
         about = "Sim-racing overlays: waits for iRacing and draws over it"
     )]
@@ -147,20 +147,20 @@ mod app {
             }
         };
         if !(args.speed > 0.0 && args.speed.is_finite()) {
-            eprintln!("reo-app: --speed must be above 0");
+            eprintln!("fennec-overlays: --speed must be above 0");
             return ExitCode::FAILURE;
         }
 
-        // A second reo-app finds the first one's claim and leaves, before it
+        // A second fennec-overlays finds the first one's claim and leaves, before it
         // touches the first one's log.
         let _instance = match Instance::claim(instance::NAME) {
             Ok(Some(instance)) => instance,
             Ok(None) => {
-                eprintln!("reo-app: already running");
+                eprintln!("fennec-overlays: already running");
                 return ExitCode::SUCCESS;
             }
             Err(e) => {
-                eprintln!("reo-app: checking for another reo-app: {e}");
+                eprintln!("fennec-overlays: checking for another fennec-overlays: {e}");
                 return ExitCode::FAILURE;
             }
         };
@@ -170,37 +170,37 @@ mod app {
         let logger = match logger {
             Ok(logger) => Some(logger),
             Err(e) => {
-                eprintln!("reo-app: no log file: {e:#}");
+                eprintln!("fennec-overlays: no log file: {e:#}");
                 None
             }
         };
-        threads::name_this_thread("reo-app");
-        eprintln!("reo-app {}: starting", env!("CARGO_PKG_VERSION"));
+        threads::name_this_thread("fennec-overlays");
+        eprintln!("fennec-overlays {}: starting", env!("CARGO_PKG_VERSION"));
 
         let result = run_app(&args);
         let code = match &result {
             Ok(()) => {
-                eprintln!("reo-app: stopped");
+                eprintln!("fennec-overlays: stopped");
                 ExitCode::SUCCESS
             }
             Err(e) => {
-                eprintln!("reo-app: {e:#}");
+                eprintln!("fennec-overlays: {e:#}");
                 ExitCode::FAILURE
             }
         };
         if let Some(logger) = logger
             && let Err(e) = logger.stop()
         {
-            eprintln!("reo-app: the log stopped early: {e}");
+            eprintln!("fennec-overlays: the log stopped early: {e}");
         }
         code
     }
 
-    /// Checks the Windows version, then runs reo until it is quit.
+    /// Checks the Windows version, then runs the overlay until it is quit.
     fn run_app(args: &Args) -> Result<()> {
         let version = os::current();
         os::check(version).map_err(|why| anyhow!(why))?;
-        eprintln!("reo-app: Windows {version}");
+        eprintln!("fennec-overlays: Windows {version}");
         // Sizes are device-independent and each monitor's own scaling
         // applies, so the whole process is per-monitor DPI aware (v2).
         // SAFETY: sets this process's DPI awareness before any window exists.
@@ -214,13 +214,13 @@ mod app {
         match &args.tape {
             Some(path) => run(TapeSource::open(path, args.speed)?),
             None => {
-                eprintln!("reo-app: waiting for iRacing");
+                eprintln!("fennec-overlays: waiting for iRacing");
                 run(IRacingSource::live())
             }
         }
     }
 
-    /// Started from a terminal, reo-app writes there too. A terminal starts a
+    /// Started from a terminal, fennec-overlays writes there too. A terminal starts a
     /// windowed program with no standard handles, so once attached to its
     /// console, stdout and stderr are pointed at it unless they were already
     /// set, as by a redirection. Started any other way there is no console,
@@ -287,7 +287,9 @@ mod app {
         tray.run(|tick| match tick {
             Tick::Check => {
                 if changes.poll() {
-                    eprintln!("reo-app: a settings file changed; loading the settings again");
+                    eprintln!(
+                        "fennec-overlays: a settings file changed; loading the settings again"
+                    );
                     overlay.reload();
                 }
                 !STOP.load(Ordering::Relaxed) && !overlay.is_finished()
@@ -295,20 +297,20 @@ mod app {
             Tick::Counters => {
                 overlay.take_frames(&mut frames);
                 if let Err(e) = threads::sample(&mut threads_now) {
-                    eprintln!("reo-app: reading the threads' CPU: {e}");
+                    eprintln!("fennec-overlays: reading the threads' CPU: {e}");
                 }
                 let used = cpu.interval(&threads_now);
                 let line =
                     counters::line(since.elapsed(), &frames, &used, counters::private_bytes());
                 since = Instant::now();
-                eprintln!("reo-app: {line}");
+                eprintln!("fennec-overlays: {line}");
                 true
             }
         });
         drop(tray);
 
         // The overlay first, then the service, which drops the adapter and
-        // its session parser: every thread reo started is joined.
+        // its session parser: every thread the app started is joined.
         let drawn = overlay.stop();
         let served = service.stop();
         match drawn {

@@ -1,9 +1,11 @@
 # Fennec Overlays import
 
-This Windows rehearsal uses [Race Engineer Overlays at 06064bed](https://github.com/jwh3times/RaceEngineerOverlays/tree/06064bedccbedc40a918f610757ae1ae7fb2d84f).
-The original repository still owns normal development, downloads and release history.
-The executable names, crate metadata, embedded icon and version line remain as built
-at the pin. No Insights checkout, account, recording or running sim is required.
+This Windows rehearsal uses
+[Race Engineer Overlays at 06064bed](https://github.com/jwh3times/RaceEngineerOverlays/tree/06064bedccbedc40a918f610757ae1ae7fb2d84f).
+The original repository still owns normal development, downloads and release history. The embedded
+icon and version line remain as built at the pin. The crates and executables have
+[new names](#names-changed-since-the-pin). No Insights checkout, account, recording or running sim
+is required.
 
 ## Reproduce the selection
 
@@ -42,23 +44,29 @@ adapting. Keep reports and the scratch index outside the monorepo.
 ## Adaptations
 
 From the suite root, compare with the selected tree using
-`git diff 40e8890f81e1ba1947c9ca5eda738f3138c4b7d1 HEAD -- products/overlays`.
+`git diff -M 40e8890f81e1ba1947c9ca5eda738f3138c4b7d1 HEAD -- products/overlays`.
 The initial import changed only documentation after selection. Later changes are listed here.
 
 - For the CI rehearsal, the thread priority test in
-  [threads.rs](apps/reo-app/src/threads.rs) waits for its worker to start before
+  [threads.rs](apps/fennec-overlays/src/threads.rs) waits for its worker to start before
   sampling. Reconcile this test-only adaptation against
   [Overlays issue #136](https://github.com/jwh3times/RaceEngineerOverlays/issues/136)
   on the next refresh. This adaptation changes no runtime code.
 
 - New recordings are `.fennec-tape` files, for
-  [suite issue #34](https://github.com/jwh3times/fennec-racing/issues/34). `.reo-tape` files
-  stay readable and are never written to. In a tape with an index, a block whose kind is damaged
-  is now an error instead of being skipped or ending playback. Synthetic
-  [tape](crates/tape/tests/fixtures/reo-tape-v1.bin), [layout](apps/reo-app/fixtures/layout-v1.toml)
-  and [theme](apps/reo-app/fixtures/theme-v1.toml) fixtures hold the version 1 formats as they
-  were at the pin. Regenerate none of them on a refresh.
-  `.gitignore` also ignores `*.fennec-tape`, and `.gitattributes` marks `*.bin` as binary.
+  [suite issue #34](https://github.com/jwh3times/fennec-racing/issues/34). `.reo-tape` files stay
+  readable and are never written to. In a tape with an index, a block whose kind is damaged is now
+  an error instead of being skipped or ending playback. Synthetic
+  [tape](crates/tape/tests/fixtures/reo-tape-v1.bin),
+  [layout](apps/fennec-overlays/fixtures/layout-v1.toml) and
+  [theme](apps/fennec-overlays/fixtures/theme-v1.toml) fixtures hold the version 1 formats as they
+  were at the pin. Regenerate none of them on a refresh. `.gitignore` also ignores `*.fennec-tape`,
+  and `.gitattributes` marks `*.bin` as binary.
+
+- The crates, the executables and what they name have Fennec names, for
+  [suite issue #35](https://github.com/jwh3times/fennec-racing/issues/35). See
+  [the names below](#names-changed-since-the-pin). The app and the CLI also gained tests that
+  start the built programs.
 
 - [README](README.md) and [agent guidance](AGENTS.md) point to suite policy,
   describe the rehearsal and omit the legacy site and duplicate agent setup.
@@ -69,12 +77,45 @@ The initial import changed only documentation after selection. Later changes are
   repository at the time. The [suite release settings](../../docs/agents/releases.md)
   govern this rehearsal.
 
+## Names changed since the pin
+
+Apply these to the source's files on a refresh. The crate folders keep their names.
+
+| At the pin | Here |
+| --- | --- |
+| `apps/reo-app`, package and executable `reo-app` | `apps/fennec-overlays`, `fennec-overlays` |
+| `apps/reo-cli`, package `reo-cli`, executable `reo` | `apps/fennec-cli`, `fennec-cli` |
+| Packages `reo-iracing`, `-irsdk`, `-model`, `-overlay`, `-service`, `-tape`, `-ui`, `-widgets` | The same with `fennec-` |
+| Thread and window class names, and log line prefixes, starting `reo-` | The same with `fennec-` |
+| Log files `reo-app.log` and `reo-app.1.log` | `fennec-overlays.log` and `fennec-overlays.1.log` |
+| "reo" in the tray tooltip, window titles, messages and shipped file comments | "Fennec Overlays", or "this build" |
+| The `repository` in `Cargo.toml` | This repository |
+
+The product reads no environment variables of its own, so there were none to rename.
+
+## Compatibility names
+
+These old names are deliberate. The first three are temporary:
+[suite issue #45](https://github.com/jwh3times/fennec-racing/issues/45) moves them when the
+installer copies a driver's files.
+
+| Name | Where | Why it stays | Until |
+| --- | --- | --- | --- |
+| `%APPDATA%\reo\` | [settings.rs](apps/fennec-overlays/src/settings.rs) and the comments in `data/` | A driver's layout and theme are there. A new folder without the import would hide them. | #45 |
+| `%LOCALAPPDATA%\reo\logs\` | [logs.rs](apps/fennec-overlays/src/logs.rs) | It moves with the settings folder. | #45 |
+| `Local\reo-app` | [instance.rs](apps/fennec-overlays/src/instance.rs) | The instance lock the old app holds. Sharing it stops both running over one settings folder. | #45 adds the new lock beside it |
+| `.reo-tape`, `REO-TAPE`, `REOINDEX`, `Format::LegacyReo` | [the tape crate](crates/tape/src/format.rs), its tests and the ignore rules | Identify recordings made before Fennec Racing, which stay readable. | Permanent |
+| [reo-tape-v1.bin](crates/tape/tests/fixtures/reo-tape-v1.bin), and "reo" inside the version 1 [layout](apps/fennec-overlays/fixtures/layout-v1.toml) and [theme](apps/fennec-overlays/fixtures/theme-v1.toml) | Test fixtures | Frozen copies of what the old app wrote. | Permanent |
+
+The changelog, the decisions in `docs/adr/` and the research in `docs/research/` are history and
+keep the names of their time.
+
 ## Verify on Windows
 
 Use Rust 1.100 and Node 26. From this folder run `node scripts/check-cargo-version.mjs`,
 `node --test scripts/check-cargo-version.test.mjs`, `cargo build --workspace --release --locked`
-and `cargo test --workspace --locked`. Capture both release executables' `--version`
-through a pipe and compare with `VERSION`.
+and `cargo test --workspace --locked`. Capture the `--version` of
+`fennec-overlays.exe` and `fennec-cli.exe` through a pipe and compare with `VERSION`.
 
 From the suite root run the following with a separate fresh `CARGO_TARGET_DIR`
 for the delegated build. Check that `products/insights/` is absent when verifying

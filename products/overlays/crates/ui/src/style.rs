@@ -2,7 +2,7 @@
 //!
 //! The default is the shipped theme, the timing slab chosen with
 //! `/prototype` on #64: a dark slab of rows in Bahnschrift SemiCondensed with
-//! tabular figures. `reo-app` reads a driver's theme file into it, and falls
+//! tabular figures. `fennec-overlays` reads a driver's theme file into it, and falls
 //! back to this default while no theme file has been read.
 
 /// A colour with straight (not premultiplied) alpha, each channel `0.0..=1.0`.

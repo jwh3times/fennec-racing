@@ -244,6 +244,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "fennec-overlays"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "fennec-iracing",
+ "fennec-irsdk",
+ "fennec-model",
+ "fennec-overlay",
+ "fennec-service",
+ "fennec-tape",
+ "fennec-ui",
+ "fennec-widgets",
+ "serde",
+ "thiserror",
+ "toml",
+ "windows",
+]
+
+[[package]]
 name = "fennec-service"
 version = "0.1.0"
 dependencies = [
@@ -488,26 +508,6 @@ name = "r-efi"
 version = "7.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "985ede7b27e96936c369ba18787c9178af0ef38d130792fc88e936242a7071c4"
-
-[[package]]
-name = "reo-app"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "clap",
- "fennec-iracing",
- "fennec-irsdk",
- "fennec-model",
- "fennec-overlay",
- "fennec-service",
- "fennec-tape",
- "fennec-ui",
- "fennec-widgets",
- "serde",
- "thiserror",
- "toml",
- "windows",
-]
 
 [[package]]
 name = "rustversion"

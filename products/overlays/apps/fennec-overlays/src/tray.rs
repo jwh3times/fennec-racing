@@ -82,15 +82,15 @@ impl Tray {
             let class = WNDCLASSW {
                 lpfnWndProc: Some(window_proc),
                 hInstance: instance.into(),
-                lpszClassName: w!("reo-tray"),
+                lpszClassName: w!("fennec-tray"),
                 ..Default::default()
             };
             // Already registered is fine: the window is made either way.
             RegisterClassW(&class);
             CreateWindowExW(
                 WINDOW_EX_STYLE(0),
-                w!("reo-tray"),
-                w!("reo"),
+                w!("fennec-tray"),
+                w!("Fennec Overlays"),
                 WS_OVERLAPPED,
                 0,
                 0,
@@ -122,7 +122,7 @@ impl Tray {
             },
             ..Default::default()
         };
-        let tip: Vec<u16> = "reo".encode_utf16().collect();
+        let tip: Vec<u16> = "Fennec Overlays".encode_utf16().collect();
         data.szTip[..tip.len()].copy_from_slice(&tip);
         // SAFETY: registers a message name; the string is a static literal.
         let taskbar_created = unsafe { RegisterWindowMessageW(w!("TaskbarCreated")) };
@@ -202,7 +202,7 @@ fn add(data: &NOTIFYICONDATAW) {
     let added = unsafe { Shell_NotifyIconW(NIM_ADD, data) }.as_bool()
         && unsafe { Shell_NotifyIconW(NIM_SETVERSION, data) }.as_bool();
     if !added {
-        eprintln!("reo-app: the tray icon couldn't be added");
+        eprintln!("fennec-overlays: the tray icon couldn't be added");
     }
 }
 
@@ -275,7 +275,7 @@ fn open_settings_folder() {
     let folder = match settings::folder() {
         Ok(folder) => folder,
         Err(e) => {
-            eprintln!("reo-app: {e:#}");
+            eprintln!("fennec-overlays: {e:#}");
             return;
         }
     };
@@ -284,6 +284,6 @@ fn open_settings_folder() {
     let done = unsafe { ShellExecuteW(None, w!("open"), &path, None, None, SW_SHOWNORMAL) };
     // Anything above 32 is success.
     if done.0 as usize <= 32 {
-        eprintln!("reo-app: couldn't open {}", folder.display());
+        eprintln!("fennec-overlays: couldn't open {}", folder.display());
     }
 }

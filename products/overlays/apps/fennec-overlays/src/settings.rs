@@ -12,7 +12,8 @@ use crate::changes::{self, Stamp};
 use crate::layout::{self, Layout};
 use crate::theme;
 
-/// The driver's settings folder, created if missing.
+/// The driver's settings folder, created if missing. It keeps the old name
+/// until the installer copies a driver's files to the new one (#45).
 pub fn folder() -> Result<PathBuf> {
     let appdata = std::env::var_os("APPDATA").context("APPDATA is not set")?;
     let folder = PathBuf::from(appdata).join("reo");
@@ -37,7 +38,10 @@ pub fn file(folder: &Path, name: &str, default: &str) -> Result<PathBuf> {
                 let _ = fs::remove_file(&path);
                 return Err(e).with_context(|| format!("writing {}", path.display()));
             }
-            eprintln!("reo-app: wrote the default {name} to {}", path.display());
+            eprintln!(
+                "fennec-overlays: wrote the default {name} to {}",
+                path.display()
+            );
         }
         Err(e) if e.kind() == ErrorKind::AlreadyExists => {}
         Err(e) => return Err(e).with_context(|| format!("creating {}", path.display())),
@@ -62,7 +66,7 @@ impl Files {
                 .as_ref()
                 .map_err(|e| anyhow::anyhow!("{e:#}"))
                 .and_then(|f| file(f, name, default));
-            path.inspect_err(|e| eprintln!("reo-app: {e:#}; using the default {name}"))
+            path.inspect_err(|e| eprintln!("fennec-overlays: {e:#}; using the default {name}"))
                 .ok()
         };
         Self {
@@ -125,12 +129,15 @@ impl<T> Setting<T> {
         let value = match self.path.as_deref().map(|path| read(path, self.parse)) {
             Some(Ok(value)) => value,
             Some(Err(e)) => {
-                eprintln!("reo-app: {e:#}");
+                eprintln!("fennec-overlays: {e:#}");
                 if self.given {
-                    eprintln!("reo-app: keeping the last good {}", self.what);
+                    eprintln!("fennec-overlays: keeping the last good {}", self.what);
                     return None;
                 }
-                eprintln!("reo-app: using the default {} until it is fixed", self.what);
+                eprintln!(
+                    "fennec-overlays: using the default {} until it is fixed",
+                    self.what
+                );
                 (self.default)()
             }
             None if self.given => return None,
@@ -178,8 +185,10 @@ mod tests {
     const THEME_V1: &str = include_str!("../fixtures/theme-v1.toml");
 
     fn scratch(test: &str) -> PathBuf {
-        let dir =
-            std::env::temp_dir().join(format!("reo-app-settings-{test}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!(
+            "fennec-overlays-settings-{test}-{}",
+            std::process::id()
+        ));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         dir

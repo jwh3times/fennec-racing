@@ -67,8 +67,10 @@ mod tests {
     use super::*;
 
     fn scratch(test: &str) -> PathBuf {
-        let dir =
-            std::env::temp_dir().join(format!("reo-app-changes-{test}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!(
+            "fennec-overlays-changes-{test}-{}",
+            std::process::id()
+        ));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         dir

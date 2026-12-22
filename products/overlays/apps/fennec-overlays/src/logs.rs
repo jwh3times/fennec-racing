@@ -1,6 +1,6 @@
-//! reo's log, in `%LOCALAPPDATA%\reo\logs\`: everything written to stderr,
-//! by reo-app and by every crate it runs, each line stamped with the local
-//! time. The last run's log is kept beside it.
+//! The log, in `%LOCALAPPDATA%\reo\logs\`: everything written to stderr, by
+//! this app and by every crate it runs, each line stamped with the local time.
+//! The last run's log is kept beside it.
 
 use std::fs::File;
 use std::io::{self, BufRead, BufReader, Write};
@@ -17,8 +17,8 @@ use windows::Win32::System::Pipes::CreatePipe;
 use windows::Win32::System::SystemInformation::GetLocalTime;
 
 /// The log file, and the last run's.
-pub const FILE: &str = "reo-app.log";
-pub const PREVIOUS: &str = "reo-app.1.log";
+pub const FILE: &str = "fennec-overlays.log";
+pub const PREVIOUS: &str = "fennec-overlays.1.log";
 
 /// Starts a new log in `folder`: the last run's log becomes the previous
 /// one, replacing the one before it.
@@ -31,7 +31,8 @@ pub fn open(folder: &Path) -> io::Result<File> {
     File::create(log)
 }
 
-/// The log folder, `%LOCALAPPDATA%\reo\logs\`, created if missing.
+/// The log folder, `%LOCALAPPDATA%\reo\logs\`, created if missing. It keeps
+/// the old name until the installer moves it (#45).
 pub fn folder() -> anyhow::Result<PathBuf> {
     use anyhow::Context;
     let local = std::env::var_os("LOCALAPPDATA").context("LOCALAPPDATA is not set")?;
@@ -81,7 +82,7 @@ fn stamp() -> String {
     )
 }
 
-/// The stderr reo-app started with, which the log's lines go on to. Borrowed
+/// The stderr fennec-overlays started with, which the log's lines go on to. Borrowed
 /// for the logger's life, never closed.
 enum Mirror {
     /// A console, written as UTF-16 so it shows every character whatever its
@@ -129,14 +130,14 @@ impl Write for Mirror {
     }
 }
 
-/// stderr, redirected into the log by the `reo-log` thread. Lines go on to
-/// the stderr reo-app started with too, when it had one: a console it was
+/// stderr, redirected into the log by the `fennec-log` thread. Lines go on to
+/// the stderr fennec-overlays started with too, when it had one: a console it was
 /// started from, or a pipe.
 pub struct Logger {
     /// The pipe's write end, which stderr is while the logger runs. Closing
     /// it ends the thread's reading.
     write: File,
-    /// The stderr reo-app started with, put back on stop.
+    /// The stderr fennec-overlays started with, put back on stop.
     previous: HANDLE,
     thread: JoinHandle<io::Result<()>>,
 }
@@ -160,7 +161,7 @@ impl Logger {
         let previous = unsafe { GetStdHandle(STD_ERROR_HANDLE) }.unwrap_or_default();
         let mirror = (!previous.is_invalid()).then(|| Mirror::of(previous));
         let thread = std::thread::Builder::new()
-            .name("reo-log".into())
+            .name("fennec-log".into())
             .spawn(move || {
                 let mut mirror = mirror;
                 let mirror = mirror.as_mut().map(|m| m as &mut dyn Write);
@@ -177,8 +178,8 @@ impl Logger {
     }
 
     /// Puts stderr back, writes out every line still in the pipe, and stops
-    /// the `reo-log` thread. Call it once every other thread reo started has
-    /// stopped, so nothing is still writing to the pipe as it closes.
+    /// the `fennec-log` thread. Call it once every other thread the app started
+    /// has stopped, so nothing is still writing to the pipe as it closes.
     pub fn stop(self) -> io::Result<()> {
         // SAFETY: puts back the handle stderr had at start, before the pipe's
         // write end closes.
@@ -196,7 +197,10 @@ mod tests {
     use super::*;
 
     fn scratch(test: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("reo-app-logs-{test}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!(
+            "fennec-overlays-logs-{test}-{}",
+            std::process::id()
+        ));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir
@@ -235,7 +239,7 @@ mod tests {
         let mut console = Vec::new();
         let mut n = 0;
         pump(
-            &b"fennec-overlay: monitor primary\nreo-app: stopped"[..],
+            &b"fennec-overlay: monitor primary\nfennec-overlays: stopped"[..],
             &mut log,
             Some(&mut console),
             || {
@@ -244,7 +248,7 @@ mod tests {
             },
         )
         .unwrap();
-        let expected = "t1 fennec-overlay: monitor primary\nt2 reo-app: stopped\n";
+        let expected = "t1 fennec-overlay: monitor primary\nt2 fennec-overlays: stopped\n";
         assert_eq!(String::from_utf8(log).unwrap(), expected);
         assert_eq!(String::from_utf8(console).unwrap(), expected);
     }

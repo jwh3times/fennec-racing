@@ -1,8 +1,8 @@
 //! What the layout and the theme files share: TOML with a `version` field,
-//! read before anything else, so a file from another reo is reported as that
+//! read before anything else, so a file from another build is reported as that
 //! rather than as whatever its fields would fail on.
 
-/// Why a settings file couldn't be read as the version this reo reads.
+/// Why a settings file couldn't be read as the version this build reads.
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
     // Transparent, so a log of the whole chain shows the error once.
@@ -10,7 +10,7 @@ pub enum Error {
     Syntax(#[from] toml::de::Error),
     #[error("it has no `version`")]
     NoVersion,
-    #[error("version {found} is not one this reo reads (it reads version {reads})")]
+    #[error("version {found} is not one this build reads (it reads version {reads})")]
     UnknownVersion { found: i64, reads: i64 },
 }
 

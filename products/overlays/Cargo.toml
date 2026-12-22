@@ -8,7 +8,7 @@ edition = "2024"
 rust-version = "1.100"
 publish = false
 license = "AGPL-3.0-only"
-repository = "https://github.com/jwh3times/RaceEngineerOverlays"
+repository = "https://github.com/jwh3times/fennec-racing"
 
 [workspace.dependencies]
 fennec-model = { path = "crates/model" }

@@ -21,14 +21,14 @@ field's.
 _Avoid_: ApexRacers (its former name)
 
 **reo**:
-Fennec Overlays' codename inside its code: its crates and its developer CLI. A driver never sees
-it.
-_Avoid_: in anything a driver reads
+Fennec Overlays' former codename. It remains only in the legacy `.reo-tape` format and in the
+compatibility names listed in `IMPORT.md`.
+_Avoid_: as a name for the product, its crates or its programs
 
 ### Sims and their data
 
 **Sim**:
-A racing simulator reo reads from, such as iRacing or Le Mans Ultimate.
+A racing simulator Fennec Overlays reads from, such as iRacing or Le Mans Ultimate.
 _Avoid_: game, title
 
 **Tape**:
@@ -58,7 +58,7 @@ _Avoid_: lap delta (delta is the Delta widget's term)
 ### Cars
 
 **Driver**:
-The person racing with reo, in their own car. Everyone else on track is another driver.
+The person racing with Fennec Overlays, in their own car. Everyone else on track is another driver.
 _Avoid_: player, user
 
 **Manufacturer**:
@@ -70,7 +70,7 @@ A manufacturer's logo image.
 _Avoid_: logo, badge, car brand
 
 **Emblem pack**:
-The set of emblems reo installs alongside the app, kept apart from its source code.
+The set of emblems Fennec Overlays installs alongside the app, kept apart from its source code.
 
 ### Widgets
 
@@ -80,7 +80,7 @@ on screen on its own.
 _Avoid_: overlay (for one display), HUD element, panel
 
 **Overlay**:
-What reo is as a whole: the set of widgets drawn on top of the sim while racing.
+What Fennec Overlays is as a whole: the set of widgets drawn on top of the sim while racing.
 _Avoid_: using it for a single widget
 
 **Standings**:
@@ -114,7 +114,7 @@ _Avoid_: spotter (the sim's spotter is a voice), radar
 
 **Weather**:
 Track and air temperature, track wetness, rain and wind, and whether conditions are changing.
-_Avoid_: forecast (no sim gives reo one)
+_Avoid_: forecast (no sim gives Fennec Overlays one)
 
 **Flag**:
 The flag currently shown to the driver, displayed prominently.
@@ -166,9 +166,9 @@ _Avoid_: preset
 ### Performance
 
 **Performance budget**:
-The firm limits on what reo may cost the sim and the machine while racing: the sim's frame time,
-CPU, memory, frames never shown and process priority. A release that breaks one isn't promoted
-unless the breach is waived in its release notes.
+The firm limits on what Fennec Overlays may cost the sim and the machine while racing: the sim's
+frame time, CPU, memory, frames never shown and process priority. A release that breaks one isn't
+promoted unless the breach is waived in its release notes.
 _Avoid_: target (for a firm limit), perf goals
 
 **Reference workload**:
@@ -177,7 +177,8 @@ in a live race with natural traffic.
 _Avoid_: benchmark, test load
 
 **Baseline**:
-The sim measured with reo not running, in the same session as the run it is compared with.
+The sim measured with Fennec Overlays not running, in the same session as the run it is compared
+with.
 _Avoid_: control, idle run
 
 **Fast widget**:
@@ -192,8 +193,8 @@ A release the maintainer marks as full, so the updater offers it to users.
 _Avoid_: stable, production
 
 **Alpha**:
-reo's first public stage, unsigned, which ends once a driver can install, update and race with
-Relative and Standings.
+Fennec Overlays' first public stage, unsigned, which ends once a driver can install, update and
+race with Relative and Standings.
 _Avoid_: preview, early access
 
 **Beta**:

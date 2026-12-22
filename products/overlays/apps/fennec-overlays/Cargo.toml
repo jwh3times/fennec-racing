@@ -1,6 +1,6 @@
 [package]
-name = "reo-app"
-description = "reo, the end-user app: the sim adapter, the telemetry service, the overlay runtime and the widgets, wired together"
+name = "fennec-overlays"
+description = "Fennec Overlays, the end-user app: the sim adapter, the telemetry service, the overlay runtime and the widgets, wired together"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,9 +8,9 @@ publish.workspace = true
 license.workspace = true
 repository.workspace = true
 
-# The end-user exe, `reo-app.exe` in the release zip.
+# The end-user exe, `fennec-overlays.exe` in the release zip.
 [[bin]]
-name = "reo-app"
+name = "fennec-overlays"
 path = "src/main.rs"
 
 [dependencies]

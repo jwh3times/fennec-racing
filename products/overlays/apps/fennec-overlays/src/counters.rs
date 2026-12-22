@@ -147,12 +147,15 @@ mod tests {
     fn the_first_interval_counts_each_thread_from_its_start() {
         let mut cpu = Cpu::default();
         let threads = [
-            thread(1, Some("reo-app"), 40),
+            thread(1, Some("fennec-overlays"), 40),
             thread(2, Some("fennec-render"), 900),
         ];
         assert_eq!(
             cpu.interval(&threads),
-            [used(Some("reo-app"), 40), used(Some("fennec-render"), 900)]
+            [
+                used(Some("fennec-overlays"), 40),
+                used(Some("fennec-render"), 900)
+            ]
         );
     }
 
@@ -160,11 +163,11 @@ mod tests {
     fn later_intervals_count_what_each_thread_spent_since_the_last() {
         let mut cpu = Cpu::default();
         cpu.interval(&[
-            thread(1, Some("reo-app"), 40),
+            thread(1, Some("fennec-overlays"), 40),
             thread(2, Some("fennec-render"), 900),
         ]);
         let threads = [
-            thread(1, Some("reo-app"), 41),
+            thread(1, Some("fennec-overlays"), 41),
             thread(2, Some("fennec-render"), 2_100),
             // Started during the interval.
             thread(3, Some("fennec-session-parse"), 15),
@@ -172,19 +175,22 @@ mod tests {
         assert_eq!(
             cpu.interval(&threads),
             [
-                used(Some("reo-app"), 1),
+                used(Some("fennec-overlays"), 1),
                 used(Some("fennec-render"), 1_200),
                 used(Some("fennec-session-parse"), 15),
             ]
         );
         // The parser ended; the next interval counts the others from here.
         let threads = [
-            thread(1, Some("reo-app"), 41),
+            thread(1, Some("fennec-overlays"), 41),
             thread(2, Some("fennec-render"), 2_200),
         ];
         assert_eq!(
             cpu.interval(&threads),
-            [used(Some("reo-app"), 0), used(Some("fennec-render"), 100)]
+            [
+                used(Some("fennec-overlays"), 0),
+                used(Some("fennec-render"), 100)
+            ]
         );
     }
 
@@ -203,7 +209,7 @@ mod tests {
             },
         ];
         let cpu = [
-            used(Some("reo-app"), 3),
+            used(Some("fennec-overlays"), 3),
             used(Some("fennec-render"), 1_234),
             used(None, 20),
             used(Some("fennec-service"), 800),
@@ -211,7 +217,7 @@ mod tests {
         ];
         assert_eq!(
             line(Duration::from_millis(60_020), &frames, &cpu, 43_200_000),
-            r"counters over 60.0 s: frames presented/shown \\?\DISPLAY#AUS27F4#1 3600/3598, \\?\DISPLAY#AUS2723#2 0/0; CPU fennec-render 1234 ms, fennec-service 800 ms, reo-app 3 ms, 2 unnamed threads 25 ms; private memory 41.2 MiB"
+            r"counters over 60.0 s: frames presented/shown \\?\DISPLAY#AUS27F4#1 3600/3598, \\?\DISPLAY#AUS2723#2 0/0; CPU fennec-render 1234 ms, fennec-service 800 ms, fennec-overlays 3 ms, 2 unnamed threads 25 ms; private memory 41.2 MiB"
         );
     }
 

@@ -21,7 +21,7 @@ Changelog's categories:
 
 ### Fixed
 
-- `reo watch` reconnects when iRacing restarts mid-session.
+- `fennec-cli watch` reconnects when iRacing restarts mid-session.
 ```
 
 Name a file in backticks rather than linking it: a relative link resolves from `changelog.d/` on
