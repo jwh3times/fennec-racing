@@ -15,6 +15,14 @@ updates:
         patterns: ["*"]
   - package-ecosystem: nuget
     directory: /products/insights
+    # Coordinate these majors with the .NET and EF provider upgrade in #95.
+    ignore:
+      - dependency-name: "Microsoft.Extensions.Configuration.EnvironmentVariables"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Extensions.Hosting"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Npgsql.OpenTelemetry"
+        update-types: ["version-update:semver-major"]
     schedule:
       interval: daily
       time: "05:00"
@@ -41,6 +49,14 @@ updates:
         patterns: ["*"]
   - package-ecosystem: docker
     directory: /products/insights
+    # Keep the SDK and runtime images aligned with the target framework (#95).
+    ignore:
+      - dependency-name: "dotnet/sdk"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "dotnet/aspnet"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "dotnet/runtime"
+        update-types: ["version-update:semver-major"]
     schedule:
       interval: daily
       time: "05:00"
@@ -54,6 +70,10 @@ updates:
         patterns: ["*"]
   - package-ecosystem: docker-compose
     directory: /products/insights
+    # Evaluate Neon on PostgreSQL 18 (#93) before migrating the data volume (#94).
+    ignore:
+      - dependency-name: "postgres"
+        update-types: ["version-update:semver-major"]
     schedule:
       interval: daily
       time: "05:00"
