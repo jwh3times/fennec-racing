@@ -23,6 +23,10 @@ function changes(git, parent, sha) {
 
 const manifest = /\/(Cargo\.(toml|lock)|package(-lock)?\.json|Directory\.Packages\.props|[^/]+\.csproj|([^/]+\.)?Dockerfile)$/;
 
+function dependencyManifest(file) {
+  return file === "products/insights/docker-compose.yml" || manifest.test(file);
+}
+
 function entries(git, parent, sha, dependency) {
   const files = changes(git, parent, sha);
   const paths = [...files.keys()];
@@ -46,7 +50,7 @@ function entries(git, parent, sha, dependency) {
       return categories;
     });
     if (!parsed.length) {
-      if (!dependency || consumers.includes(product) || !sources.every(file => manifest.test(file))) {
+      if (!dependency || consumers.includes(product) || !sources.every(dependencyManifest)) {
         throw new Error(product + " needs a fragment");
       }
       const title = prTitleEntry(git("log", "-1", "--format=%B", sha));
