@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using System.Net;
-using ApexRacers.Api.Middleware;
-using ApexRacers.Api.Services;
+using Fennec.Insights.Api.Middleware;
+using Fennec.Insights.Api.Services;
 using Fennec.Insights.Core;
 using Fennec.Insights.Core.PercentileHistory;
 using Fennec.Insights.Core.Models;
@@ -83,7 +83,7 @@ internal static class LifecycleHost
         builder.Services.AddScoped<LegacyDriverAccessGuard>();
         builder.Services.AddControllers(options => options.Filters.AddService<LegacyDriverAccessGuard>())
             .AddApplicationPart(typeof(LifecycleLegacyProbeController).Assembly)
-            .AddApplicationPart(typeof(ApexRacers.Api.Controllers.StandingsController).Assembly);
+            .AddApplicationPart(typeof(Fennec.Insights.Api.Controllers.StandingsController).Assembly);
         builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(primary)
             .AddInterceptors(new LifecycleCheckpointInterceptor(gates, admissions, backends)));
         await using var app = builder.Build();

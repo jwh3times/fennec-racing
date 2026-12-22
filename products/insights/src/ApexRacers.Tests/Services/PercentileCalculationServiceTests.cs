@@ -1,4 +1,4 @@
-using ApexRacers.Api.Services;
+using Fennec.Insights.Api.Services;
 using Fennec.Insights.Core;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;

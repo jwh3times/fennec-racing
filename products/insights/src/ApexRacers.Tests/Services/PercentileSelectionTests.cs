@@ -1,5 +1,5 @@
 using Fennec.Insights.Core.PercentileHistory;
-using ApexRacers.Api.Services.PercentileHistory;
+using Fennec.Insights.Api.Services.PercentileHistory;
 using Fennec.Insights.Core.Models;
 using Xunit;
 

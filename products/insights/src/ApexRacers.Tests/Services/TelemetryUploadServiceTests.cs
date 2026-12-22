@@ -1,5 +1,5 @@
 using System.Text.Json;
-using ApexRacers.Api.Services;
+using Fennec.Insights.Api.Services;
 using Fennec.Insights.Core;
 using ApexRacers.Tests.Helpers;
 using Microsoft.EntityFrameworkCore;

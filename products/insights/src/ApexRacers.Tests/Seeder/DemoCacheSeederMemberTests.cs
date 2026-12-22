@@ -1,8 +1,8 @@
 using System.Text.Json;
-using ApexRacers.Api.Dtos;
-using ApexRacers.Api.Services;
+using Fennec.Insights.Api.Dtos;
+using Fennec.Insights.Api.Services;
 using Fennec.Insights.Core;
-using ApexRacers.Seeder.Demo;
+using Fennec.Insights.Seeder.Demo;
 using ApexRacers.Tests.Helpers;
 using Microsoft.EntityFrameworkCore;
 using Xunit;

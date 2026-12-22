@@ -1,9 +1,9 @@
 using System.Text.Json;
-using ApexRacers.Api.Services;
+using Fennec.Insights.Api.Services;
 using Fennec.Insights.Core;
 using Fennec.Insights.Core.Models;
 using Fennec.Insights.Data;
-using ApexRacers.Seeder.Demo;
+using Fennec.Insights.Seeder.Demo;
 using ApexRacers.Tests.Helpers;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
@@ -59,7 +59,7 @@ public class DemoCacheSeederCompletionTests
 
         var row = await db.ExternalDataCaches
             .SingleAsync(c => c.CacheKey == IRacingCacheKeys.LapData(-10, DemoData.DriverCustId).Key, Ct);
-        var dto = JsonSerializer.Deserialize<ApexRacers.Api.Dtos.DriverLapsDto>(row.Payload)!;
+        var dto = JsonSerializer.Deserialize<Fennec.Insights.Api.Dtos.DriverLapsDto>(row.Payload)!;
         Assert.Equal(-10, dto.SubsessionId);
         Assert.Equal(DemoData.DriverCustId, dto.CustomerId);
         Assert.Equal(90.0, dto.FastestLapSeconds, precision: 3);   // demo driver's BestLapSeconds
@@ -77,7 +77,7 @@ public class DemoCacheSeederCompletionTests
         Assert.True(await db.ExternalDataCaches.AnyAsync(c => c.CacheKey == IRacingCacheKeys.DriverSearch("rival")!.Value.Key, Ct));
         Assert.True(await db.ExternalDataCaches.AnyAsync(c => c.CacheKey == IRacingCacheKeys.DriverSearch("demo")!.Value.Key, Ct));
         var row = await db.ExternalDataCaches.SingleAsync(c => c.CacheKey == IRacingCacheKeys.DriverSearch("rival")!.Value.Key, Ct);
-        var hits = JsonSerializer.Deserialize<List<ApexRacers.Api.Dtos.DriverSearchResultDto>>(row.Payload)!;
+        var hits = JsonSerializer.Deserialize<List<Fennec.Insights.Api.Dtos.DriverSearchResultDto>>(row.Payload)!;
         Assert.Contains(hits, h => h.CustomerId == DemoData.RivalCustId);
         Assert.Equal(DemoCache.Sentinel, row.ExpiresAt);
     }

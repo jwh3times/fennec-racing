@@ -31,9 +31,9 @@ independently current enforcement and release history remain required.
 | --------------------------- | -------------------------------------------------------------------------- |
 | `src/Fennec.Insights.Core/`      | Domain models shared across all projects                                   |
 | `src/Fennec.Insights.Data/`      | EF Core DbContext, entity configurations, and migrations                   |
-| `src/ApexRacers.Api/`       | ASP.NET Core Web API (controllers, services, auth)                         |
-| `src/ApexRacers.Ingestion/` | Background worker that pulls data from the iRacing API                     |
-| `src/ApexRacers.Seeder/`    | CLI tool that seeds synthetic lap time data (idempotent)                   |
+| `src/Fennec.Insights.Api/`       | ASP.NET Core Web API (controllers, services, auth)                         |
+| `src/Fennec.Insights.Ingestion/` | Background worker that pulls data from the iRacing API                     |
+| `src/Fennec.Insights.Seeder/`    | CLI tool that seeds synthetic lap time data (idempotent)                   |
 | `src/ApexRacers.Tests/`     | xUnit unit and PostgreSQL integration tests                                |
 | `web/`                      | Vite + React + TypeScript frontend                                         |
 | `docs/`                     | Public product, roadmap, and documentation-index pages                     |
@@ -77,13 +77,13 @@ PostgreSQL will be available on `localhost:5432`. pgAdmin is available at `http:
 Install the EF Core CLI tool if you haven't already (`dotnet tool install --global dotnet-ef`), then:
 
 ```bash
-dotnet ef database update --project src/Fennec.Insights.Data --startup-project src/ApexRacers.Api
+dotnet ef database update --project src/Fennec.Insights.Data --startup-project src/Fennec.Insights.Api
 ```
 
 ### 4. Run the API
 
 ```bash
-dotnet run --project src/ApexRacers.Api
+dotnet run --project src/Fennec.Insights.Api
 ```
 
 The API starts on `http://localhost:5000`. In Development, the Scalar API reference is available at
@@ -121,7 +121,7 @@ Return to `products/insights/` in a separate terminal.
 Use the fully synthetic catalog in an isolated local database. The seeder applies pending migrations first:
 
 ```bash
-dotnet run --project src/ApexRacers.Seeder -- --ci --demo
+dotnet run --project src/Fennec.Insights.Seeder -- --ci --demo
 ```
 
 The seeder is idempotent — safe to run multiple times.
@@ -130,7 +130,7 @@ After a completed Demo teardown, ordinary seeders stay fenced against reopening 
 Start a fresh synthetic collection explicitly, then verify it before enabling Demo:
 
 ```bash
-dotnet run --project src/ApexRacers.Seeder -- --new-preview --ci --demo
+dotnet run --project src/Fennec.Insights.Seeder -- --new-preview --ci --demo
 ```
 
 Keep Demo disabled during purge and reseeding. Controlled
@@ -142,8 +142,8 @@ with `src/Fennec.Insights.Data/Seeds/purge_demo_data.sql`), run the mechanical v
 eyeballing the DB:
 
 ```bash
-dotnet run --project src/ApexRacers.Seeder -- --verify-demo      # exit 0 iff the demo surface is fully seeded
-dotnet run --project src/ApexRacers.Seeder -- --verify-teardown  # exit 0 iff no demo data remains (post-purge)
+dotnet run --project src/Fennec.Insights.Seeder -- --verify-demo      # exit 0 iff the demo surface is fully seeded
+dotnet run --project src/Fennec.Insights.Seeder -- --verify-teardown  # exit 0 iff no demo data remains (post-purge)
 ```
 
 Both print one `[PASS]`/`[FAIL]` line per check (cache-key family, recent-race links, cache freshness, synthetic races,
@@ -173,7 +173,7 @@ This source workflow is outside the migration rehearsal. Leave ingestion disable
 for all synthetic checks.
 
 ```bash
-dotnet run --project src/ApexRacers.Ingestion
+dotnet run --project src/Fennec.Insights.Ingestion
 ```
 
 The worker needs all four `IRACING_*` settings to start. Real acquisition is currently closed, so

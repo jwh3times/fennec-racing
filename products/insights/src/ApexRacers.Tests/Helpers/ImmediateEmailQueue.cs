@@ -1,4 +1,4 @@
-using ApexRacers.Api.Services.Email;
+using Fennec.Insights.Api.Services.Email;
 
 namespace ApexRacers.Tests.Helpers;
 

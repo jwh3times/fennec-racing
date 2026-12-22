@@ -1,6 +1,6 @@
 using Fennec.Insights.Core.Models;
 using Fennec.Insights.Data;
-using ApexRacers.Ingestion;
+using Fennec.Insights.Ingestion;
 using ApexRacers.Tests.Helpers;
 using Aydsko.iRacingData.Series;
 using Microsoft.Data.Sqlite;

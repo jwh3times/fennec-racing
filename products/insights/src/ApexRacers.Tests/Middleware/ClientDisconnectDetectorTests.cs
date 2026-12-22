@@ -1,4 +1,4 @@
-using ApexRacers.Api.Middleware;
+using Fennec.Insights.Api.Middleware;
 using Microsoft.AspNetCore.Http;
 using Xunit;
 

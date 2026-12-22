@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
-using ApexRacers.Api.Services;
-using ApexRacers.Api.Dtos;
+using Fennec.Insights.Api.Services;
+using Fennec.Insights.Api.Dtos;
 using Fennec.Insights.Core;
 using Fennec.Insights.Core.Models;
 using Fennec.Insights.Core.PercentileHistory;

@@ -2,7 +2,7 @@ using System.Globalization;
 using Fennec.Insights.Core;
 using Fennec.Insights.Core.Models;
 using Fennec.Insights.Data;
-using ApexRacers.Seeder.Demo;
+using Fennec.Insights.Seeder.Demo;
 using ApexRacers.Tests.Helpers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;

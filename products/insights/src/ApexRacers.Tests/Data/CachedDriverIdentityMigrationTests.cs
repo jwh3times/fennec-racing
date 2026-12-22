@@ -1,6 +1,6 @@
 using System.Text.Json;
 using System.Data;
-using ApexRacers.Api.Dtos;
+using Fennec.Insights.Api.Dtos;
 using Fennec.Insights.Core.Models;
 using Fennec.Insights.Data;
 using Fennec.Insights.Data.Migrations;

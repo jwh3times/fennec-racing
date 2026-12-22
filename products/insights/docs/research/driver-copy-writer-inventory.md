@@ -170,7 +170,7 @@ dotnet test --project src/ApexRacers.Tests/ApexRacers.Tests.csproj \
   --filter-class ApexRacers.Tests.Services.EvidenceCopyClockTests \
     ApexRacers.Tests.Services.EvidenceCopyClockMigrationTests
 dotnet test
-dotnet ef migrations has-pending-model-changes --project src/Fennec.Insights.Data --startup-project src/ApexRacers.Api
+dotnet ef migrations has-pending-model-changes --project src/Fennec.Insights.Data --startup-project src/Fennec.Insights.Api
 ```
 
 The focused copy-clock and migration classes passed fourteen actual PostgreSQL cases. They cover

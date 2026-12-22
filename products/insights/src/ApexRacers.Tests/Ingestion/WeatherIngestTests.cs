@@ -1,7 +1,7 @@
 using System.Text.Json;
-using ApexRacers.Api.Services;
+using Fennec.Insights.Api.Services;
 using Fennec.Insights.Core.Models;
-using ApexRacers.Ingestion;
+using Fennec.Insights.Ingestion;
 using Aydsko.iRacingData.Results;
 using Aydsko.iRacingData.Series;
 using Xunit;

@@ -1,5 +1,5 @@
-using ApexRacers.Api.Services;
-using ApexRacers.Seeder.Demo;
+using Fennec.Insights.Api.Services;
+using Fennec.Insights.Seeder.Demo;
 using Xunit;
 
 namespace ApexRacers.Tests.Seeder;

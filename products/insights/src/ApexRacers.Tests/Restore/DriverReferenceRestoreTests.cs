@@ -133,7 +133,7 @@ public sealed class DriverReferenceRestoreTests(PostgreSqlFixture postgres)
                 {
                     var store = new DriverAuthorityStore(db, clock);
                     var grant = await db.DriverAuthorizationGrants.SingleAsync(g => g.UserId == ReferenceActors.Target, ct);
-                    var authority = new ApexRacers.Api.Services.DriverAuthorization(store, test.History, new UnavailableDriverOwnershipProof(), clock);
+                    var authority = new Fennec.Insights.Api.Services.DriverAuthorization(store, test.History, new UnavailableDriverOwnershipProof(), clock);
                     Assert.True((await authority.RecoverAsync(new(loss.OperationId, grant.Id, ReferenceActors.Scope(ReferenceActors.Target), DriverLifecycleKind.DeleteUser, loss.OriginalLossAt), ct)).Completed);
                     await new EvidenceCopyLifecycle(db, clock, test.History).ReconcileAsync(ct);
                     await new DriverReferenceStore(db, clock, test.History).ReconcileAsync(ct);

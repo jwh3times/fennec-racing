@@ -1,5 +1,5 @@
 using System.Security.Cryptography;
-using ApexRacers.Api.Services;
+using Fennec.Insights.Api.Services;
 using Fennec.Insights.Core;
 using Fennec.Insights.Data;
 using Fennec.Insights.Data.IndependentJournal;
@@ -7,7 +7,7 @@ using Azure.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
-using R = ApexRacers.Api.Services.IndependentJournalRegistration;
+using R = Fennec.Insights.Api.Services.IndependentJournalRegistration;
 
 namespace ApexRacers.Tests.IndependentJournal;
 

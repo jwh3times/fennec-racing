@@ -107,7 +107,7 @@ dotnet test --configuration Release --filter-class ApexRacers.Tests.Services.Who
 ```
 
 The owned implementation lives in `Fennec.Insights.Core.WholeCohortBands` and
-`ApexRacers.Api.Services.WholeCohortCandidates`. Their inputs are immutable normalized fixture
+`Fennec.Insights.Api.Services.WholeCohortCandidates`. Their inputs are immutable normalized fixture
 snapshots, not upstream SDK payloads or user-supplied HTTP request data. The controlled review binds
 the full snapshot and all declared variants. Source, consent, evidence or enforcement changes make
 that review unusable; paging an offline artifact is not a current-authority check or a dispatch.

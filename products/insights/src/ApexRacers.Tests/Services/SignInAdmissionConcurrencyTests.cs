@@ -1,8 +1,8 @@
 using System.Collections.Concurrent;
 using System.Data.Common;
-using ApexRacers.Api.Dtos;
-using ApexRacers.Api.Services;
-using ApexRacers.Api.Services.Email;
+using Fennec.Insights.Api.Dtos;
+using Fennec.Insights.Api.Services;
+using Fennec.Insights.Api.Services.Email;
 using Fennec.Insights.Core;
 using Fennec.Insights.Data;
 using ApexRacers.Tests.Helpers;

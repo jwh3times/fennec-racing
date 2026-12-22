@@ -6,7 +6,7 @@ import { registerNewUser } from './helpers/users';
 /**
  * Axe audits for every iRacing-gated route, rendered with real (synthetic) content
  * under the iracing-demo flag. Requires a DB seeded via
- * `dotnet run --project src/ApexRacers.Seeder -- --ci --demo` with the iracing-demo
+ * `dotnet run --project src/Fennec.Insights.Seeder -- --ci --demo` with the iracing-demo
  * flag enabled for Standard (e2e.yml does both; locally, seed + flip the flag, then
  * run with E2E_DEMO=1). The routes and the catalog ids they use live in helpers/gatedRoutes.ts.
  */

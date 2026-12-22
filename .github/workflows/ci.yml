@@ -165,9 +165,9 @@ jobs:
           AUTH_RATE_LIMIT_PERMIT_PER_MINUTE: "1000"
           GLOBAL_RATE_LIMIT_PERMIT_PER_MINUTE: "10000"
         run: |
-          mkdir -p src/ApexRacers.Api/wwwroot
-          cp -r web/dist/. src/ApexRacers.Api/wwwroot/
-          dotnet run --project src/ApexRacers.Seeder -- --ci --demo
+          mkdir -p src/Fennec.Insights.Api/wwwroot
+          cp -r web/dist/. src/Fennec.Insights.Api/wwwroot/
+          dotnet run --project src/Fennec.Insights.Seeder -- --ci --demo
           psql "$E2E_DATABASE_URL" -v ON_ERROR_STOP=1 \
             -c "UPDATE iracing.\"FeatureFlags\" SET \"IsEnabled\" = true, \"MinimumRole\" = 'Standard' WHERE \"Key\" = 'iracing-demo';" | grep -x 'UPDATE 1'
           cd web

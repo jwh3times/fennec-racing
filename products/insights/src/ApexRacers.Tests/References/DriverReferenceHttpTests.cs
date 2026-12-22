@@ -1,14 +1,14 @@
 using System.Net;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
-using ApexRacers.Api.Services;
+using Fennec.Insights.Api.Services;
 using ApexRacers.Tests.Lifecycle;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using System.Net.Http.Json;
 using System.Text.Json;
-using ApexRacers.Api.Dtos;
+using Fennec.Insights.Api.Dtos;
 using Fennec.Insights.Core;
 using Fennec.Insights.Core.Models;
 using Fennec.Insights.Data;

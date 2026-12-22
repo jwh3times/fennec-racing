@@ -35,7 +35,7 @@ def source_fingerprint():
 
 
 def build_inventories():
-    names = ["ApexRacers.Api", "Fennec.Insights.Core", "Fennec.Insights.Data", "ApexRacers.Ingestion", "ApexRacers.Seeder", "ApexRacers.Tests"]
+    names = ["Fennec.Insights.Api", "Fennec.Insights.Core", "Fennec.Insights.Data", "Fennec.Insights.Ingestion", "Fennec.Insights.Seeder", "ApexRacers.Tests"]
     directories = [ROOT / ("src/" + name + "/bin/Release/net10.0") for name in names]
     assemblies = {str(p.relative_to(ROOT)): digest(p) for directory in directories for p in directory.rglob("*.dll")}
     configuration = {str(p.relative_to(ROOT)): digest(p) for directory in directories for p in directory.glob("*")
@@ -44,7 +44,7 @@ def build_inventories():
     required = {"src/" + name + "/bin/Release/net10.0/" + name + ".dll" for name in names}
     required |= {"src/ApexRacers.Tests/bin/Release/net10.0/" + name + ".dll" for name in names}
     runtime = {"src/" + name + "/bin/Release/net10.0/" + name + extension
-               for name in ["ApexRacers.Api", "ApexRacers.Seeder", "ApexRacers.Tests"] for extension in [".runtimeconfig.json", ".deps.json"]}
+               for name in ["Fennec.Insights.Api", "Fennec.Insights.Seeder", "ApexRacers.Tests"] for extension in [".runtimeconfig.json", ".deps.json"]}
     if not required.issubset(assemblies) or not runtime.issubset(configuration) or "index.html" not in spa or not any(name.startswith("assets/") for name in spa):
         raise ValueError("Complete Release assembly and built-SPA inventories are required")
     return {"compiledReleaseAssemblies": assemblies, "compiledReleaseConfiguration": configuration, "builtSpa": spa}
@@ -121,12 +121,12 @@ def row_result(row, backend, browser):
 
 def current_path(reviewed):
     """Where a file reviewed under its ApexRacers name lives since the Fennec Insights rename."""
-    return re.sub(r"^src/ApexRacers\.(Core|Data)/", r"src/Fennec.Insights.\1/", reviewed)
+    return re.sub(r"^src/ApexRacers\.(Api|Core|Data)/", r"src/Fennec.Insights.\1/", reviewed)
 
 
 def as_reviewed(source):
     """Undo only the rename, on the lines that can carry a namespace; the digest covers the rest."""
-    return re.sub(rb"^(using|namespace) Fennec\.Insights\.(Core|Data)\b", rb"\1 ApexRacers.\2",
+    return re.sub(rb"^(using|namespace) Fennec\.Insights\.(Api|Core|Data)\b", rb"\1 ApexRacers.\2",
                   source.replace(b"\r\n", b"\n"), flags=re.M)
 
 

@@ -1,6 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
-using ApexRacers.Api.Dtos;
+using Fennec.Insights.Api.Dtos;
 using Fennec.Insights.Core.Models;
 using Fennec.Insights.Data;
 using ApexRacers.Tests.Helpers;

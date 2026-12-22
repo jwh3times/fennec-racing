@@ -3,8 +3,8 @@ using System.Text.Json;
 
 if (args.Length != 4) throw new ArgumentException("Usage: RealCacheWarm <diagnostic.dll> <order> <observations.json> <warm.json>");
 var diagnostic = Assembly.LoadFrom(Path.GetFullPath(args[0]));
-var api = Assembly.Load("ApexRacers.Api");
-var service = api.GetType("ApexRacers.Api.Services.AdminService", throwOnError: true)!;
+var api = Assembly.Load("Fennec.Insights.Api");
+var service = api.GetType("Fennec.Insights.Api.Services.AdminService", throwOnError: true)!;
 var cache = service.GetNestedType("<>O", BindingFlags.NonPublic)!;
 var field = cache.GetField("<0>__ToDto", BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static)!;
 var mapper = service.GetMethod("ToDto", BindingFlags.NonPublic | BindingFlags.Static)!;

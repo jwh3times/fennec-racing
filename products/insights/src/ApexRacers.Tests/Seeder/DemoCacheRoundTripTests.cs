@@ -1,7 +1,7 @@
-using ApexRacers.Api.Services;
+using Fennec.Insights.Api.Services;
 using Fennec.Insights.Core;
-using ApexRacers.Seeder;
-using ApexRacers.Seeder.Demo;
+using Fennec.Insights.Seeder;
+using Fennec.Insights.Seeder.Demo;
 using ApexRacers.Tests.Helpers;
 using Xunit;
 

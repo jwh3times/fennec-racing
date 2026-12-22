@@ -1,5 +1,5 @@
 using System.Data.Common;
-using ApexRacers.Api.Services;
+using Fennec.Insights.Api.Services;
 using Fennec.Insights.Core;
 using Fennec.Insights.Core.Models;
 using Fennec.Insights.Data;
@@ -520,7 +520,7 @@ public sealed class AccountDeletionServiceTests(PostgreSqlFixture postgres)
         Assert.Contains("https://test.apexracers.gg/login", cancelled.TextBody);
     }
 
-    private static string LinkIn(Api.Services.Email.OutboundEmail email) =>
+    private static string LinkIn(global::Fennec.Insights.Api.Services.Email.OutboundEmail email) =>
         email.TextBody.Split((char[])['\n', ' '], StringSplitOptions.RemoveEmptyEntries)
             .Single(word => word.StartsWith("https://test.apexracers.gg/cancel-deletion", StringComparison.Ordinal));
 

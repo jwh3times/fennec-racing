@@ -211,7 +211,7 @@ never `percentileLabel`.
 
 ## API client
 
-All fetch calls go through `src/services/api.ts`, which builds on the request core in `src/services/http.ts`. Never call `fetch()` directly in pages or components. Response types in `api.ts` must stay in sync with `ResponseDtos.cs` in `src/ApexRacers.Api/Dtos/`.
+All fetch calls go through `src/services/api.ts`, which builds on the request core in `src/services/http.ts`. Never call `fetch()` directly in pages or components. Response types in `api.ts` must stay in sync with `ResponseDtos.cs` in `src/Fennec.Insights.Api/Dtos/`.
 
 The scoped Driver methods use authenticated discovery/Follow lists and body-based, purpose-bound
 references for detail, comparison and Follow requests. They support `AbortSignal`; Dashboard and

@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Fennec.Insights.Core;
-using ApexRacers.Api.Services;
+using Fennec.Insights.Api.Services;
 using Fennec.Insights.Core.Models;
 using Fennec.Insights.Data;
 using ApexRacers.Tests.Helpers;
@@ -60,18 +60,18 @@ internal sealed class PublicationLedgerTopology(string primary, string independe
             await Task.Delay(10, deadline.Token);
         }
     }
-    public async Task ChangeEvidence(Func<ApexRacers.Api.Services.ControlledCohortSource, ApexRacers.Api.Services.ControlledCohortSource> change)
+    public async Task ChangeEvidence(Func<Fennec.Insights.Api.Services.ControlledCohortSource, Fennec.Insights.Api.Services.ControlledCohortSource> change)
     {
         await using var db = Db();
         var cache = await db.ExternalDataCaches.AsNoTracking().SingleAsync(c => c.CacheKey == CohortActors.CacheKey, ct);
-        var source = JsonSerializer.Deserialize<ApexRacers.Api.Services.ControlledCohortSource>(cache.Payload)!;
+        var source = JsonSerializer.Deserialize<Fennec.Insights.Api.Services.ControlledCohortSource>(cache.Payload)!;
         await CohortActors.SeedEvidenceAsync(db, change(source), ct);
     }
     public async Task<DriverLifecycleOutcome> Transition(int customerId = 1, DriverLifecycleKind kind = DriverLifecycleKind.WithdrawSharing)
     {
         await using var db = Db();
         var scope = new DriverScope(CohortActors.User(customerId), customerId, DataProvenance.Demo);
-        var service = new ApexRacers.Api.Services.DriverAuthorization(new(db, TimeProvider.System), History,
+        var service = new Fennec.Insights.Api.Services.DriverAuthorization(new(db, TimeProvider.System), History,
             new UnavailableDriverOwnershipProof(), TimeProvider.System);
         return await service.TransitionAsync(scope, kind, Guid.NewGuid(), ct);
     }

@@ -39,13 +39,13 @@ internal static class CatalogAdmission
 
     /// <summary>Where a file reviewed under its ApexRacers name lives since the Fennec Insights rename.</summary>
     public static string CurrentPath(string reviewed) =>
-        Regex.Replace(reviewed, @"^src/ApexRacers\.(Core|Data)/", "src/Fennec.Insights.$1/");
+        Regex.Replace(reviewed, @"^src/ApexRacers\.(Api|Core|Data)/", "src/Fennec.Insights.$1/");
 
     /// <summary>Undoes only the rename, and only on the lines that can carry a namespace, so the
     /// digest still covers every other byte the maintainer reviewed.</summary>
     private static string AsReviewed(string source) =>
         Regex.Replace(source.Replace("\r\n", "\n", StringComparison.Ordinal),
-            @"^(using|namespace) Fennec\.Insights\.(Core|Data)\b", "$1 ApexRacers.$2", RegexOptions.Multiline);
+            @"^(using|namespace) Fennec\.Insights\.(Api|Core|Data)\b", "$1 ApexRacers.$2", RegexOptions.Multiline);
 
     public static string OutputDirectory(string category)
     {

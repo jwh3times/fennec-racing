@@ -1,4 +1,4 @@
-using ApexRacers.Api.Services;
+using Fennec.Insights.Api.Services;
 using Microsoft.Extensions.Configuration;
 using Xunit;
 

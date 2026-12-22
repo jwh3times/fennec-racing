@@ -1,11 +1,11 @@
 using System.Runtime.CompilerServices;
-using ApexRacers.Api.Services;
+using Fennec.Insights.Api.Services;
 using Fennec.Insights.Core;
 using Fennec.Insights.Core.Models;
 using Fennec.Insights.Data;
-using ApexRacers.Seeder;
-using ApexRacers.Seeder.Demo;
-using ApexRacers.Seeder.Verification;
+using Fennec.Insights.Seeder;
+using Fennec.Insights.Seeder.Demo;
+using Fennec.Insights.Seeder.Verification;
 using ApexRacers.Tests.Helpers;
 using Aydsko.iRacingData;
 using Microsoft.EntityFrameworkCore;

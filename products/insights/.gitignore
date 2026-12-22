@@ -68,4 +68,4 @@ src/Fennec.Insights.Data/Seeds/Screenshots/
 private/
 
 # Generated SPA copied into API for local built-app checks
-src/ApexRacers.Api/wwwroot/
+src/Fennec.Insights.Api/wwwroot/

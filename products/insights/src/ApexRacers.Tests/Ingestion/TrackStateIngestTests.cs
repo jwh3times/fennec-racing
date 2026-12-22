@@ -1,5 +1,5 @@
 using System.Text.Json;
-using ApexRacers.Ingestion;
+using Fennec.Insights.Ingestion;
 using Aydsko.iRacingData.Common;
 using Xunit;
 

@@ -1,4 +1,4 @@
-using ApexRacers.Seeder.Demo;
+using Fennec.Insights.Seeder.Demo;
 using Xunit;
 
 namespace ApexRacers.Tests.Seeder;

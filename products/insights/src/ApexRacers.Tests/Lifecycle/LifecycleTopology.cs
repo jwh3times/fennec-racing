@@ -51,11 +51,11 @@ internal sealed class LifecycleTopology(
         return result;
     }
 
-    public async Task<ApexRacers.Api.Services.AccountDeletionProgress> RunDueAccountDeletionsAsync()
+    public async Task<Fennec.Insights.Api.Services.AccountDeletionProgress> RunDueAccountDeletionsAsync()
     {
         using var response = await Coordinator.Client.PostAsync("/account-deletion/run-due", null, ct);
         response.EnsureSuccessStatusCode();
-        var result = (await response.Content.ReadFromJsonAsync<ApexRacers.Api.Services.AccountDeletionProgress>(ct))!;
+        var result = (await response.Content.ReadFromJsonAsync<Fennec.Insights.Api.Services.AccountDeletionProgress>(ct))!;
         outcomes.Add(new { AccountDeletion = result });
         return result;
     }

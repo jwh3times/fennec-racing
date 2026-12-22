@@ -26,7 +26,7 @@ def digest(path):
 
 def target_rows(path, hits=True):
     return [row for row in product.normalized_report(path, hits)
-            if row[0] == 'ApexRacers.Api' and row[1].startswith('ApexRacers.Api.Services.AdminService.<GetFlagsFor')
+            if row[0] == 'Fennec.Insights.Api' and row[1].startswith('Fennec.Insights.Api.Services.AdminService.<GetFlagsFor')
             and row[6] == 'True']
 
 

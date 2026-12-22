@@ -88,7 +88,7 @@ establishing a collector defect.
 
 The retained IL disassembly identifies `TaskAwaiter.get_IsCompleted` at IL offset
 49 followed by `brtrue.s` at offset 54 in each generated `MoveNext`. Reports retain
-the full condition identity: `ApexRacers.Api`, the named generated class, source
+the full condition identity: `Fennec.Insights.Api`, the named generated class, source
 path, `MoveNext`/class view, line 58 or 64, denominator 2, condition number `0`,
 type `jump`, Boolean line hit and condition coverage. These observations do not
 provide portable identities for the individual underlying edges. Microsoft's

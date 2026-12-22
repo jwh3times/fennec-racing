@@ -3,9 +3,9 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.8.0.0
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ApexRacers.Api", "src\ApexRacers.Api\ApexRacers.Api.csproj", "{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fennec.Insights.Api", "src\Fennec.Insights.Api\Fennec.Insights.Api.csproj", "{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ApexRacers.Ingestion", "src\ApexRacers.Ingestion\ApexRacers.Ingestion.csproj", "{B2C3D4E5-F6A7-8901-BCDE-F12345678901}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fennec.Insights.Ingestion", "src\Fennec.Insights.Ingestion\Fennec.Insights.Ingestion.csproj", "{B2C3D4E5-F6A7-8901-BCDE-F12345678901}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fennec.Insights.Core", "src\Fennec.Insights.Core\Fennec.Insights.Core.csproj", "{C3D4E5F6-A7B8-9012-CDEF-123456789012}"
 EndProject
@@ -15,7 +15,7 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{827E0CD3-B72
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ApexRacers.Tests", "src\ApexRacers.Tests\ApexRacers.Tests.csproj", "{D05F822E-85BF-4ED8-B47D-7EFA969DF79C}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ApexRacers.Seeder", "src\ApexRacers.Seeder\ApexRacers.Seeder.csproj", "{E14CCDBC-126F-4808-8E5F-3D33A88A6A2A}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fennec.Insights.Seeder", "src\Fennec.Insights.Seeder\Fennec.Insights.Seeder.csproj", "{E14CCDBC-126F-4808-8E5F-3D33A88A6A2A}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

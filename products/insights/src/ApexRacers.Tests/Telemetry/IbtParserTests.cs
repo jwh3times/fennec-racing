@@ -1,4 +1,4 @@
-using ApexRacers.Api.Telemetry;
+using Fennec.Insights.Api.Telemetry;
 using Fennec.Insights.Core.Models;
 using ApexRacers.Tests.Helpers;
 using Xunit;

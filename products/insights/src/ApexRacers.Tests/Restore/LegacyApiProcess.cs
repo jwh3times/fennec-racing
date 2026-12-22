@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using ApexRacers.Tests.Helpers;
 using System.Formats.Tar;
-using ApexRacers.Api.Services;
+using Fennec.Insights.Api.Services;
 using ApexRacers.Tests.References;
 
 namespace ApexRacers.Tests.Restore;

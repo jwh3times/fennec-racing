@@ -95,7 +95,7 @@ retain their independent access. Ordinary API/ingestion startup uses unavailable
 the explicit PostgreSQL synthetic adapter admits Demo provenance only.
 
 Controllers do no logic beyond binding inputs and returning `Ok(result)`. Services live in
-`src/ApexRacers.Api/Services/`; response shapes are `record` types in `Dtos/ResponseDtos.cs`. If an
+`src/Fennec.Insights.Api/Services/`; response shapes are `record` types in `Dtos/ResponseDtos.cs`. If an
 action needs multiple steps, extract a focused service class injected via DI — no MediatR, no
 command/query handlers, no `IRepository<T>` (use `AppDbContext` directly).
 Scoped Driver and privacy controllers return the service-owned `IActionResult` to preserve
@@ -171,7 +171,7 @@ than as throttling. Set any of the three vars in `.env` to exercise the limiter 
 the two are separate layers, not one restated as the other. Health probes (anonymous, rate-limit-exempt): `GET /healthz` (liveness, no
 dependency checks) and `GET /ready` (DB readiness via `AddDbContextCheck`). Per-IP limiting (and
 HSTS's `Request.IsHttps` check) are correct behind a reverse proxy only once forwarded headers are
-processed; `ApexRacers.Api.Services.ForwardedHeadersPolicy` is the single place that trust decision is
+processed; `Fennec.Insights.Api.Services.ForwardedHeadersPolicy` is the single place that trust decision is
 expressed (`Configure(ForwardedHeadersOptions)`; the host registers the middleware from it, gated on
 an app setting — see `dotnet-api` for the call rule and `azure-infrastructure` for the deployed
 value). `EvidenceOperationalLogging` suppresses payload-capable framework/provider log categories;
@@ -191,10 +191,10 @@ marked **public**. The lifecycle boundary above determines which Driver routes a
 eligible Demo endpoints requiring a Subject Driver retain the typed `409` (`IRACING_NOT_LINKED`)
 contract when that identity is absent.
 
-The controllers are `src/ApexRacers.Api/Controllers/*.cs`; each action's `[Authorize]` /
+The controllers are `src/Fennec.Insights.Api/Controllers/*.cs`; each action's `[Authorize]` /
 `[AllowAnonymous]` attributes say which are public.
 
-## Services (`src/ApexRacers.Api/Services/`)
+## Services (`src/Fennec.Insights.Api/Services/`)
 
 One responsibility per class; pure heuristics/mappers/parsers are extracted and unit-tested directly.
 The competitiveness metrics are one such extraction, shared across services and the Seeder as
@@ -257,7 +257,7 @@ allowance or the high-water mark could be 0, since either would silently deny th
 / `identity.SignInAccountFailures` / `identity.KnownDevices`); `dotnet-api` carries the call rules and
 `postgres-specialist` the schema.
 
-- `SeriesService`, `WeekCarStatsService` — series list (one card per series, on its Current Season; the current week's distinct Driver count is returned only under Demo provenance and is `null`, never zero, otherwise, since the anonymous route sits outside `LegacyDriverAccessGuard` and Q9 of `docs/design/driver-disclosure-ownership.md` publishes no exact counts; the Car count stays); per-car week lap stats (median via `Core.FieldPercentile`). Week Detail alone adds each car's world record and the Field gap through `WorldRecordService`, looked up sequentially on the request's context; a failed lookup stops the remaining lookups (a failed cache write can leave the shared context unusable) and blanks that car and the cars after it, and the plain per-week car list makes no lookups. Current-season/current-week lookups across these two plus `ScheduleService`, `StrategyService`, `StandingsService`, `PercentileCalculationService`, and `CarRecommendationService` go through `SeasonQueries` (`src/ApexRacers.Api/Services/SeasonQueries.cs`) instead of a hand-written predicate. "Which season is current" is `Core.SeasonCalendar.CurrentSeasonId` — the season whose **first race week began most recently**, holding the slot through the inter-season gap until a later season's first race week start date arrives; iRacing flags the incoming season active before racing starts, so `Active` selects which _series_ appear, never which season backs them. A series with no season that has begun falls back to the newest active one. "Which week is the season in" is `Core.SeasonCalendar.CurrentRaceWeekIndex` (start date first, Race Week Index to break a tie), with the pre-season fallback left to the caller. Zero-based Race Week Indexes stay zero-based through persistence, APIs, route parameters, and frontend state; only upstream iRacing adapters retain `race_week_num` / `RaceWeekNum`, and only the display boundary converts an Index to a one-based Race Week Number. See `GLOSSARY.md` for the canonical distinction.
+- `SeriesService`, `WeekCarStatsService` — series list (one card per series, on its Current Season; the current week's distinct Driver count is returned only under Demo provenance and is `null`, never zero, otherwise, since the anonymous route sits outside `LegacyDriverAccessGuard` and Q9 of `docs/design/driver-disclosure-ownership.md` publishes no exact counts; the Car count stays); per-car week lap stats (median via `Core.FieldPercentile`). Week Detail alone adds each car's world record and the Field gap through `WorldRecordService`, looked up sequentially on the request's context; a failed lookup stops the remaining lookups (a failed cache write can leave the shared context unusable) and blanks that car and the cars after it, and the plain per-week car list makes no lookups. Current-season/current-week lookups across these two plus `ScheduleService`, `StrategyService`, `StandingsService`, `PercentileCalculationService`, and `CarRecommendationService` go through `SeasonQueries` (`src/Fennec.Insights.Api/Services/SeasonQueries.cs`) instead of a hand-written predicate. "Which season is current" is `Core.SeasonCalendar.CurrentSeasonId` — the season whose **first race week began most recently**, holding the slot through the inter-season gap until a later season's first race week start date arrives; iRacing flags the incoming season active before racing starts, so `Active` selects which _series_ appear, never which season backs them. A series with no season that has begun falls back to the newest active one. "Which week is the season in" is `Core.SeasonCalendar.CurrentRaceWeekIndex` (start date first, Race Week Index to break a tie), with the pre-season fallback left to the caller. Zero-based Race Week Indexes stay zero-based through persistence, APIs, route parameters, and frontend state; only upstream iRacing adapters retain `race_week_num` / `RaceWeekNum`, and only the display boundary converts an Index to a one-based Race Week Number. See `GLOSSARY.md` for the canonical distinction.
 - `PercentileCalculationService` — percentile detail and world-record overlay, for the caller's Subject Driver only: `PercentileController` takes no Customer ID (#590, ADR 0006). An explicit authenticated User whose current Demo Subject matches the requested Driver refreshes classified history through `Data.PercentileRefresh`; a lookup with no history snapshot stays transient. Quarantined Uploaded Laps supply no overlay; typed Personal calculation uses its verified grant path separately.
 - `CarRecommendationService` — recommendation ordering and projections over shared fresh classified readings. Explicit authenticated User identity resolves Demo ownership for recommendations, Week Detail's `my-percentiles` and Strategy; stored claims never recover a history owner. Expected Percentile averages distinct eligible Weeks through the requested Week's witnessed start date across Seasons. Missing Personal Best and Fields below five contribute nothing; history never falls back to legacy rows. A projected-only car has no current Percentile Rank, Top Share or Field Size. Week Detail carries `PersonalBestLapEvidence`.
 - `PersonalBestEvidence` — request evidence policy, defaulting to Race-only, and canonical selection adapter for shared refresh. Its legacy query helper grants no history access; current readers never promote quarantined uploads.
@@ -378,7 +378,7 @@ indexes, FK/`OnDelete` behavior).
 
 ## iRacing data ingestion
 
-`ApexRacers.Ingestion` is a `BackgroundService` using `Aydsko.iRacingData` with
+`Fennec.Insights.Ingestion` is a `BackgroundService` using `Aydsko.iRacingData` with
 `UsePasswordLimitedOAuth()` (four `IRACING_*` env vars). Resolve `IDataClient` + `AppDbContext` per cycle
 through `IServiceScopeFactory` (scoped services from a singleton worker). Every provider call goes
 through `DriverOperatingCollection`, and each run first requires completed Demo teardown
@@ -414,7 +414,7 @@ Three ways iRacing data reaches a read path. Pick deliberately:
    JSON columns nested inside a persisted row: `Subsession.WeatherJson`, `Week.WeatherSummaryJson`, and
    `Subsession.TrackStateJson` serialize the owned `WeatherSnapshot`, `WeatherForecastSnapshot`, and
    `TrackStateSnapshot` (`Fennec.Insights.Core.Models`), mapped at ingest by the pure, tested `WeatherIngest`
-   / `TrackStateIngest` seams (`ApexRacers.Ingestion`).
+   / `TrackStateIngest` seams (`Fennec.Insights.Ingestion`).
 2. **On-demand cache** (`CachedIRacingClient` → `ExternalDataCache`): fetch per request, memoize
    **mapped DTOs** as JSON with a per-call TTL. Backs progression, profile, race history, lap data,
    world records, leaderboards, standings, race guide, driver search. A Demo miss never calls the
@@ -436,7 +436,7 @@ does not: an SDK rename doesn't just break a fresh fetch, it silently deserializ
 into a default-valued (zeroed) object with no exception.
 
 Every cache key, TTL, purpose and optional Season scope is authored once, as a `CacheSpec` factory on
-`IRacingCacheKeys` (`src/ApexRacers.Api/Services/IRacingCacheKeys.cs`) — that module is the single
+`IRacingCacheKeys` (`src/Fennec.Insights.Api/Services/IRacingCacheKeys.cs`) — that module is the single
 source of truth for key format and freshness window, not this prose; a new cache-backed read path adds
 a factory there rather than interpolating a key at the call site. **A factory that embeds unbounded
 caller input must bound it before composing the key** (e.g. `MaxDriverSearchLength` on the driver-search
@@ -449,13 +449,13 @@ reaches `IRacingCacheKeys`. Reads require current purpose/copy/source metadata a
 the cleanup service reconciles physical erasure against durable original deadlines.
 Demo preservation and teardown use provenance and explicit preview incarnations.
 
-**Demo cache seeding** (`ApexRacers.Seeder --demo` → `DemoCacheSeeder`): seeds `ExternalDataCache` rows
+**Demo cache seeding** (`Fennec.Insights.Seeder --demo` → `DemoCacheSeeder`): seeds `ExternalDataCache` rows
 with synthetic mapped DTOs under each service's **exact** runtime cache keys — enforced by both trees
 calling the same `IRacingCacheKeys` factories rather than by hand-matching interpolated strings — with
 a far-future `ExpiresAt` for freshness. `DataProvenance.Demo` identifies synthetic copies;
 `purge_demo_data.sql` mirrors that owned enum and purges only Demo copies. The seeder also seeds synthetic
 `SeasonCarBop`, `Week.DemoWeatherSummaryJson`, a world record for every synthetic car+track (the percentile overlay and Week Detail), lap traces, and curated `/compare`
-driver-search terms. The Seeder references `ApexRacers.Api` to reuse the real cached DTO types, so seeded
+driver-search terms. The Seeder references `Fennec.Insights.Api` to reuse the real cached DTO types, so seeded
 JSON matches what live services write. **Demo caveats** (not page-breakers): `/analytics` populates lazily
 after a Recommendations/percentile visit; the race-guide board shows static "in-progress" sessions;
 `/compare` search only hits a curated term set (arbitrary terms 503 — use the suggestions list instead).

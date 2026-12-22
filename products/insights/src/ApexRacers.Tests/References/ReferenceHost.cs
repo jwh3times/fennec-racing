@@ -1,8 +1,8 @@
 using System.Collections.Concurrent;
 using System.Net;
-using ApexRacers.Api.Controllers;
-using ApexRacers.Api.Middleware;
-using ApexRacers.Api.Services;
+using Fennec.Insights.Api.Controllers;
+using Fennec.Insights.Api.Middleware;
+using Fennec.Insights.Api.Services;
 using Fennec.Insights.Core;
 using Fennec.Insights.Data;
 using ApexRacers.Tests.Lifecycle;

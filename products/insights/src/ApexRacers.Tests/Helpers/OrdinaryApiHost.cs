@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
-using ApexRacers.Api.Dtos;
-using ApexRacers.Api.Services;
+using Fennec.Insights.Api.Dtos;
+using Fennec.Insights.Api.Services;
 using Fennec.Insights.Data;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;

@@ -1,4 +1,4 @@
-using ApexRacers.Api.Dtos;
+using Fennec.Insights.Api.Dtos;
 using Xunit;
 
 namespace ApexRacers.Tests.Dtos;

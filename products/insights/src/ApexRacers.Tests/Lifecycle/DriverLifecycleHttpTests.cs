@@ -5,7 +5,7 @@ using System.Text;
 using System.Text.Json;
 using Fennec.Insights.Core;
 using Fennec.Insights.Core.Models;
-using ApexRacers.Api.Services;
+using Fennec.Insights.Api.Services;
 using Fennec.Insights.Data;
 using ApexRacers.Tests.Helpers;
 using Microsoft.EntityFrameworkCore;

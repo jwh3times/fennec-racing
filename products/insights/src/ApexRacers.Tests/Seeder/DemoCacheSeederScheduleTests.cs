@@ -1,5 +1,5 @@
 using Fennec.Insights.Core.Models;
-using ApexRacers.Seeder.Demo;
+using Fennec.Insights.Seeder.Demo;
 using ApexRacers.Tests.Helpers;
 using Microsoft.EntityFrameworkCore;
 using Xunit;

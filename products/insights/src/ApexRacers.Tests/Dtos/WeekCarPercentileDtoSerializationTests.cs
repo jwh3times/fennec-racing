@@ -1,5 +1,5 @@
 using System.Text.Json;
-using ApexRacers.Api.Dtos;
+using Fennec.Insights.Api.Dtos;
 using Fennec.Insights.Core.Models;
 using Xunit;
 

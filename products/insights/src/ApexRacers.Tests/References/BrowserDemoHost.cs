@@ -36,7 +36,7 @@ internal sealed class BrowserDemoHost(Process process) : IAsyncDisposable
             foreach (var key in new[] { "JWT_SIGNING_KEY", "JWT_ISSUER", "JWT_AUDIENCE" }) info.Environment[key] = ReferenceActors.Configuration[key]!;
             return info;
         }
-        var seed = Command("ApexRacers.Seeder"); seed.ArgumentList.Add("--ci"); seed.ArgumentList.Add("--demo");
+        var seed = Command("Fennec.Insights.Seeder"); seed.ArgumentList.Add("--ci"); seed.ArgumentList.Add("--demo");
         using (var seeder = Process.Start(seed)!)
         {
             var output = seeder.StandardOutput.ReadToEndAsync(ct); var errors = seeder.StandardError.ReadToEndAsync(ct);
@@ -57,7 +57,7 @@ internal sealed class BrowserDemoHost(Process process) : IAsyncDisposable
             flag.IsEnabled = true; flag.MinimumRole = "Standard";
             await db.SaveChangesAsync(ct);
         }
-        var commandInfo = Command("ApexRacers.Api"); commandInfo.ArgumentList.Add("--webroot"); commandInfo.ArgumentList.Add(webroot);
+        var commandInfo = Command("Fennec.Insights.Api"); commandInfo.ArgumentList.Add("--webroot"); commandInfo.ArgumentList.Add(webroot);
         var host = new BrowserDemoHost(Process.Start(commandInfo)!);
         _ = host.process.StandardOutput.ReadToEndAsync(ct); _ = host.process.StandardError.ReadToEndAsync(ct);
         try

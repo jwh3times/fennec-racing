@@ -1,5 +1,5 @@
-using ApexRacers.Api.Middleware;
-using ApexRacers.Api.Services;
+using Fennec.Insights.Api.Middleware;
+using Fennec.Insights.Api.Services;
 using Xunit;
 
 namespace ApexRacers.Tests.Middleware;

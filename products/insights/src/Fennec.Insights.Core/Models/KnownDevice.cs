@@ -58,7 +58,7 @@ namespace Fennec.Insights.Core.Models;
 /// <para>
 /// <b>Recognition ends when the account is recovered.</b> Changing a password, resetting one, and
 /// changing an email address each forget every device, beside revoking the refresh tokens they
-/// already revoked — see <see cref="ApexRacers.Api.Services.KnownDeviceStore.ForgetAllAsync"/>.
+/// already revoked — see <see cref="Fennec.Insights.Api.Services.KnownDeviceStore.ForgetAllAsync"/>.
 /// Without that, the documented remedy for a machine the Driver no longer trusts would leave its
 /// holder a standing guessing allowance against the new password for the rest of the 90 days.
 /// </para>

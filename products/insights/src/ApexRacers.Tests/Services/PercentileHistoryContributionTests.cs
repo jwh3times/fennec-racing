@@ -1,6 +1,6 @@
 using Fennec.Insights.Core.PercentileHistory;
 using System.Collections.Immutable;
-using ApexRacers.Api.Services.PercentileHistory;
+using Fennec.Insights.Api.Services.PercentileHistory;
 using Fennec.Insights.Core;
 using Fennec.Insights.Core.Models;
 using Xunit;

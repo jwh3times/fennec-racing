@@ -1,4 +1,4 @@
-using ApexRacers.Ingestion;
+using Fennec.Insights.Ingestion;
 using Aydsko.iRacingData.Common;
 using Aydsko.iRacingData.Results;
 using Xunit;

@@ -1,6 +1,6 @@
 using System.Net;
 using System.Net.Http;
-using ApexRacers.Api.Services;
+using Fennec.Insights.Api.Services;
 using Xunit;
 
 namespace ApexRacers.Tests.Services;

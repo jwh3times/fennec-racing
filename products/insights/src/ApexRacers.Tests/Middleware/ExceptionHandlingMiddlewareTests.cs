@@ -1,6 +1,6 @@
 using System.Text.Json;
-using ApexRacers.Api.Middleware;
-using ApexRacers.Api.Services;
+using Fennec.Insights.Api.Middleware;
+using Fennec.Insights.Api.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.Logging;

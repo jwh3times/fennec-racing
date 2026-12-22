@@ -1,6 +1,6 @@
 using System.Reflection;
-using ApexRacers.Api.Controllers;
-using ApexRacers.Api.Services;
+using Fennec.Insights.Api.Controllers;
+using Fennec.Insights.Api.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ApplicationParts;
 using Microsoft.AspNetCore.Mvc.Controllers;

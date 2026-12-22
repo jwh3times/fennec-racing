@@ -29,9 +29,9 @@
     <PackageReference Include="Testcontainers.XunitV3" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\ApexRacers.Api\ApexRacers.Api.csproj" />
-    <ProjectReference Include="..\ApexRacers.Ingestion\ApexRacers.Ingestion.csproj" />
-    <ProjectReference Include="..\ApexRacers.Seeder\ApexRacers.Seeder.csproj" />
+    <ProjectReference Include="..\Fennec.Insights.Api\Fennec.Insights.Api.csproj" />
+    <ProjectReference Include="..\Fennec.Insights.Ingestion\Fennec.Insights.Ingestion.csproj" />
+    <ProjectReference Include="..\Fennec.Insights.Seeder\Fennec.Insights.Seeder.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- Frozen journal written by the ApexRacers adapter; see JournalCompatibilityTests. -->

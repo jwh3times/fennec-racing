@@ -1,5 +1,5 @@
-using ApexRacers.Api.Services;
-using ApexRacers.Api.Middleware;
+using Fennec.Insights.Api.Services;
+using Fennec.Insights.Api.Middleware;
 using Fennec.Insights.Core;
 using Fennec.Insights.Core.Models;
 using Fennec.Insights.Data;

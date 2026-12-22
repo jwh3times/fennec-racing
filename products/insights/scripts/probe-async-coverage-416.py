@@ -110,7 +110,7 @@ def main():
                 warm = json.loads((directory / 'warm-original.json').read_text())
                 report = ET.parse(directory / 'original.cobertura.xml').getroot()
                 rows = [{'class': cls.attrib['name'], 'method': method.attrib['name'], 'line': line.attrib}
-                        for cls in report.findall('.//class') for method in cls.findall('./methods/method') for line in method.findall('./lines/line') if line.attrib.get('branch') == 'True' and cls.attrib['name'].startswith('ApexRacers.Api.Services.AdminService.<GetFlagsFor')]
+                        for cls in report.findall('.//class') for method in cls.findall('./methods/method') for line in method.findall('./lines/line') if line.attrib.get('branch') == 'True' and cls.attrib['name'].startswith('Fennec.Insights.Api.Services.AdminService.<GetFlagsFor')]
                 context['results'].append({'mode': 'real-cache-warm', 'order': order, 'warm': warm, 'observations': observations, 'branchRows': rows})
                 if len(observations['observations']) != 32 or not all(o['completedOnReturn'] and o['flags'] == 1 and o['totalPosts'] == 0 for o in observations['observations']):
                     raise ValueError('Unexpected real SQLite observations')

@@ -2,8 +2,8 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
-using ApexRacers.Api.Dtos;
-using ApexRacers.Api.Services;
+using Fennec.Insights.Api.Dtos;
+using Fennec.Insights.Api.Services;
 using Fennec.Insights.Data;
 using ApexRacers.Tests.Helpers;
 using Xunit;
@@ -154,15 +154,15 @@ public sealed class AccountDeletionHttpTests(PostgreSqlFixture postgres)
         return (await response.Content.ReadFromJsonAsync<AccountDeletionLinkResultDto>(Ct))!.Outcome;
     }
 
-    private async Task<Api.Services.Email.DroppedEmail> DroppedAsync(OrdinaryApiHost host, string subject)
+    private async Task<global::Fennec.Insights.Api.Services.Email.DroppedEmail> DroppedAsync(OrdinaryApiHost host, string subject)
     {
         await OrdinaryApiHost.WaitAsync(() => Task.FromResult(Dropped(host).Any(e => e.Subject == subject)), Ct);
         return Dropped(host).Single(e => e.Subject == subject);
     }
 
-    private static List<Api.Services.Email.DroppedEmail> Dropped(OrdinaryApiHost host) =>
+    private static List<global::Fennec.Insights.Api.Services.Email.DroppedEmail> Dropped(OrdinaryApiHost host) =>
         Directory.GetFiles(host.MailDrop, "*.json")
-            .Select(path => JsonSerializer.Deserialize<Api.Services.Email.DroppedEmail>(
+            .Select(path => JsonSerializer.Deserialize<global::Fennec.Insights.Api.Services.Email.DroppedEmail>(
                 File.ReadAllText(path), JsonSerializerOptions.Web)!)
             .ToList();
 

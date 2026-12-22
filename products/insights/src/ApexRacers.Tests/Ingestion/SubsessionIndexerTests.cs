@@ -1,4 +1,4 @@
-using ApexRacers.Ingestion;
+using Fennec.Insights.Ingestion;
 using Xunit;
 
 namespace ApexRacers.Tests.Ingestion;

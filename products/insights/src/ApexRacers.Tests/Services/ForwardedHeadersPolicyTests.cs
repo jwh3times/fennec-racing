@@ -1,4 +1,4 @@
-using ApexRacers.Api.Services;
+using Fennec.Insights.Api.Services;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.HttpOverrides;
 using Xunit;
