@@ -9,7 +9,7 @@ use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::time::Duration;
 
-use reo_model::{
+use fennec_model::{
     CarClass, DriverCarSpec, DriverEntry, SessionDefinition, SessionInfo, SessionKind, SimId,
     TrackInfo,
 };

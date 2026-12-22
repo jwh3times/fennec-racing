@@ -1,8 +1,8 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use reo_irsdk::testing::{Image, ImageBuilder};
-use reo_irsdk::{Client, Frame, SharedMemory, Update, VarType};
+use fennec_irsdk::testing::{Image, ImageBuilder};
+use fennec_irsdk::{Client, Frame, SharedMemory, Update, VarType};
 
 fn image() -> Image {
     ImageBuilder::new()
@@ -196,9 +196,9 @@ struct SessionReader {
 
 impl SessionReader {
     fn new(img: Image) -> Self {
-        let mut raw = [0u8; reo_irsdk::layout::HEADER_SIZE];
-        raw.copy_from_slice(&img.bytes[..reo_irsdk::layout::HEADER_SIZE]);
-        let header = reo_irsdk::Header::parse(&raw);
+        let mut raw = [0u8; fennec_irsdk::layout::HEADER_SIZE];
+        raw.copy_from_slice(&img.bytes[..fennec_irsdk::layout::HEADER_SIZE]);
+        let header = fennec_irsdk::Header::parse(&raw);
         let start = header.session_info_offset as usize;
         Self {
             region: start..start + header.session_info_len as usize,
@@ -248,7 +248,7 @@ fn copies_session_info_only_up_to_its_terminator() {
     let mut raw = Vec::new();
     assert_eq!(client.read_session_info(&mut raw).unwrap(), 3);
     assert_eq!(raw, encoding_rs::WINDOWS_1252.encode(&yaml).0.as_ref());
-    assert_eq!(reo_irsdk::decode_session_info(&raw), yaml);
+    assert_eq!(fennec_irsdk::decode_session_info(&raw), yaml);
     let copied = client.memory().copied.get();
     assert!(
         copied < 2 * raw.len(),
@@ -271,7 +271,7 @@ fn rejects_a_session_region_past_the_end_of_the_mapping() {
 
     let result = client.read_session_info(&mut Vec::new());
     assert!(
-        matches!(result, Err(reo_irsdk::Error::Truncated(_))),
+        matches!(result, Err(fennec_irsdk::Error::Truncated(_))),
         "{result:?}"
     );
 }
@@ -368,7 +368,7 @@ fn errors_on_truncated_memory_and_foreign_headers() {
     let mut client = Client::new(img.bytes);
     assert!(matches!(
         client.poll(&mut Frame::default()),
-        Err(reo_irsdk::Error::UnsupportedVersion(99))
+        Err(fennec_irsdk::Error::UnsupportedVersion(99))
     ));
 }
 
@@ -378,7 +378,7 @@ fn drops_variables_that_overrun_the_row() {
     img.set_tick(0, 1);
     // Point Speed (the first var header) past the end of the row.
     let row_len = img.row_len() as i32;
-    let at = reo_irsdk::layout::HEADER_SIZE + 4;
+    let at = fennec_irsdk::layout::HEADER_SIZE + 4;
     img.bytes[at..at + 4].copy_from_slice(&row_len.to_le_bytes());
     let mut client = Client::new(img.bytes);
     client.poll(&mut Frame::default()).unwrap();

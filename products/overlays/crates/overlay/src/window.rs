@@ -217,7 +217,7 @@ impl Window {
         // the default one.
         unsafe {
             let instance = GetModuleHandleW(None)?;
-            let class = w!("reo-overlay");
+            let class = w!("fennec-overlay");
             let wc = WNDCLASSEXW {
                 cbSize: size_of::<WNDCLASSEXW>() as u32,
                 lpfnWndProc: Some(wndproc),

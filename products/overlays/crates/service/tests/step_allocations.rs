@@ -9,7 +9,7 @@ use std::cell::Cell;
 use std::time::Duration;
 
 use common::{Steady, session};
-use reo_service::{Service, Step};
+use fennec_service::{Service, Step};
 
 struct CountingAlloc;
 

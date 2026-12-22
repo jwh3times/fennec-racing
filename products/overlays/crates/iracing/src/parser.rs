@@ -17,7 +17,7 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use reo_model::SessionInfo;
+use fennec_model::SessionInfo;
 
 use crate::session;
 
@@ -311,7 +311,7 @@ impl Worker {
         let (outbox, results) = mpsc::channel();
         let inbox = Arc::clone(&mailbox);
         let thread = std::thread::Builder::new()
-            .name("reo-session-parse".into())
+            .name("fennec-session-parse".into())
             .spawn(move || run(&inbox, &outbox))?;
         Ok(Self {
             mailbox,
@@ -369,7 +369,7 @@ fn run(inbox: &Mailbox, outbox: &Sender<Parsed>) {
 
 fn decode_and_parse(req: &Request) -> Parsed {
     let begin = Instant::now();
-    let yaml = reo_irsdk::decode_session_info(&req.raw);
+    let yaml = fennec_irsdk::decode_session_info(&req.raw);
     let result = session::parse(&yaml, req.revision)
         .map(Arc::new)
         .map_err(|e| e.to_string());

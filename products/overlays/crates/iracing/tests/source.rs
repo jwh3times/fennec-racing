@@ -1,10 +1,12 @@
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use reo_iracing::{Connection, IRacingSource};
-use reo_irsdk::testing::{Image, ImageBuilder};
-use reo_irsdk::{Client, SharedMemory, VarType};
-use reo_model::{Flags, Poll, SessionKind, SessionPhase, Telemetry, TelemetrySource, TrackSurface};
+use fennec_iracing::{Connection, IRacingSource};
+use fennec_irsdk::testing::{Image, ImageBuilder};
+use fennec_irsdk::{Client, SharedMemory, VarType};
+use fennec_model::{
+    Flags, Poll, SessionKind, SessionPhase, Telemetry, TelemetrySource, TrackSurface,
+};
 
 const CARS: usize = 64;
 
@@ -536,7 +538,7 @@ fn keeps_running_when_the_sim_is_not_open() {
 
 /// The session's drivers, parsed by the source from `SESSION_YAML` with
 /// `drivers` appended to its driver list.
-fn entries_with(drivers: &str) -> reo_model::SessionInfo {
+fn entries_with(drivers: &str) -> fennec_model::SessionInfo {
     let yaml = format!("{SESSION_YAML}{drivers}");
     let mut img = builder().session_capacity(yaml.len() + 1).build();
     race_tick(&mut img);

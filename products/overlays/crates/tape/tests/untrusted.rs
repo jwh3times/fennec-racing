@@ -5,7 +5,7 @@
 mod common;
 
 use common::{TempFile, index_start, record_to, temp_path};
-use reo_tape::{Error, Player, Record};
+use fennec_tape::{Error, Player, Record};
 
 /// Plays a whole tape, returning its records or the first error.
 fn play(path: &std::path::Path) -> Result<Vec<Record>, Error> {
@@ -87,7 +87,7 @@ fn a_chunk_from_a_newer_minor_version_is_skipped_in_a_tape_with_an_index() {
     std::fs::write(&tape.0, &newer).unwrap();
     assert!(Player::open(&tape.0).unwrap().has_index());
     assert_eq!(play(&tape.0).unwrap(), expected);
-    assert_eq!(reo_tape::reindex(&tape.0).unwrap().blocks, 5);
+    assert_eq!(fennec_tape::reindex(&tape.0).unwrap().blocks, 5);
 }
 
 /// Re-indexing writes into the file, so it must not take a damaged block for
@@ -103,7 +103,7 @@ fn reindexing_a_tape_with_a_damaged_block_is_refused_and_changes_nothing() {
         let mut damaged = bytes.clone();
         damaged[second..second + 4].copy_from_slice(&kind.to_le_bytes());
         std::fs::write(&tape.0, &damaged).unwrap();
-        let result = reo_tape::reindex(&tape.0);
+        let result = fennec_tape::reindex(&tape.0);
         assert!(
             std::fs::read(&tape.0).unwrap() == damaged,
             "kind {kind}: the tape was changed"

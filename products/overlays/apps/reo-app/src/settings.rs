@@ -6,7 +6,7 @@ use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use reo_ui::Style;
+use fennec_ui::Style;
 
 use crate::changes::{self, Stamp};
 use crate::layout::{self, Layout};
@@ -317,8 +317,8 @@ mod tests {
 
     #[test]
     fn a_version_1_layout_and_theme_are_read_in_full_and_left_as_they_are() {
-        use reo_overlay::place::{Anchor, MonitorName, Place};
-        use reo_ui::{Colors, Font, Metrics, RelativeColumn, RelativeStyle, Rgba};
+        use fennec_overlay::place::{Anchor, MonitorName, Place};
+        use fennec_ui::{Colors, Font, Metrics, RelativeColumn, RelativeStyle, Rgba};
 
         use crate::layout::{Entry, Kind};
 
@@ -499,7 +499,7 @@ mod tests {
         assert_ne!(custom, theme::DEFAULT, "the default sets the text colour");
         fs::write(&path, &custom).unwrap();
         let good = setting.load().expect("a good theme is read");
-        assert_eq!(good.colors.text, reo_ui::Rgba::hex(0xC040FF));
+        assert_eq!(good.colors.text, fennec_ui::Rgba::hex(0xC040FF));
         assert_ne!(good, Style::default(), "the custom theme, not the default");
 
         fs::write(&path, theme::DEFAULT.replace("version = 1", "version = 9")).unwrap();

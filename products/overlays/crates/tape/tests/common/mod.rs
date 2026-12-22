@@ -7,11 +7,11 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use reo_iracing::{Connection, IRacingSource};
-use reo_irsdk::testing::{Image, ImageBuilder};
-use reo_irsdk::{Client, Frame, SharedMemory, Update, VarType};
-use reo_model::{Poll, SessionInfo, Telemetry, TelemetrySource};
-use reo_tape::{Record, Recorder, TapeWriter};
+use fennec_iracing::{Connection, IRacingSource};
+use fennec_irsdk::testing::{Image, ImageBuilder};
+use fennec_irsdk::{Client, Frame, SharedMemory, Update, VarType};
+use fennec_model::{Poll, SessionInfo, Telemetry, TelemetrySource};
+use fennec_tape::{Record, Recorder, TapeWriter};
 
 pub const SESSION_1: &str = "\
 WeekendInfo:
@@ -189,7 +189,7 @@ pub fn record_script<W: std::io::Write>(writer: &mut TapeWriter<W>) -> Expected 
         let elapsed = elapsed_of(tick);
         assert_eq!(
             recorder.poll_at(writer, elapsed).unwrap(),
-            reo_tape::Step::Recorded
+            fennec_tape::Step::Recorded
         );
 
         let Update::NewFrame {
@@ -226,12 +226,12 @@ pub fn record_script<W: std::io::Write>(writer: &mut TapeWriter<W>) -> Expected 
         recorder
             .poll_at(writer, elapsed_of(TICKS) + Duration::from_millis(5))
             .unwrap(),
-        reo_tape::Step::Disconnected
+        fennec_tape::Step::Disconnected
     );
     expected.records.push(Record::Disconnect);
     assert_eq!(
         recorder.poll_at(writer, elapsed_of(TICKS + 1)).unwrap(),
-        reo_tape::Step::Disconnected,
+        fennec_tape::Step::Disconnected,
         "a disconnect is recorded once"
     );
 
@@ -242,7 +242,7 @@ pub fn record_script<W: std::io::Write>(writer: &mut TapeWriter<W>) -> Expected 
 
 /// A path in the temp folder, unique to this test process and `name`.
 pub fn temp_path(name: &str) -> PathBuf {
-    std::env::temp_dir().join(format!("reo-tape-test-{}-{name}", std::process::id()))
+    std::env::temp_dir().join(format!("fennec-tape-test-{}-{name}", std::process::id()))
 }
 
 /// Records the script to a finished tape at `path`.

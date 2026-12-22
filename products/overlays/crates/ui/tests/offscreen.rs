@@ -4,7 +4,7 @@
 
 #![cfg(windows)]
 
-use reo_ui::{Align, Offscreen, Rect, Rgba, Style, Text};
+use fennec_ui::{Align, Offscreen, Rect, Rgba, Style, Text};
 
 const W: u32 = 64;
 const H: u32 = 32;

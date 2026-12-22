@@ -9,8 +9,8 @@ use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 
 use common::{Shared, builder, elapsed_of, publish};
-use reo_irsdk::Client;
-use reo_tape::{Recorder, Step, TapeWriter};
+use fennec_irsdk::Client;
+use fennec_tape::{Recorder, Step, TapeWriter};
 
 struct CountingAlloc;
 

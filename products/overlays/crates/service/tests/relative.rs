@@ -7,8 +7,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use common::{Event, Script, car, session, tick};
-use reo_model::{CarTelemetry, SessionInfo, Telemetry, TrackSurface};
-use reo_service::{RelativeCar, Service, Snapshot};
+use fennec_model::{CarTelemetry, SessionInfo, Telemetry, TrackSurface};
+use fennec_service::{RelativeCar, Service, Snapshot};
 
 /// The snapshot after the service steps through `events`.
 fn snapshot_after(events: Vec<Event>) -> Snapshot {

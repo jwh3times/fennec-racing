@@ -6,8 +6,8 @@ mod common;
 use std::time::Duration;
 
 use common::{Event, Script, car, session, tick};
-use reo_model::SimId;
-use reo_service::{ConnectionState, Service, Step};
+use fennec_model::SimId;
+use fennec_service::{ConnectionState, Service, Step};
 
 const NO_WAIT: Duration = Duration::ZERO;
 
@@ -120,7 +120,7 @@ fn resets(events: Vec<Event>) -> Vec<u64> {
     }
 }
 
-fn spa_tick(n: u64, session_num: u16, time: f64) -> reo_model::Telemetry {
+fn spa_tick(n: u64, session_num: u16, time: f64) -> fennec_model::Telemetry {
     tick(n, session_num, time, Some(0), &[car(0, 1, 0.1)])
 }
 

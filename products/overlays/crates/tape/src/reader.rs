@@ -5,7 +5,7 @@
 use std::fs::File;
 use std::io::{BufReader, Read, Seek, SeekFrom};
 
-use reo_irsdk::layout::{HEADER_SIZE, VAR_HEADER_SIZE};
+use fennec_irsdk::layout::{HEADER_SIZE, VAR_HEADER_SIZE};
 use zstd::bulk::Decompressor;
 
 use crate::format::{

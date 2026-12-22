@@ -6,7 +6,7 @@ mod common;
 use std::time::{Duration, Instant};
 
 use common::{Steady, session};
-use reo_service::Service;
+use fennec_service::Service;
 
 const CARS: usize = 40;
 const TICKS: u64 = 100_000;

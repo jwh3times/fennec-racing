@@ -13,8 +13,8 @@ use common::{
     Expected, REVISION_2_AT, SESSION_1, SESSION_2, TempFile, elapsed_of, index_start,
     record_script, record_to, temp_path,
 };
-use reo_irsdk::{Client, Frame, Update};
-use reo_tape::{Error, Format, Player, Record, TapeWriter};
+use fennec_irsdk::{Client, Frame, Update};
+use fennec_tape::{Error, Format, Player, Record, TapeWriter};
 
 const LEGACY: &[u8] = include_bytes!("fixtures/reo-tape-v1.bin");
 
@@ -101,7 +101,7 @@ fn a_legacy_tape_converts_to_a_fennec_tape_that_plays_the_same() {
     let old = tape_file("legacy-convert.reo-tape", LEGACY);
     let new = TempFile(temp_path("converted.fennec-tape"));
     let file = std::fs::File::create(&new.0).unwrap();
-    let converted = reo_tape::convert(&old.0, file).unwrap();
+    let converted = fennec_tape::convert(&old.0, file).unwrap();
     assert!(!converted.dropped_cut_block);
     drop(converted);
 
@@ -132,9 +132,9 @@ fn a_read_only_legacy_tape_is_enough() {
         let mut player = Player::open(&tape.0)?;
         while player.next_record()?.is_some() {}
         player.seek(Duration::ZERO)?;
-        reo_tape::convert(&tape.0, Vec::new()).map(|_| ())
+        fennec_tape::convert(&tape.0, Vec::new()).map(|_| ())
     })();
-    let reindexed = reo_tape::reindex(&tape.0);
+    let reindexed = fennec_tape::reindex(&tape.0);
     set_read_only(false); // Windows won't delete a read-only file.
     result.unwrap();
     assert!(
@@ -150,7 +150,7 @@ fn a_legacy_tape_is_never_reindexed_in_place() {
     let cut = &LEGACY[..index_start(LEGACY) - 40];
     for (name, bytes) in [("whole.reo-tape", LEGACY), ("cut.reo-tape", cut)] {
         let tape = tape_file(&format!("legacy-reindex-{name}"), bytes);
-        let error = reo_tape::reindex(&tape.0).unwrap_err();
+        let error = fennec_tape::reindex(&tape.0).unwrap_err();
         assert!(matches!(error, Error::LegacyReadOnly), "{name}: {error:?}");
         assert!(
             std::fs::read(&tape.0).unwrap() == bytes,
@@ -162,7 +162,9 @@ fn a_legacy_tape_is_never_reindexed_in_place() {
     let new = TempFile(temp_path("recovered.fennec-tape"));
     let file = std::fs::File::create(&new.0).unwrap();
     assert!(
-        reo_tape::convert(&old.0, file).unwrap().dropped_cut_block,
+        fennec_tape::convert(&old.0, file)
+            .unwrap()
+            .dropped_cut_block,
         "the cut block is reported"
     );
     let mut player = Player::open(&new.0).unwrap();
@@ -229,7 +231,7 @@ fn a_block_damaged_into_another_kind_is_an_error() {
                 }
             };
             assert!(played.is_err(), "{name}: kind {kind} played to an end");
-            let converted = reo_tape::convert(&tape.0, Vec::new());
+            let converted = fennec_tape::convert(&tape.0, Vec::new());
             assert!(converted.is_err(), "{name}: kind {kind} converted");
         }
     }

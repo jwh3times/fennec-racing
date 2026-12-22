@@ -224,7 +224,7 @@ impl Gpu {
             set_wide(&mut self.family, &style.font.family);
             if !self.installed() {
                 eprintln!(
-                    "reo-ui: the font {:?} isn't installed; drawing in {FALLBACK_FAMILY}",
+                    "fennec-ui: the font {:?} isn't installed; drawing in {FALLBACK_FAMILY}",
                     style.font.family
                 );
                 set_wide(&mut self.family, FALLBACK_FAMILY);

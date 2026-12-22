@@ -5,14 +5,14 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 
-use reo_ui::{Style, Widget};
+use fennec_ui::{Style, Widget};
 
 use crate::frames::{self, SurfaceFrames, Tally};
 use crate::place::Place;
 use windows::Win32::Foundation::{CloseHandle, HANDLE};
 use windows::Win32::System::Threading::{CreateEventW, SetEvent};
 
-pub use reo_ui::Result;
+pub use fennec_ui::Result;
 
 /// The newest data the widgets draw from, such as the telemetry service's
 /// latest snapshot.
@@ -116,7 +116,7 @@ impl Running {
     }
 }
 
-/// Starts the render thread, named `reo-render`, drawing from `source`
+/// Starts the render thread, named `fennec-render`, drawing from `source`
 /// whenever `wake` is woken.
 ///
 /// `load` gives the widgets, their places and their theme. The render thread
@@ -140,7 +140,7 @@ where
     let frames = Arc::new(Mutex::new(Tally::default()));
     let counted = frames.clone();
     let thread = std::thread::Builder::new()
-        .name("reo-render".into())
+        .name("fennec-render".into())
         .spawn(move || crate::render::run(source, load, &waker, &flags, &counted))?;
     Ok(Running {
         stop,

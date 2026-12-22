@@ -62,12 +62,12 @@ mod app {
 
     use anyhow::{Context, Result, anyhow};
     use clap::Parser;
-    use reo_iracing::IRacingSource;
-    use reo_model::TelemetrySource;
-    use reo_overlay::place::Place;
-    use reo_overlay::{BoxedWidget, Settings, Source, Wake};
-    use reo_service::{ConnectionState, Reader, Service, Snapshot};
-    use reo_widgets::Relative;
+    use fennec_iracing::IRacingSource;
+    use fennec_model::TelemetrySource;
+    use fennec_overlay::place::Place;
+    use fennec_overlay::{BoxedWidget, Settings, Source, Wake};
+    use fennec_service::{ConnectionState, Reader, Service, Snapshot};
+    use fennec_widgets::Relative;
     use windows::Win32::Storage::FileSystem::{
         CreateFileW, FILE_FLAGS_AND_ATTRIBUTES, FILE_GENERIC_READ, FILE_GENERIC_WRITE,
         FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING,
@@ -271,7 +271,7 @@ mod app {
 
         let files = Files::find();
         let mut changes = Changes::new(files.paths());
-        let overlay = reo_overlay::spawn(Snapshots(reader), load_settings(files), wake);
+        let overlay = fennec_overlay::spawn(Snapshots(reader), load_settings(files), wake);
         let overlay = match overlay {
             Ok(overlay) => overlay,
             Err(e) => {

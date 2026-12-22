@@ -8,11 +8,11 @@ mod common;
 use std::time::Duration;
 
 use common::{edit, entries, live, relative_after, snapshot_after};
-use reo_model::{CarTelemetry, SessionDefinition, TrackSurface};
-use reo_service::testing::{Event, Script, car, session, tick};
-use reo_service::{Service, Snapshot};
-use reo_widgets::Relative;
-use reo_widgets::relative::{Laps, View};
+use fennec_model::{CarTelemetry, SessionDefinition, TrackSurface};
+use fennec_service::testing::{Event, Script, car, session, tick};
+use fennec_service::{Service, Snapshot};
+use fennec_widgets::Relative;
+use fennec_widgets::relative::{Laps, View};
 
 fn order(view: &View) -> Vec<u16> {
     view.rows().iter().map(|r| r.car_idx()).collect()

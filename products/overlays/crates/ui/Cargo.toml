@@ -1,5 +1,5 @@
 [package]
-name = "reo-ui"
+name = "fennec-ui"
 description = "Layout, text, the style table and themes on Direct2D and DirectWrite, and the Widget trait"
 version.workspace = true
 edition.workspace = true

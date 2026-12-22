@@ -1,5 +1,5 @@
 [package]
-name = "reo-widgets"
+name = "fennec-widgets"
 description = "reo's widgets, one module each: what each shows from the telemetry service's snapshot, and how it draws"
 version.workspace = true
 edition.workspace = true
@@ -9,11 +9,11 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
-reo-model.workspace = true
-reo-service.workspace = true
+fennec-model.workspace = true
+fennec-service.workspace = true
 
 [target.'cfg(windows)'.dependencies]
-reo-ui.workspace = true
+fennec-ui.workspace = true
 
 [lints]
 workspace = true

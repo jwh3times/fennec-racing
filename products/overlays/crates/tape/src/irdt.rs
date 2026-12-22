@@ -8,7 +8,7 @@ use std::fs::File;
 use std::io::{BufReader, Read};
 use std::time::Duration;
 
-use reo_irsdk::layout::{HEADER_SIZE, Header, MAX_BUFS, VAR_HEADER_SIZE};
+use fennec_irsdk::layout::{HEADER_SIZE, Header, MAX_BUFS, VAR_HEADER_SIZE};
 
 use crate::format::{i32_at, u32_at, u64_at};
 use crate::image::MAX_MAPPING_SIZE;

@@ -1,8 +1,8 @@
 //! How Relative draws its view: the timing slab of #64's prototype. Every
 //! colour, size and column comes from the style table.
 
-use reo_service::Snapshot;
-use reo_ui::{Align, Canvas, Rect, RelativeColumn, Result, Rgba, Size, Style, Text, Widget};
+use fennec_service::Snapshot;
+use fennec_ui::{Align, Canvas, Rect, RelativeColumn, Result, Rgba, Size, Style, Text, Widget};
 
 use super::{Laps, Relative, Row};
 

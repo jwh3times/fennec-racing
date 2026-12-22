@@ -1,5 +1,5 @@
 //! `reo record`: records a live iRacing run to a `.fennec-tape`, or converts
-//! a tape to one. The format lives in `reo-tape`; this is only the command.
+//! a tape to one. The format lives in `fennec-tape`; this is only the command.
 
 use std::fs::File;
 use std::io::BufWriter;
@@ -7,8 +7,8 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use anyhow::{Context, Result};
-use reo_model::{Poll, SessionInfo, Telemetry, TelemetrySource};
-use reo_tape::{Player, Record};
+use fennec_model::{Poll, SessionInfo, Telemetry, TelemetrySource};
+use fennec_tape::{Player, Record};
 
 /// Printed on every run, and in `reo record --help`.
 pub const PRIVACY_NOTICE: &str = "\
@@ -48,8 +48,8 @@ fn create(
             (file, path.to_owned())
         }
         None => {
-            let stem = reo_tape::default_tape_stem(session, current, started);
-            reo_tape::create_new_tape(Path::new(DEFAULT_DIR), &stem)
+            let stem = fennec_tape::default_tape_stem(session, current, started);
+            fennec_tape::create_new_tape(Path::new(DEFAULT_DIR), &stem)
                 .with_context(|| format!("creating a tape in {DEFAULT_DIR}/"))?
         }
     };
@@ -85,7 +85,7 @@ fn convert(input: &Path, out: Option<&Path>) -> Result<()> {
     };
     let (file, path) = create(out, session.as_ref(), current, started)?;
     eprintln!("converting {} to {}", input.display(), path.display());
-    let converted = match reo_tape::convert(input, BufWriter::new(file)) {
+    let converted = match fennec_tape::convert(input, BufWriter::new(file)) {
         Ok(converted) => converted,
         Err(e) => {
             std::fs::remove_file(&path).ok();
@@ -117,9 +117,11 @@ fn live(out: Option<&Path>) -> Result<()> {
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::time::Instant;
 
-    use reo_iracing::IRacingSource;
-    use reo_irsdk::{Client, DataValidEvent, IRACING_EVENT_NAME, IRACING_MAPPING_NAME, MappedFile};
-    use reo_tape::{Recorder, Step, TapeWriter};
+    use fennec_iracing::IRacingSource;
+    use fennec_irsdk::{
+        Client, DataValidEvent, IRACING_EVENT_NAME, IRACING_MAPPING_NAME, MappedFile,
+    };
+    use fennec_tape::{Recorder, Step, TapeWriter};
 
     let stop = Arc::new(AtomicBool::new(false));
     let flag = stop.clone();

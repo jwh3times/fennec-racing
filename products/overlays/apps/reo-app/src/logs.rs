@@ -235,7 +235,7 @@ mod tests {
         let mut console = Vec::new();
         let mut n = 0;
         pump(
-            &b"reo-overlay: monitor primary\nreo-app: stopped"[..],
+            &b"fennec-overlay: monitor primary\nreo-app: stopped"[..],
             &mut log,
             Some(&mut console),
             || {
@@ -244,7 +244,7 @@ mod tests {
             },
         )
         .unwrap();
-        let expected = "t1 reo-overlay: monitor primary\nt2 reo-app: stopped\n";
+        let expected = "t1 fennec-overlay: monitor primary\nt2 reo-app: stopped\n";
         assert_eq!(String::from_utf8(log).unwrap(), expected);
         assert_eq!(String::from_utf8(console).unwrap(), expected);
     }

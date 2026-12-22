@@ -1,5 +1,5 @@
 [package]
-name = "reo-overlay"
+name = "fennec-overlay"
 description = "The overlay runtime: click-through windows and DirectComposition surfaces, the render thread and its pacing"
 version.workspace = true
 edition.workspace = true
@@ -9,7 +9,7 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
-reo-ui.workspace = true
+fennec-ui.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 windows = { workspace = true, features = [

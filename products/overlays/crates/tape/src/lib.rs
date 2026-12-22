@@ -1,10 +1,10 @@
 //! reo's tapes: recordings of a sim's raw data that replay in place of the
 //! live sim.
 //!
-//! A tape holds iRacing's raw shared-memory data, not `reo-model` snapshots:
+//! A tape holds iRacing's raw shared-memory data, not `fennec-model` snapshots:
 //! the SDK header and variable table, every telemetry row and every
 //! session-info revision. [`Player`] rebuilds the shared-memory image from
-//! them, so the real `reo-irsdk` reader and `reo-iracing` adapter run on it as
+//! them, so the real `fennec-irsdk` reader and `fennec-iracing` adapter run on it as
 //! they do live, and a tape stays valid when the adapter or the model changes.
 //!
 //! [`Player`] reads the `.fennec-tape` format, the legacy `.reo-tape` it
@@ -29,7 +29,7 @@ use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::Path;
 use std::time::Duration;
 
-use reo_irsdk::SharedBuffer;
+use fennec_irsdk::SharedBuffer;
 
 pub use event::{Event, Stamp};
 pub use name::{EXTENSION, create_new_tape, default_tape_stem};
@@ -71,7 +71,7 @@ pub enum Error {
     )]
     LegacyReadOnly,
     #[error(transparent)]
-    Sdk(#[from] reo_irsdk::Error),
+    Sdk(#[from] fennec_irsdk::Error),
 }
 
 pub(crate) fn bad(msg: impl Into<String>) -> Error {
@@ -138,7 +138,7 @@ impl Source {
 }
 
 /// Plays a tape of any format into an in-process shared-memory image that
-/// a [`reo_irsdk::Client`] (or an `IRacingSource`) reads as if it were the sim.
+/// a [`fennec_irsdk::Client`] (or an `IRacingSource`) reads as if it were the sim.
 pub struct Player {
     source: Source,
     format: Format,
@@ -172,7 +172,7 @@ impl Player {
         matches!(&self.source, Source::Tape(r) if r.index().is_some())
     }
 
-    /// The image a [`reo_irsdk::Client`] should read.
+    /// The image a [`fennec_irsdk::Client`] should read.
     pub fn memory(&self) -> SharedBuffer {
         self.image.memory()
     }

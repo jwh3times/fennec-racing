@@ -12,11 +12,11 @@ use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 
 use common::{edit, entries, snapshot_after};
-use reo_model::TrackSurface;
-use reo_service::Snapshot;
-use reo_service::testing::{Event, car, tick};
-use reo_ui::{Offscreen, Style, Widget};
-use reo_widgets::Relative;
+use fennec_model::TrackSurface;
+use fennec_service::Snapshot;
+use fennec_service::testing::{Event, car, tick};
+use fennec_ui::{Offscreen, Style, Widget};
+use fennec_widgets::Relative;
 
 struct CountingAlloc;
 

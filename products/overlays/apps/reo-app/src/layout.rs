@@ -4,7 +4,7 @@
 //! settles the format. The shipped default is `data/layout.toml`, embedded
 //! here as [`DEFAULT`].
 
-use reo_overlay::place::{Anchor, MonitorName, Place};
+use fennec_overlay::place::{Anchor, MonitorName, Place};
 use serde::Deserialize;
 
 use crate::versioned;

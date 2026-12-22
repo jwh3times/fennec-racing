@@ -5,7 +5,7 @@
 
 use std::sync::Arc;
 
-use reo_model::{SessionInfo, Telemetry};
+use fennec_model::{SessionInfo, Telemetry};
 
 /// One car in Relative's on-track order.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]

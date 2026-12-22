@@ -5,7 +5,7 @@
 //! as [`DEFAULT`]; it holds the same values as `Style::default()`, which is
 //! the fallback when no theme file has ever been read.
 
-use reo_ui::{Colors, Font, Metrics, RelativeColumn, RelativeStyle, Rgba, Style};
+use fennec_ui::{Colors, Font, Metrics, RelativeColumn, RelativeStyle, Rgba, Style};
 use serde::Deserialize;
 
 use crate::versioned;

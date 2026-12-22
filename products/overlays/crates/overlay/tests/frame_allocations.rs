@@ -6,7 +6,7 @@
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 
-use reo_overlay::frames::{Shown, Tally};
+use fennec_overlay::frames::{Shown, Tally};
 
 struct CountingAlloc;
 
