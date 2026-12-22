@@ -8,7 +8,7 @@ RUN npm run build
 # Output: /app/dist
 
 # ── Stage 2: Publish .NET API ─────────────────────────────────────────────────
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS api-build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS api-build
 WORKDIR /src
 COPY Directory.Packages.props ./
 COPY src/ApexRacers.Core/      ./src/ApexRacers.Core/
@@ -19,7 +19,7 @@ RUN dotnet publish src/ApexRacers.Api/ApexRacers.Api.csproj \
 # Output: /publish
 
 # ── Stage 3: Runtime image ────────────────────────────────────────────────────
-FROM mcr.microsoft.com/dotnet/aspnet:10.0
+FROM mcr.microsoft.com/dotnet/aspnet:11.0
 WORKDIR /app
 COPY --from=api-build /publish     ./
 COPY --from=frontend  /app/dist    ./wwwroot
