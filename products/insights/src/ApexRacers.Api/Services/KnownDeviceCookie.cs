@@ -10,7 +10,7 @@ namespace ApexRacers.Api.Services;
 /// This is the only cookie the API sets. It is deliberately not a session mechanism — sign-in still
 /// answers with a JWT and a refresh token in the body, exactly as before — and it grants no access
 /// on its own: it only selects which counter a sign-in attempt is throttled against. See
-/// <see cref="ApexRacers.Core.Models.KnownDevice"/> for why that distinction is what lets it be
+/// <see cref="Fennec.Insights.Core.Models.KnownDevice"/> for why that distinction is what lets it be
 /// long-lived.
 /// </para>
 /// <para>

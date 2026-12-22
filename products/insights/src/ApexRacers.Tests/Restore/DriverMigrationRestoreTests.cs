@@ -1,8 +1,8 @@
 using System.Net;
 using System.Net.Http.Headers;
-using ApexRacers.Core;
-using ApexRacers.Data;
-using ApexRacers.Data.Migrations;
+using Fennec.Insights.Core;
+using Fennec.Insights.Data;
+using Fennec.Insights.Data.Migrations;
 using ApexRacers.Tests.Helpers;
 using ApexRacers.Tests.References;
 using Microsoft.EntityFrameworkCore;

@@ -1,6 +1,6 @@
 using System.Collections.Immutable;
-using ApexRacers.Core;
-using ApexRacers.Data;
+using Fennec.Insights.Core;
+using Fennec.Insights.Data;
 using Xunit;
 
 namespace ApexRacers.Tests.Operating;

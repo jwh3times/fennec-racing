@@ -1,6 +1,6 @@
 using System.Text.Json;
 using ApexRacers.Api.Services;
-using ApexRacers.Core.Models;
+using Fennec.Insights.Core.Models;
 using ApexRacers.Ingestion;
 using Aydsko.iRacingData.Results;
 using Aydsko.iRacingData.Series;

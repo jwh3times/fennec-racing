@@ -1,8 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using ApexRacers.Core.Models;
-using ApexRacers.Core;
-using ApexRacers.Data;
+using Fennec.Insights.Core.Models;
+using Fennec.Insights.Core;
+using Fennec.Insights.Data;
 using ApexRacers.Seeder;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -438,7 +438,7 @@ foreach (var schedule in schedules)
             bool alreadySeeded = await db.Subsessions.AnyAsync(s => s.Id == subsessionId);
             if (alreadySeeded) continue;
 
-            db.Subsessions.Add(new ApexRacers.Core.Models.Subsession
+            db.Subsessions.Add(new Fennec.Insights.Core.Models.Subsession
             {
                 Id = subsessionId,
                 SeasonId = firstWeek.SeasonId,
@@ -469,7 +469,7 @@ foreach (var schedule in schedules)
             for (int pos = 0; pos < driverLaps.Count; pos++)
             {
                 var (custId, lapSeconds) = driverLaps[pos];
-                db.SubsessionResults.Add(new ApexRacers.Core.Models.SubsessionResult
+                db.SubsessionResults.Add(new Fennec.Insights.Core.Models.SubsessionResult
                 {
                     SubsessionId = subsessionId,
                     CustId = custId,
@@ -635,7 +635,7 @@ static (int Year, int Quarter) ParseSeasonYearQuarter(string seasonName)
 // so the demo driver/rival show consistent names on Race Detail + /compare suggestions.
 static string DemoDriverName(long custId) => custId switch
 {
-    ApexRacers.Core.DemoData.DriverCustId => "Demo Driver",
-    ApexRacers.Core.DemoData.RivalCustId => "Rival Racer",
+    Fennec.Insights.Core.DemoData.DriverCustId => "Demo Driver",
+    Fennec.Insights.Core.DemoData.RivalCustId => "Rival Racer",
     _ => $"Driver {custId}",
 };

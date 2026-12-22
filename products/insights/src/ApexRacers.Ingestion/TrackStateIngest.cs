@@ -1,4 +1,4 @@
-using ApexRacers.Core.Models;
+using Fennec.Insights.Core.Models;
 using Aydsko.iRacingData.Common;
 
 namespace ApexRacers.Ingestion;

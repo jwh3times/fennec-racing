@@ -1,6 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
-using ApexRacers.Core;
-using ApexRacers.Data;
+using Fennec.Insights.Core;
+using Fennec.Insights.Data;
 using Microsoft.EntityFrameworkCore;
 
 namespace ApexRacers.Api.Services;

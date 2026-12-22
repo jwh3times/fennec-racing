@@ -1,6 +1,6 @@
 using ApexRacers.Api.Services;
-using ApexRacers.Core.Models;
-using ApexRacers.Data;
+using Fennec.Insights.Core.Models;
+using Fennec.Insights.Data;
 using ApexRacers.Tests.Helpers;
 using Aydsko.iRacingData;
 using Aydsko.iRacingData.Common;
@@ -8,7 +8,7 @@ using Aydsko.iRacingData.Member;
 using Aydsko.iRacingData.Stats;
 using NSubstitute;
 using Xunit;
-using Track = ApexRacers.Core.Models.Track;
+using Track = Fennec.Insights.Core.Models.Track;
 
 namespace ApexRacers.Tests.Services;
 

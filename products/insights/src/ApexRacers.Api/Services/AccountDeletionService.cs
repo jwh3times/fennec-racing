@@ -1,6 +1,6 @@
 using ApexRacers.Api.Services.Email;
-using ApexRacers.Data;
-using ApexRacers.Data.EntityConfigurations;
+using Fennec.Insights.Data;
+using Fennec.Insights.Data.EntityConfigurations;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -98,7 +98,7 @@ public class AccountDeletionService(
             || userManager.NormalizeEmail(confirmEmail.Trim()) != userManager.NormalizeEmail(user.Email))
             throw new InvalidOperationException(EmailMismatch);
 
-        return (await RecordAsync(user, Core.Models.AccountDeletionSource.SelfService, null, null, ct)).DueAt;
+        return (await RecordAsync(user, global::Fennec.Insights.Core.Models.AccountDeletionSource.SelfService, null, null, ct)).DueAt;
     }
 
     /// <summary>
@@ -121,14 +121,14 @@ public class AccountDeletionService(
         var user = await userManager.FindByIdAsync(userId.ToString())
             ?? throw new KeyNotFoundException(UserNotFound);
 
-        var (dueAt, created) = await RecordAsync(user, Core.Models.AccountDeletionSource.Admin, adminId, trimmed, ct);
+        var (dueAt, created) = await RecordAsync(user, global::Fennec.Insights.Core.Models.AccountDeletionSource.Admin, adminId, trimmed, ct);
         return new Dtos.AdminAccountDeletionStartedDto(dueAt, AlreadyPending: !created);
     }
 
     /// <summary>Opens a request for <paramref name="user"/> unless one is already open.</summary>
     /// <returns>When the account will be deleted, and whether this call opened the request.</returns>
     private async Task<(DateTimeOffset DueAt, bool Created)> RecordAsync(
-        ApplicationUser user, Core.Models.AccountDeletionSource source, Guid? adminId, string? reason, CancellationToken ct)
+        ApplicationUser user, global::Fennec.Insights.Core.Models.AccountDeletionSource source, Guid? adminId, string? reason, CancellationToken ct)
     {
         var userId = user.Id;
         DateTimeOffset dueAt;
@@ -283,7 +283,7 @@ public class AccountDeletionService(
             emailQueue.Enqueue(AccountEmailTemplates.AccountDeletionCancelled(email, $"{BaseUrl}/login"));
     }
 
-    private IQueryable<Core.Models.AccountDeletionRequest> OpenRequests(Guid userId) =>
+    private IQueryable<global::Fennec.Insights.Core.Models.AccountDeletionRequest> OpenRequests(Guid userId) =>
         db.AccountDeletionRequests.Where(r => r.UserId == userId && r.CancelledAt == null);
 
     /// <summary>True when <paramref name="userId"/> is an Admin and no other Admin would remain.

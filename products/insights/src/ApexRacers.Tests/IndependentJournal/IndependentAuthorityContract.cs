@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
-using ApexRacers.Core;
-using ApexRacers.Data;
-using ApexRacers.Data.IndependentJournal;
+using Fennec.Insights.Core;
+using Fennec.Insights.Data;
+using Fennec.Insights.Data.IndependentJournal;
 using ApexRacers.Tests.Helpers;
 using ApexRacers.Tests.Lifecycle;
 using ApexRacers.Tests.Publication;

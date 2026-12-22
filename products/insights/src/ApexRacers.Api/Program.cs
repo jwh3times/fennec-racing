@@ -7,10 +7,10 @@ using Azure.Security.KeyVault.Secrets;
 using Azure.Communication.Email;
 using Azure.Monitor.OpenTelemetry.Exporter;
 using ApexRacers.Api.Middleware;
-using ApexRacers.Core;
+using Fennec.Insights.Core;
 using ApexRacers.Api.Services;
 using ApexRacers.Api.Services.Email;
-using ApexRacers.Data;
+using Fennec.Insights.Data;
 using Aydsko.iRacingData;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -134,7 +134,7 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
     // account regardless of who produced them, which is exactly the denial of service issue #300
     // removed: five requests from a stranger locked a Driver out of their own account for fifteen
     // minutes, repeatable indefinitely. Brute-force protection now lives in SignInThrottleStore,
-    // which counts per (account, source address) instead — see ApexRacers.Core.SignInThrottle.
+    // which counts per (account, source address) instead — see Fennec.Insights.Core.SignInThrottle.
     //
     // AccessFailedCount and LockoutEnd still exist on the user because they are Identity's columns;
     // nothing reads them. Do not reintroduce AccessFailedAsync/IsLockedOutAsync on the sign-in path.
@@ -250,7 +250,7 @@ builder.Services.AddScoped(sp =>
         operating: sp.GetRequiredService<IDriverOperatingControls>(), httpContext: sp.GetRequiredService<IHttpContextAccessor>()));
 builder.Services.AddScoped<FeatureFlagEligibility>();
 builder.Services.AddScoped<SubjectDriverContext>();
-builder.Services.AddScoped<ApexRacers.Core.IRacingDataScope>();
+builder.Services.AddScoped<Fennec.Insights.Core.IRacingDataScope>();
 builder.Services.AddScoped<IRacingRequestContext>();
 builder.Services.AddScoped<DriverStatsService>();
 builder.Services.AddScoped<AchievementsService>();

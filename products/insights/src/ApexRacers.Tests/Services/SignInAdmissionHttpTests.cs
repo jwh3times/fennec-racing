@@ -1,7 +1,7 @@
 using System.Net;
 using ApexRacers.Api.Dtos;
 using ApexRacers.Api.Services;
-using ApexRacers.Data;
+using Fennec.Insights.Data;
 using ApexRacers.Tests.Helpers;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;

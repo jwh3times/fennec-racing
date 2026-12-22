@@ -1,6 +1,6 @@
 using ApexRacers.Api.Dtos;
-using ApexRacers.Core.Models;
-using ApexRacers.Data;
+using Fennec.Insights.Core.Models;
+using Fennec.Insights.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 

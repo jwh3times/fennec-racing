@@ -4,7 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using ApexRacers.Api.Dtos;
 using ApexRacers.Api.Services;
-using ApexRacers.Data;
+using Fennec.Insights.Data;
 using ApexRacers.Tests.Helpers;
 using Xunit;
 

@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
-using ApexRacers.Core;
-using ApexRacers.Data;
-using ApexRacers.Data.IndependentJournal;
+using Fennec.Insights.Core;
+using Fennec.Insights.Data;
+using Fennec.Insights.Data.IndependentJournal;
 using Azure.Core;
 using Azure.Storage.Blobs;
 

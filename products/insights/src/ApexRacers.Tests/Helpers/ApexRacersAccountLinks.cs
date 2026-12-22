@@ -1,4 +1,4 @@
-using ApexRacers.Data;
+using Fennec.Insights.Data;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;

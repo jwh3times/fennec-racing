@@ -7,7 +7,7 @@ namespace ApexRacers.Tests.Data;
 
 /// <summary>
 /// Locks the single-role-per-user invariant at the DB level: the unique index on
-/// <c>UserRoles.UserId</c> (configured in <see cref="ApexRacers.Data.AppDbContext"/>) must reject a
+/// <c>UserRoles.UserId</c> (configured in <see cref="Fennec.Insights.Data.AppDbContext"/>) must reject a
 /// second role for the same user. The app maintains one role per user through Remove-then-Add swaps;
 /// this constraint defends the invariant against any path — or manual edit — that would bypass that.
 /// </summary>

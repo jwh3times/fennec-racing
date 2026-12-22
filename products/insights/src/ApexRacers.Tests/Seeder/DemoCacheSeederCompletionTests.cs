@@ -1,8 +1,8 @@
 using System.Text.Json;
 using ApexRacers.Api.Services;
-using ApexRacers.Core;
-using ApexRacers.Core.Models;
-using ApexRacers.Data;
+using Fennec.Insights.Core;
+using Fennec.Insights.Core.Models;
+using Fennec.Insights.Data;
 using ApexRacers.Seeder.Demo;
 using ApexRacers.Tests.Helpers;
 using Microsoft.EntityFrameworkCore;
@@ -17,7 +17,7 @@ public class DemoCacheSeederCompletionTests
     // One synthetic subsession (negative id) on track 532 with the demo driver's result.
     private static async Task<AppDbContext> SeededResultsAsync()
     {
-        var db = DbContextFactory.Create(ApexRacers.Core.DataProvenance.Demo);
+        var db = DbContextFactory.Create(Fennec.Insights.Core.DataProvenance.Demo);
         db.Subsessions.Add(new Subsession { Id = -10, SeasonId = 6115, RaceWeekIndex = 0, TrackId = 532 });
         db.SubsessionResults.Add(new SubsessionResult
         {
@@ -70,7 +70,7 @@ public class DemoCacheSeederCompletionTests
     [Fact]
     public async Task SeedDriverSearchAsync_WritesCuratedTermKeys()
     {
-        await using var db = DbContextFactory.Create(ApexRacers.Core.DataProvenance.Demo);
+        await using var db = DbContextFactory.Create(Fennec.Insights.Core.DataProvenance.Demo);
 
         await new DemoCacheSeeder(db).SeedDriverSearchAsync(Ct);
 

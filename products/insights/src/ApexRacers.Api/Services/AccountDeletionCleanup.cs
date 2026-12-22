@@ -1,6 +1,6 @@
 using System.Data.Common;
-using ApexRacers.Core;
-using ApexRacers.Data;
+using Fennec.Insights.Core;
+using Fennec.Insights.Data;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -20,7 +20,7 @@ public sealed record AccountDeletionProgress(int Removed, int Started);
 /// </summary>
 /// <remarks>
 /// <para>One pass runs at a time: a pass that finds another host's pass running skips its turn.
-/// A due request is claimed (<see cref="Core.Models.AccountDeletionRequest.StartedAt"/>) with a
+/// A due request is claimed (<see cref="global::Fennec.Insights.Core.Models.AccountDeletionRequest.StartedAt"/>) with a
 /// conditional update first, and cancelling requires an unclaimed request, so a cancel and this
 /// pass cannot both win.</para>
 /// <para><b>No Driver grant:</b> the User has nothing journal-protected to close, so the account is

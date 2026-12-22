@@ -1,7 +1,7 @@
 using ApexRacers.Api.Services;
 using ApexRacers.Api.Dtos;
-using ApexRacers.Core;
-using ApexRacers.Core.Models;
+using Fennec.Insights.Core;
+using Fennec.Insights.Core.Models;
 using ApexRacers.Tests.Helpers;
 using ApexRacers.Seeder.Demo;
 using Aydsko.iRacingData;

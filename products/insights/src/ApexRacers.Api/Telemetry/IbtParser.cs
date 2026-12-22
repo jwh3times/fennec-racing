@@ -1,6 +1,6 @@
 using System.Text;
-using ApexRacers.Core;
-using ApexRacers.Core.Models;
+using Fennec.Insights.Core;
+using Fennec.Insights.Core.Models;
 
 namespace ApexRacers.Api.Telemetry;
 

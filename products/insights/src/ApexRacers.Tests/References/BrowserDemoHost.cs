@@ -1,5 +1,5 @@
 using System.Diagnostics;
-using ApexRacers.Data;
+using Fennec.Insights.Data;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 

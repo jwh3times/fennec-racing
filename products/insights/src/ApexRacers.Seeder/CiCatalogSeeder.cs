@@ -1,6 +1,6 @@
-using ApexRacers.Core;
-using ApexRacers.Core.Models;
-using ApexRacers.Data;
+using Fennec.Insights.Core;
+using Fennec.Insights.Core.Models;
+using Fennec.Insights.Data;
 using Microsoft.EntityFrameworkCore;
 
 namespace ApexRacers.Seeder;
@@ -280,8 +280,8 @@ public sealed class CiCatalogSeeder(AppDbContext db)
     // Matches Program.cs's DemoDriverName so demo driver/rival names stay consistent.
     private static string DriverName(long custId) => custId switch
     {
-        ApexRacers.Core.DemoData.DriverCustId => "Demo Driver",
-        ApexRacers.Core.DemoData.RivalCustId => "Rival Racer",
+        Fennec.Insights.Core.DemoData.DriverCustId => "Demo Driver",
+        Fennec.Insights.Core.DemoData.RivalCustId => "Rival Racer",
         _ => $"Driver {custId}",
     };
 }

@@ -2,8 +2,8 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 COPY Directory.Packages.props ./
-COPY src/ApexRacers.Core/       ./src/ApexRacers.Core/
-COPY src/ApexRacers.Data/       ./src/ApexRacers.Data/
+COPY src/Fennec.Insights.Core/       ./src/Fennec.Insights.Core/
+COPY src/Fennec.Insights.Data/       ./src/Fennec.Insights.Data/
 COPY src/ApexRacers.Ingestion/  ./src/ApexRacers.Ingestion/
 RUN dotnet publish src/ApexRacers.Ingestion/ApexRacers.Ingestion.csproj \
     -c Release -o /publish --no-self-contained

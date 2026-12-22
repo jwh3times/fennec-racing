@@ -1,6 +1,6 @@
 using System.Text.Json;
-using ApexRacers.Core;
-using ApexRacers.Core.Models;
+using Fennec.Insights.Core;
+using Fennec.Insights.Core.Models;
 using AydskoCar = Aydsko.iRacingData.Cars.CarInfo;
 using AydskoCarAsset = Aydsko.iRacingData.Cars.CarAssetDetail;
 using AydskoTrack = Aydsko.iRacingData.Tracks.Track;

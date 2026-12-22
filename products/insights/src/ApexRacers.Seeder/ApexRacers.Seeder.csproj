@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
-    <ProjectReference Include="..\ApexRacers.Data\ApexRacers.Data.csproj" />
+    <ProjectReference Include="..\Fennec.Insights.Data\Fennec.Insights.Data.csproj" />
     <ProjectReference Include="..\ApexRacers.Api\ApexRacers.Api.csproj" />
   </ItemGroup>
 

@@ -45,7 +45,7 @@ public sealed class DriverBrowserHttpTests(PostgreSqlFixture fixture)
             Assert.Equal("Synthetic Reference Owner", data!.DriverName);
             Assert.Equal(89.90, data.OfficialBestLapSeconds);
             await test.Wait("personal-first", "checkpointed");
-            await test.Transition(ReferenceActors.Target, Core.DriverLifecycleKind.WithdrawSharing);
+            await test.Transition(ReferenceActors.Target, global::Fennec.Insights.Core.DriverLifecycleKind.WithdrawSharing);
             using var next = await test.Request("/api/drivers/scoped/personal", "personal-next");
             Assert.Equal(HttpStatusCode.OK, next.StatusCode);
             Assert.Equal(data, await next.Content.ReadFromJsonAsync<ScopedDriverDetailDto>(test.Token));

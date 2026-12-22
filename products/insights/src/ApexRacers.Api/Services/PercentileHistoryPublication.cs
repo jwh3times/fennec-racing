@@ -1,10 +1,10 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text.Json;
-using ApexRacers.Core;
-using ApexRacers.Core.Models;
-using ApexRacers.Core.PercentileHistory;
-using ApexRacers.Data;
+using Fennec.Insights.Core;
+using Fennec.Insights.Core.Models;
+using Fennec.Insights.Core.PercentileHistory;
+using Fennec.Insights.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 

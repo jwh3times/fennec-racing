@@ -1,8 +1,8 @@
 using ApexRacers.Api.Dtos;
-using ApexRacers.Core.Models;
-using ApexRacers.Core.PercentileHistory;
-using ApexRacers.Core;
-using ApexRacers.Data;
+using Fennec.Insights.Core.Models;
+using Fennec.Insights.Core.PercentileHistory;
+using Fennec.Insights.Core;
+using Fennec.Insights.Data;
 using Microsoft.EntityFrameworkCore;
 
 namespace ApexRacers.Api.Services;

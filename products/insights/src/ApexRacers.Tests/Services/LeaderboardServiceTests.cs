@@ -1,6 +1,6 @@
 using System.Text;
 using ApexRacers.Api.Services;
-using ApexRacers.Data;
+using Fennec.Insights.Data;
 using ApexRacers.Tests.Helpers;
 using Aydsko.iRacingData;
 using Aydsko.iRacingData.Stats;

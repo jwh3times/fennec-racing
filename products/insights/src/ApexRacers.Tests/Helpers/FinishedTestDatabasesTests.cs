@@ -80,9 +80,9 @@ public sealed class FinishedTestDatabasesTests(PostgreSqlFixture fixture)
     private static readonly System.Reflection.MethodInfo HookMethod =
         typeof(FinishedTestDatabasesTests).GetMethod(nameof(HooksRecordAfterATestAndDropBeforeTheNext))!;
 
-    private static async Task<string> DatabaseNameAsync(DbContextOptions<ApexRacers.Data.AppDbContext> options)
+    private static async Task<string> DatabaseNameAsync(DbContextOptions<Fennec.Insights.Data.AppDbContext> options)
     {
-        await using var db = new ApexRacers.Data.AppDbContext(options);
+        await using var db = new Fennec.Insights.Data.AppDbContext(options);
         return db.Database.GetDbConnection().Database;
     }
 

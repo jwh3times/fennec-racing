@@ -1,8 +1,8 @@
 using System.Security.Cryptography;
 using ApexRacers.Api.Services;
-using ApexRacers.Core;
-using ApexRacers.Data;
-using ApexRacers.Data.IndependentJournal;
+using Fennec.Insights.Core;
+using Fennec.Insights.Data;
+using Fennec.Insights.Data.IndependentJournal;
 using Azure.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;

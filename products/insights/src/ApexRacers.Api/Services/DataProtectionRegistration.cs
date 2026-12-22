@@ -1,4 +1,4 @@
-using ApexRacers.Data;
+using Fennec.Insights.Data;
 using Azure.Identity;
 using Microsoft.AspNetCore.DataProtection;
 

@@ -1,5 +1,5 @@
-using ApexRacers.Core;
-using ApexRacers.Data;
+using Fennec.Insights.Core;
+using Fennec.Insights.Data;
 
 namespace ApexRacers.Api.Services;
 
@@ -95,7 +95,7 @@ public sealed class DriverAuthorization(
         }
     }
 
-    private async Task<DriverLifecycleIntent> RecordAsync(Core.Models.DriverAuthorizationGrant grant,
+    private async Task<DriverLifecycleIntent> RecordAsync(global::Fennec.Insights.Core.Models.DriverAuthorizationGrant grant,
         DriverLifecycleKind kind, Guid operationId, DateTimeOffset lossAt, CancellationToken ct)
     {
         var intent = new DriverLifecycleIntent(operationId, grant.Id, new(grant.UserId, grant.CustomerId, grant.Provenance), kind,

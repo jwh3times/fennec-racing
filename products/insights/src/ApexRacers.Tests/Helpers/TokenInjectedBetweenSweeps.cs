@@ -1,6 +1,6 @@
 using System.Data.Common;
-using ApexRacers.Core.Models;
-using ApexRacers.Data;
+using Fennec.Insights.Core.Models;
+using Fennec.Insights.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 

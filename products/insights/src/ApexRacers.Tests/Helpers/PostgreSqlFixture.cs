@@ -1,4 +1,4 @@
-using ApexRacers.Data;
+using Fennec.Insights.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -64,7 +64,7 @@ public sealed class PostgreSqlFixture(IMessageSink messageSink)
         params IInterceptor[] interceptors)
     {
         var options = await CreateOptionsAsync(ct, interceptors);
-        var context = new AppDbContext(options, new ApexRacers.Core.IRacingDataScope(ApexRacers.Core.DataProvenance.Real));
+        var context = new AppDbContext(options, new Fennec.Insights.Core.IRacingDataScope(Fennec.Insights.Core.DataProvenance.Real));
         DbContextFactory.InstallStoredEvidenceFixtures(context);
         return context;
     }

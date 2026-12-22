@@ -1,7 +1,7 @@
 using System.Net;
-using ApexRacers.Core;
-using ApexRacers.Core.Models;
-using ApexRacers.Data;
+using Fennec.Insights.Core;
+using Fennec.Insights.Core.Models;
+using Fennec.Insights.Data;
 using ApexRacers.Tests.Helpers;
 using ApexRacers.Tests.References;
 using Microsoft.EntityFrameworkCore;

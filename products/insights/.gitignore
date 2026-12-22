@@ -62,7 +62,7 @@ TestResults/
 __pycache__/
 
 # Seed Screenshots
-src/ApexRacers.Data/Seeds/Screenshots/
+src/Fennec.Insights.Data/Seeds/Screenshots/
 
 # Optional standalone maintainer companion repository (cloned here; never part of this history)
 private/

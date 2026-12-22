@@ -3,8 +3,8 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text.Json;
 using ApexRacers.Api.Dtos;
-using ApexRacers.Core;
-using ApexRacers.Data;
+using Fennec.Insights.Core;
+using Fennec.Insights.Data;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ApexRacers.Api.Services;

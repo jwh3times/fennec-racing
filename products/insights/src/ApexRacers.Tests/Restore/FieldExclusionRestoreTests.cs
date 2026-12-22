@@ -1,7 +1,7 @@
 using ApexRacers.Api.Dtos;
 using ApexRacers.Api.Services;
-using ApexRacers.Core;
-using ApexRacers.Data;
+using Fennec.Insights.Core;
+using Fennec.Insights.Data;
 using ApexRacers.Tests.Helpers;
 using ApexRacers.Tests.Lifecycle;
 using ApexRacers.Tests.Services;

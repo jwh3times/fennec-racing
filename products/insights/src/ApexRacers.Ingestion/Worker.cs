@@ -1,6 +1,6 @@
-using ApexRacers.Core;
-using ApexRacers.Core.Models;
-using ApexRacers.Data;
+using Fennec.Insights.Core;
+using Fennec.Insights.Core.Models;
+using Fennec.Insights.Data;
 using Aydsko.iRacingData;
 using Aydsko.iRacingData.Searches;
 using Aydsko.iRacingData.Series;
@@ -12,7 +12,7 @@ public sealed class Worker(
     ILogger<Worker> logger,
     IServiceScopeFactory scopeFactory,
     IConfiguration configuration,
-    ApexRacers.Core.IEvidencePurposeIssuer? purposeIssuer = null) : BackgroundService
+    Fennec.Insights.Core.IEvidencePurposeIssuer? purposeIssuer = null) : BackgroundService
 {
     private readonly TimeSpan _interval =
         TimeSpan.FromMinutes(configuration.GetValue("INGESTION_INTERVAL_MINUTES", 60));
@@ -148,11 +148,11 @@ public sealed class Worker(
 
         var seasonIngest = new SeasonIngest(db);
         await seasonIngest.UpsertHeaderAsync(seasonSeries, seriesName, ct);
-        var purpose = await (purposeIssuer ?? new ApexRacers.Core.UnavailableEvidencePurposeIssuer()).ResolveAsync(
-            new(db.Provenance, ApexRacers.Core.EvidencePurposeKind.IndependentOfficial, seasonSeries.SeasonId), ct)
-            ?? throw new ApexRacers.Core.EvidenceCopyUnavailableException();
+        var purpose = await (purposeIssuer ?? new Fennec.Insights.Core.UnavailableEvidencePurposeIssuer()).ResolveAsync(
+            new(db.Provenance, Fennec.Insights.Core.EvidencePurposeKind.IndependentOfficial, seasonSeries.SeasonId), ct)
+            ?? throw new Fennec.Insights.Core.EvidenceCopyUnavailableException();
         var lifecycle = new EvidenceCopyLifecycle(db, TimeProvider.System);
-        var scheduleReceipt = await lifecycle.CaptureAsync(purpose, ApexRacers.Core.EvidenceCopyKind.Weather,
+        var scheduleReceipt = await lifecycle.CaptureAsync(purpose, Fennec.Insights.Core.EvidenceCopyKind.Weather,
             $"schedule:{seasonSeries.SeasonId}", ct: ct);
 
         // ── Step 3: Fetch full schedule → upsert Weeks, Cars, SeasonCars ─────────
@@ -230,7 +230,7 @@ public sealed class Worker(
             try
             {
                 var lifecycle = new EvidenceCopyLifecycle(db, TimeProvider.System);
-                var receipt = await lifecycle.CaptureAsync(purpose, ApexRacers.Core.EvidenceCopyKind.OfficialField,
+                var receipt = await lifecycle.CaptureAsync(purpose, Fennec.Insights.Core.EvidenceCopyKind.OfficialField,
                     $"field:{subsessionId}", ct: ct);
                 var resultResponse = await FetchAsync(collection, "official-result", $"active-season:{seasonSeries.SeasonId}", () => client.GetSubSessionResultAsync(subsessionId, includeLicenses: false, ct), ct);
                 if (resultResponse?.Data is null) continue;
@@ -323,7 +323,7 @@ public sealed class Worker(
                 }
 
                 await lifecycle.CommitAsync(receipt, SubsessionMapper.ToBatch(subsessionId, data, weekId,
-                    splitPosition, raceSession.Results, ApexRacers.Core.DataProvenance.Real), ct);
+                    splitPosition, raceSession.Results, Fennec.Insights.Core.DataProvenance.Real), ct);
 
                 // A season can contain thousands of result rows. Detach the stored subsession graph
                 // after each successful write so EF does not retain every prior race and driver in

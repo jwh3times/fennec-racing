@@ -1,6 +1,6 @@
 using System.Globalization;
 using ApexRacers.Api.Dtos;
-using ApexRacers.Core;
+using Fennec.Insights.Core;
 using Aydsko.iRacingData;
 using Aydsko.iRacingData.Member;
 

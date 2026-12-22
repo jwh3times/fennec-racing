@@ -2,8 +2,8 @@ using ApexRacers.Ingestion;
 using Aydsko.iRacingData.Cars;
 using Aydsko.iRacingData.Tracks;
 using Xunit;
-using CoreCar = ApexRacers.Core.Models.Car;
-using CoreTrack = ApexRacers.Core.Models.Track;
+using CoreCar = Fennec.Insights.Core.Models.Car;
+using CoreTrack = Fennec.Insights.Core.Models.Track;
 
 namespace ApexRacers.Tests.Ingestion;
 

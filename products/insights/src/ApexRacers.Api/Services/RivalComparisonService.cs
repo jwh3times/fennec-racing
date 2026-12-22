@@ -1,5 +1,5 @@
 using ApexRacers.Api.Dtos;
-using ApexRacers.Data;
+using Fennec.Insights.Data;
 using Microsoft.EntityFrameworkCore;
 
 namespace ApexRacers.Api.Services;

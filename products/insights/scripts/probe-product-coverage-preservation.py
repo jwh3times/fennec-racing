@@ -143,7 +143,7 @@ def normalized_report(path, hits=False):
 def coverage_gate(path):
     r = ET.parse(path).getroot()
     modules = [p.attrib['name'] for p in r.findall('packages/package')]
-    if set(modules) != {'ApexRacers.Api', 'ApexRacers.Core', 'ApexRacers.Data', 'ApexRacers.Ingestion', 'ApexRacers.Seeder'} or len(modules) != 5:
+    if set(modules) != {'ApexRacers.Api', 'Fennec.Insights.Core', 'Fennec.Insights.Data', 'ApexRacers.Ingestion', 'ApexRacers.Seeder'} or len(modules) != 5:
         raise ValueError('Missing, duplicate or non-product modules')
     for prefix in ('lines', 'branches'):
         valid, covered = int(r.get(prefix + '-valid', '0')), int(r.get(prefix + '-covered', '0'))

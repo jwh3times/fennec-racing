@@ -3,7 +3,7 @@ using System.Net;
 using System.Net.Http.Json;
 using ApexRacers.Api.Dtos;
 using ApexRacers.Api.Services;
-using ApexRacers.Data;
+using Fennec.Insights.Data;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Xunit;

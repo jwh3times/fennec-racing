@@ -1,6 +1,6 @@
 using System.Text.Json;
 using ApexRacers.Api.Services;
-using ApexRacers.Core;
+using Fennec.Insights.Core;
 using ApexRacers.Tests.Helpers;
 using Microsoft.EntityFrameworkCore;
 using Xunit;

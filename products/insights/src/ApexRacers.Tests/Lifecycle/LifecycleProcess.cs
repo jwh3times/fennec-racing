@@ -1,5 +1,5 @@
 using System.Diagnostics;
-using ApexRacers.Core;
+using Fennec.Insights.Core;
 using ApexRacers.Tests.Helpers;
 
 namespace ApexRacers.Tests.Lifecycle;

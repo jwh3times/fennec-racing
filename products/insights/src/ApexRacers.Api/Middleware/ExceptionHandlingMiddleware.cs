@@ -1,7 +1,7 @@
 using System.Text.Json;
 using ApexRacers.Api.Dtos;
 using ApexRacers.Api.Services;
-using ApexRacers.Core;
+using Fennec.Insights.Core;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ApexRacers.Api.Middleware;

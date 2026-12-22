@@ -1,4 +1,4 @@
-using ApexRacers.Core;
+using Fennec.Insights.Core;
 
 namespace ApexRacers.Api.Services;
 

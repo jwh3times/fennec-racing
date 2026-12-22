@@ -1,6 +1,6 @@
 using System.Net;
-using ApexRacers.Core;
-using ApexRacers.Core.Models;
+using Fennec.Insights.Core;
+using Fennec.Insights.Core.Models;
 using ApexRacers.Tests.Helpers;
 using Microsoft.EntityFrameworkCore;
 using Xunit;

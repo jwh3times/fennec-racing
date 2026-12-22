@@ -1,7 +1,7 @@
 using System.Text.Json;
 using ApexRacers.Api.Services;
-using ApexRacers.Core;
-using ApexRacers.Data;
+using Fennec.Insights.Core;
+using Fennec.Insights.Data;
 using ApexRacers.Seeder.Demo;
 using Microsoft.EntityFrameworkCore;
 

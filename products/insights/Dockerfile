@@ -11,8 +11,8 @@ RUN npm run build
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS api-build
 WORKDIR /src
 COPY Directory.Packages.props ./
-COPY src/ApexRacers.Core/      ./src/ApexRacers.Core/
-COPY src/ApexRacers.Data/      ./src/ApexRacers.Data/
+COPY src/Fennec.Insights.Core/      ./src/Fennec.Insights.Core/
+COPY src/Fennec.Insights.Data/      ./src/Fennec.Insights.Data/
 COPY src/ApexRacers.Api/       ./src/ApexRacers.Api/
 RUN dotnet publish src/ApexRacers.Api/ApexRacers.Api.csproj \
     -c Release -o /publish --no-self-contained

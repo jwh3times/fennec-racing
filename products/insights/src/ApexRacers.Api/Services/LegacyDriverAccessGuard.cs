@@ -1,5 +1,5 @@
 using System.Collections.Frozen;
-using ApexRacers.Core;
+using Fennec.Insights.Core;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.Filters;

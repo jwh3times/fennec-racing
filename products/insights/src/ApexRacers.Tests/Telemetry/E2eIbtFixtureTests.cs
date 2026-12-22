@@ -1,5 +1,5 @@
 using ApexRacers.Api.Telemetry;
-using ApexRacers.Core.Models;
+using Fennec.Insights.Core.Models;
 using ApexRacers.Tests.Helpers;
 using ApexRacers.Tests.PrivacyContract;
 using Xunit;

@@ -1,7 +1,7 @@
 using System.Globalization;
-using ApexRacers.Core.Models;
-using ApexRacers.Data;
-using ApexRacers.Data.Migrations;
+using Fennec.Insights.Core.Models;
+using Fennec.Insights.Data;
+using Fennec.Insights.Data.Migrations;
 using ApexRacers.Tests.References;
 using Microsoft.EntityFrameworkCore;
 

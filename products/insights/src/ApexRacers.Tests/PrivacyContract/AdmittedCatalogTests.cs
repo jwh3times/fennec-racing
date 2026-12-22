@@ -2,7 +2,7 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text.Json;
 using ApexRacers.Api.Services;
-using ApexRacers.Core;
+using Fennec.Insights.Core;
 using ApexRacers.Tests.Helpers;
 using ApexRacers.Tests.Lifecycle;
 using ApexRacers.Tests.Publication;

@@ -16,7 +16,7 @@ journal configured.
 
 ## One type, two authorities
 
-`IndependentJournal.BlobDriverJournal` (in `ApexRacers.Data`) implements both interfaces. The Driver authority and publication stores apply
+`IndependentJournal.BlobDriverJournal` (in `Fennec.Insights.Data`) implements both interfaces. The Driver authority and publication stores apply
 the history checks only when the journal they hold `is IPublicationHistoryAuthority`; a journal-only
 adapter would skip them without error. It is also the `IFieldExclusionJournal` (see
 [Field Exclusions](#field-exclusions) below), and the registration resolves the same singleton for

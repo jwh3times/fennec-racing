@@ -57,7 +57,7 @@ before committing the probes: their informational version still names parent com
 Exact source and binary hashes establish the cost-study binding; the older version text does not
 establish privacy acceptance.
 
-Two runtime inputs were outside that original per-run manifest: `src/ApexRacers.Data/Seeds/purge_demo_data.sql`
+Two runtime inputs were outside that original per-run manifest: `src/Fennec.Insights.Data/Seeds/purge_demo_data.sql`
 and `docs/testing/driver-catalog-admission-v1.json`. The supplemental end audit found both byte-for-byte
 identical to the starting Git blobs, with modification times before the experiment. Clean initial/final
 Git state, matching blobs and old modification times support consistency; they do **not** supply

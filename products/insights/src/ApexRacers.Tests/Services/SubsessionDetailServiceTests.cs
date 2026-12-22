@@ -1,7 +1,7 @@
 using System.Text.Json;
 using ApexRacers.Api.Services;
-using ApexRacers.Core.Models;
-using ApexRacers.Data;
+using Fennec.Insights.Core.Models;
+using Fennec.Insights.Data;
 using ApexRacers.Tests.Helpers;
 using Aydsko.iRacingData.Results;
 using Xunit;
@@ -107,7 +107,7 @@ public class SubsessionDetailServiceTests
     public async Task GetAsync_UnknownSplitPosition_StaysNullInsteadOfReadingAsTheStrongestSplit()
     {
         await using var db = await SeededDbAsync(weatherJson: null);
-        var sub = await db.Subsessions.FindAsync([ApexRacers.Core.DataProvenance.Real, 100], Ct);
+        var sub = await db.Subsessions.FindAsync([Fennec.Insights.Core.DataProvenance.Real, 100], Ct);
         sub!.SplitIndex = null;
         sub.SplitCount = null;
         await db.SaveChangesAsync(Ct);
@@ -123,7 +123,7 @@ public class SubsessionDetailServiceTests
     public async Task GetAsync_UncountedFieldEntries_StayNullRatherThanClaimingACompleteField()
     {
         await using var db = await SeededDbAsync(weatherJson: null);
-        var sub = await db.Subsessions.FindAsync([ApexRacers.Core.DataProvenance.Real, 100], Ct);
+        var sub = await db.Subsessions.FindAsync([Fennec.Insights.Core.DataProvenance.Real, 100], Ct);
         sub!.TeamEntryCount = null;
         sub.AiEntryCount = null;
         await db.SaveChangesAsync(Ct);

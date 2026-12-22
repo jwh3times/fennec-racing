@@ -25,7 +25,7 @@ public class ExceptionStatusMapperTests
     [Fact]
     public void FieldExclusionUnavailable_MapsTo503() =>
         Assert.Equal(503, ExceptionStatusMapper.MapStatusCode(
-            new ApexRacers.Core.FieldExclusionUnavailableException(ApexRacers.Core.FieldExclusionUnavailableException.ReadRefused)));
+            new Fennec.Insights.Core.FieldExclusionUnavailableException(Fennec.Insights.Core.FieldExclusionUnavailableException.ReadRefused)));
 
     [Fact]
     public void ArgumentException_MapsTo400() =>

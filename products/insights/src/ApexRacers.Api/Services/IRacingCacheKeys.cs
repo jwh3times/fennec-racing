@@ -1,7 +1,7 @@
-using ApexRacers.Core.Models;
+using Fennec.Insights.Core.Models;
 using System.Security.Cryptography;
 using System.Text;
-using ApexRacers.Core;
+using Fennec.Insights.Core;
 using Aydsko.iRacingData.Member;
 
 namespace ApexRacers.Api.Services;

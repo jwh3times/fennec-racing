@@ -1,6 +1,6 @@
 using System.Text.Json;
 using ApexRacers.Api.Dtos;
-using ApexRacers.Core.Models;
+using Fennec.Insights.Core.Models;
 
 namespace ApexRacers.Api.Services;
 

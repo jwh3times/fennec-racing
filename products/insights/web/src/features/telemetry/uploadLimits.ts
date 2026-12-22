@@ -1,6 +1,6 @@
 /**
- * The size bound on one Telemetry Upload, mirrored from `ApexRacers.Core.TelemetryUpload`
- * (`src/ApexRacers.Core/TelemetryUpload.cs`) — the authoritative copy. Change the two together.
+ * The size bound on one Telemetry Upload, mirrored from `Fennec.Insights.Core.TelemetryUpload`
+ * (`src/Fennec.Insights.Core/TelemetryUpload.cs`) — the authoritative copy. Change the two together.
  *
  * The mirror exists so the page can refuse an oversized file *before* sending it. The API enforces
  * the same bound regardless (a client check is a courtesy, never the control), but without this the

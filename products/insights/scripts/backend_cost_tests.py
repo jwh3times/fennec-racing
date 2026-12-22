@@ -24,7 +24,7 @@ ANALYZE = load("analyze_backend_cost", "analyze-backend-cost.py")
 class CostTests(unittest.TestCase):
     def test_runtime_sql_and_catalog_receipt_are_fingerprinted(self):
         inventory = MEASURE.inventory()
-        self.assertIn("src/ApexRacers.Data/Seeds/purge_demo_data.sql", inventory)
+        self.assertIn("src/Fennec.Insights.Data/Seeds/purge_demo_data.sql", inventory)
         self.assertIn("docs/testing/driver-catalog-admission-v1.json", inventory)
 
     def test_reused_root_pid_does_not_admit_unrelated_descendants(self):

@@ -1,7 +1,7 @@
 using System.Text.Json;
 using ApexRacers.Api.Dtos;
 using ApexRacers.Api.Services;
-using ApexRacers.Core;
+using Fennec.Insights.Core;
 using ApexRacers.Seeder.Demo;
 using ApexRacers.Tests.Helpers;
 using Microsoft.EntityFrameworkCore;
@@ -16,7 +16,7 @@ public class DemoCacheSeederMemberTests
     [Fact]
     public async Task SeedMembersAsync_WritesProfileChartCareerForDemoAndRival()
     {
-        await using var db = DbContextFactory.Create(ApexRacers.Core.DataProvenance.Demo);
+        await using var db = DbContextFactory.Create(Fennec.Insights.Core.DataProvenance.Demo);
 
         await new DemoCacheSeeder(db).SeedMembersAsync(Ct);
 

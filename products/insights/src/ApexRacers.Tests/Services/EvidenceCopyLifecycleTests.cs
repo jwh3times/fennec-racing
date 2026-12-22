@@ -1,6 +1,6 @@
-using ApexRacers.Core;
-using ApexRacers.Core.Models;
-using ApexRacers.Data;
+using Fennec.Insights.Core;
+using Fennec.Insights.Core.Models;
+using Fennec.Insights.Data;
 using ApexRacers.Tests.Helpers;
 using ApexRacers.Seeder;
 using ApexRacers.Seeder.Demo;
@@ -248,7 +248,7 @@ public sealed class EvidenceCopyLifecycleTests(PostgreSqlFixture postgres)
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (root is not null && !File.Exists(Path.Combine(root.FullName, "ApexRacers.sln"))) root = root.Parent;
         Assert.NotNull(root);
-        var purge = await File.ReadAllTextAsync(Path.Combine(root.FullName, "src", "ApexRacers.Data", "Seeds", "purge_demo_data.sql"), Ct);
+        var purge = await File.ReadAllTextAsync(Path.Combine(root.FullName, "src", "Fennec.Insights.Data", "Seeds", "purge_demo_data.sql"), Ct);
         await db.Database.ExecuteSqlRawAsync(purge, Ct);
         db.ChangeTracker.Clear();
         Assert.All(await DemoSeedVerifier.VerifyTeardownAsync(db, Ct), check => Assert.True(check.Passed, check.Name));

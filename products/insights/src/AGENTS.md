@@ -198,12 +198,12 @@ The controllers are `src/ApexRacers.Api/Controllers/*.cs`; each action's `[Autho
 
 One responsibility per class; pure heuristics/mappers/parsers are extracted and unit-tested directly.
 The competitiveness metrics are one such extraction, shared across services and the Seeder as
-`ApexRacers.Core.FieldPercentile` — not a per-service formula. It owns percentile rank, field
+`Fennec.Insights.Core.FieldPercentile` — not a per-service formula. It owns percentile rank, field
 position, top share, field size, and field median, and every one of them takes the _other_ drivers'
 laps and reconstructs the Field internally. `GLOSSARY.md`'s Competitiveness section defines what each
 one means; the `dotnet-api` agent carries the call rules.
 
-The race-vs-uploaded evidence choice is a second such extraction: `ApexRacers.Core.PersonalBest.Select`
+The race-vs-uploaded evidence choice is a second such extraction: `Fennec.Insights.Core.PersonalBest.Select`
 picks a Subject Driver's Personal Best from their Race Best and Uploaded Best and carries the
 `LapEvidence` (`RaceLap` / `UploadedLap`) that produced it, rather than each service running its own
 comparison and keeping only the number. A compact response that omits the lap time but presents a
@@ -211,7 +211,7 @@ metric derived from that Personal Best still carries its evidence; Week Detail's
 response is the canonical example. `GLOSSARY.md`'s Lap Evidence section defines Race Lap/Uploaded
 Lap/Personal Best; the `dotnet-api` agent carries the call rule.
 
-The span a Race Week covers is a third such extraction: `ApexRacers.Core.RaceWeekWindow` owns the
+The span a Race Week covers is a third such extraction: `Fennec.Insights.Core.RaceWeekWindow` owns the
 `Start`/`End`/`Contains(recordedAt)` test used to bound which Uploaded Laps may contribute to a
 Personal Best — a Race Best already belongs to one Race Week, so an all-time Uploaded Best has to be
 bounded the same way before the two are comparable. `For(...)` prefers iRacing's reported
@@ -221,12 +221,12 @@ reported end needs the next Week's start date to derive one. `GLOSSARY.md`'s Per
 defines why the bound exists; the `dotnet-api` agent carries the call rule.
 
 Track Configuration Name absence is a fourth shared boundary rule:
-`ApexRacers.Core.ConfigurationName.Normalize` collapses omitted, blank, and `N/A` inputs to the empty
+`Fennec.Insights.Core.ConfigurationName.Normalize` collapses omitted, blank, and `N/A` inputs to the empty
 string before any `Track.ConfigName` persistence, while `NullIfAbsent` converts that storage value to
 `null` for every public response. Apply both at their respective boundaries; do not persist an
 upstream absence sentinel or expose the internal empty-string representation through the API.
 
-The Telemetry Upload size bound is a fifth shared boundary rule: `ApexRacers.Core.TelemetryUpload`
+The Telemetry Upload size bound is a fifth shared boundary rule: `Fennec.Insights.Core.TelemetryUpload`
 owns `MaxFileSizeMegabytes`/`MaxFileSizeBytes` (250 MB — the number the upload page advertises and the
 number the API refuses a file for), `MaxRequestBytes` (the file bound plus 1 MB of multipart-framing
 headroom, enforced as the transport backstop `TelemetryController` reads for `[RequestSizeLimit]` /
@@ -236,7 +236,7 @@ it; change the two together. `GLOSSARY.md` does not define this bound — it is 
 not a domain term — and the `dotnet-api` agent carries the call rule for why the request bound must stay
 strictly above the file bound.
 
-Sign-in brute-force refusal is a sixth shared boundary rule: `ApexRacers.Core.SignInThrottle` (+
+Sign-in brute-force refusal is a sixth shared boundary rule: `Fennec.Insights.Core.SignInThrottle` (+
 `SignInThrottleOptions.Validated()`) decides, from failure counts and a clock alone, whether one more
 sign-in attempt from one scope — ordinarily a source address, or a recognized `KnownDevice` (issue
 #314) — is allowed. Address scoping is (account, source address) rather than the account alone, which
@@ -341,7 +341,7 @@ allowance or the high-water mark could be 0, since either would silently deny th
   (`DemoData.DriverCustId` = 100001) instead. An unavailable selected scope throws the typed `503`.
   `GLOSSARY.md`'s Identity section defines Subject Driver / Claimed Identity / Demo Driver.
 
-## Core models (`src/ApexRacers.Core/Models/`)
+## Core models (`src/Fennec.Insights.Core/Models/`)
 
 Domain entities below — see the `postgres-specialist` agent for full schema (PK types, schemas,
 indexes, FK/`OnDelete` behavior).
@@ -413,7 +413,7 @@ Three ways iRacing data reaches a read path. Pick deliberately:
    upsert rules belong in a directly tested persistence module (mirror `SeasonIngest`). This includes
    JSON columns nested inside a persisted row: `Subsession.WeatherJson`, `Week.WeatherSummaryJson`, and
    `Subsession.TrackStateJson` serialize the owned `WeatherSnapshot`, `WeatherForecastSnapshot`, and
-   `TrackStateSnapshot` (`ApexRacers.Core.Models`), mapped at ingest by the pure, tested `WeatherIngest`
+   `TrackStateSnapshot` (`Fennec.Insights.Core.Models`), mapped at ingest by the pure, tested `WeatherIngest`
    / `TrackStateIngest` seams (`ApexRacers.Ingestion`).
 2. **On-demand cache** (`CachedIRacingClient` → `ExternalDataCache`): fetch per request, memoize
    **mapped DTOs** as JSON with a per-call TTL. Backs progression, profile, race history, lap data,

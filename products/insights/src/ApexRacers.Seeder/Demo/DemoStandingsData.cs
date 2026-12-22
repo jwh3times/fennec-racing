@@ -1,5 +1,5 @@
 using ApexRacers.Api.Dtos;
-using ApexRacers.Core;
+using Fennec.Insights.Core;
 
 namespace ApexRacers.Seeder.Demo;
 

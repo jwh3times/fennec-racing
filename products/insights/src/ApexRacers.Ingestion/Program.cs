@@ -1,15 +1,15 @@
 using Azure.Extensions.AspNetCore.Configuration.Secrets;
 using Azure.Identity;
 using Azure.Security.KeyVault.Secrets;
-using ApexRacers.Data;
+using Fennec.Insights.Data;
 using ApexRacers.Ingestion;
 using Aydsko.iRacingData;
 using Microsoft.EntityFrameworkCore;
 
 var builder = Host.CreateApplicationBuilder(args);
 EvidenceOperationalLogging.Configure(builder.Logging);
-builder.Services.AddSingleton<ApexRacers.Core.IEvidencePurposeIssuer, ApexRacers.Core.UnavailableEvidencePurposeIssuer>();
-builder.Services.AddSingleton<ApexRacers.Core.IDriverOperatingControls, ApexRacers.Core.UnavailableDriverOperatingControls>();
+builder.Services.AddSingleton<Fennec.Insights.Core.IEvidencePurposeIssuer, Fennec.Insights.Core.UnavailableEvidencePurposeIssuer>();
+builder.Services.AddSingleton<Fennec.Insights.Core.IDriverOperatingControls, Fennec.Insights.Core.UnavailableDriverOperatingControls>();
 builder.Services.AddScoped<DriverOperatingCollection>();
 
 var keyVaultUrl = builder.Configuration["AZURE_KEY_VAULT_URL"];
@@ -26,7 +26,7 @@ var connectionString =
     builder.Configuration["DATABASE_CONNECTION_STRING"]
     ?? throw new InvalidOperationException("DATABASE_CONNECTION_STRING is not set.");
 
-builder.Services.AddScoped(_ => new ApexRacers.Core.IRacingDataScope(ApexRacers.Core.DataProvenance.Real));
+builder.Services.AddScoped(_ => new Fennec.Insights.Core.IRacingDataScope(Fennec.Insights.Core.DataProvenance.Real));
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(connectionString, o => o.MigrationsHistoryTable("__EFMigrationsHistory", "iracing")));
 

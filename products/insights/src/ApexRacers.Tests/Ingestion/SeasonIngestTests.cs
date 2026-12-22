@@ -1,5 +1,5 @@
-using ApexRacers.Core.Models;
-using ApexRacers.Data;
+using Fennec.Insights.Core.Models;
+using Fennec.Insights.Data;
 using ApexRacers.Ingestion;
 using ApexRacers.Tests.Helpers;
 using Aydsko.iRacingData.Series;
@@ -152,7 +152,7 @@ public class SeasonIngestTests
             .UseSqlite(connection)
             .AddInterceptors(probe)
             .Options;
-        await using var db = new AppDbContext(options, new ApexRacers.Core.IRacingDataScope(ApexRacers.Core.DataProvenance.Real));
+        await using var db = new AppDbContext(options, new Fennec.Insights.Core.IRacingDataScope(Fennec.Insights.Core.DataProvenance.Real));
         await db.Database.EnsureCreatedAsync(ct);
         DbContextFactory.InstallStoredEvidenceFixtures(db); // Mapping/order fixture, not acquisition authority.
 

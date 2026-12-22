@@ -1,11 +1,11 @@
 using ApexRacers.Api.Dtos;
-using ApexRacers.Data;
+using Fennec.Insights.Data;
 using Microsoft.EntityFrameworkCore;
 
 namespace ApexRacers.Api.Services;
 
 /// <summary>
-/// Browsable track catalog, read from the persisted <see cref="Core.Models.Track"/> catalog
+/// Browsable track catalog, read from the persisted <see cref="global::Fennec.Insights.Core.Models.Track"/> catalog
 /// (populated by the ingestion worker + seeder). Private upload overlays remain unavailable
 /// until their ownership and protected publication workflow joins Driver Authorization.
 /// </summary>

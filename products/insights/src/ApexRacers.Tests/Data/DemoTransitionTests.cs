@@ -1,8 +1,8 @@
 using System.Runtime.CompilerServices;
 using ApexRacers.Api.Services;
-using ApexRacers.Core;
-using ApexRacers.Core.Models;
-using ApexRacers.Data;
+using Fennec.Insights.Core;
+using Fennec.Insights.Core.Models;
+using Fennec.Insights.Data;
 using ApexRacers.Seeder;
 using ApexRacers.Seeder.Demo;
 using ApexRacers.Seeder.Verification;
@@ -161,5 +161,5 @@ public class DemoTransitionTests(PostgreSqlFixture postgres)
     }
 
     private static string PurgePath([CallerFilePath] string source = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(source)!, "../../ApexRacers.Data/Seeds/purge_demo_data.sql"));
+        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(source)!, "../../Fennec.Insights.Data/Seeds/purge_demo_data.sql"));
 }

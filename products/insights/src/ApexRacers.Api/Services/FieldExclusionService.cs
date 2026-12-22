@@ -1,7 +1,7 @@
 using ApexRacers.Api.Dtos;
-using ApexRacers.Core;
-using ApexRacers.Data;
-using ApexRacers.Data.EntityConfigurations;
+using Fennec.Insights.Core;
+using Fennec.Insights.Data;
+using Fennec.Insights.Data.EntityConfigurations;
 using Microsoft.EntityFrameworkCore;
 
 namespace ApexRacers.Api.Services;

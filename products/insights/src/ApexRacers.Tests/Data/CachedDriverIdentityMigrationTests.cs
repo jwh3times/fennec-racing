@@ -1,9 +1,9 @@
 using System.Text.Json;
 using System.Data;
 using ApexRacers.Api.Dtos;
-using ApexRacers.Core.Models;
-using ApexRacers.Data;
-using ApexRacers.Data.Migrations;
+using Fennec.Insights.Core.Models;
+using Fennec.Insights.Data;
+using Fennec.Insights.Data.Migrations;
 using ApexRacers.Tests.Helpers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Migrations.Operations;

@@ -1,6 +1,6 @@
 using ApexRacers.Api.Telemetry;
-using ApexRacers.Core;
-using ApexRacers.Data;
+using Fennec.Insights.Core;
+using Fennec.Insights.Data;
 
 namespace ApexRacers.Api.Services;
 

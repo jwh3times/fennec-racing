@@ -1,11 +1,11 @@
 using ApexRacers.Api.Dtos;
-using ApexRacers.Data;
+using Fennec.Insights.Data;
 using Microsoft.EntityFrameworkCore;
 
 namespace ApexRacers.Api.Services;
 
 /// <summary>
-/// Browsable car catalog, read from the persisted <see cref="Core.Models.Car"/> catalog (populated
+/// Browsable car catalog, read from the persisted <see cref="global::Fennec.Insights.Core.Models.Car"/> catalog (populated
 /// by the ingestion worker + seeder). Detail joins car-class membership and overlays the caller's
 /// public catalog metadata. Private upload overlays remain unavailable until their
 /// ownership and protected publication workflow joins Driver Authorization.

@@ -1,6 +1,6 @@
 using ApexRacers.Api.Dtos;
 using ApexRacers.Api.Services;
-using ApexRacers.Core.Models;
+using Fennec.Insights.Core.Models;
 using Xunit;
 
 namespace ApexRacers.Tests.Services;

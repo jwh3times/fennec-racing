@@ -1,8 +1,8 @@
 using System.Net;
 using System.Net.Http.Headers;
 using ApexRacers.Api.Services;
-using ApexRacers.Core;
-using ApexRacers.Data;
+using Fennec.Insights.Core;
+using Fennec.Insights.Data;
 using ApexRacers.Seeder;
 using ApexRacers.Seeder.Demo;
 using ApexRacers.Seeder.Verification;
@@ -59,7 +59,7 @@ public sealed class DemoSnapshotRestoreTests(PostgreSqlFixture postgres)
             }
             flag = await demo.FeatureFlags.SingleAsync(f => f.Key == "iracing-demo", ct);
             flag.IsEnabled = false; await demo.SaveChangesAsync(ct);
-            var sql = await File.ReadAllTextAsync(Path.Combine(LegacyApiProcess.RepositoryRoot, "src/ApexRacers.Data/Seeds/purge_demo_data.sql"), ct);
+            var sql = await File.ReadAllTextAsync(Path.Combine(LegacyApiProcess.RepositoryRoot, "src/Fennec.Insights.Data/Seeds/purge_demo_data.sql"), ct);
             await FixtureCostProbe.MeasureAsync("demo.purge", async () => await demo.Database.ExecuteSqlRawAsync(sql, ct));
             await using var real = new AppDbContext(options, new IRacingDataScope(DataProvenance.Real));
             Assert.All(await DemoSeedVerifier.VerifyTeardownAsync(real, ct), check => Assert.True(check.Passed, check.Detail));

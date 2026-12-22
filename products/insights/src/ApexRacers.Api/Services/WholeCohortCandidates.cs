@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using System.Security.Cryptography;
 using System.Text.Json;
-using ApexRacers.Core;
+using Fennec.Insights.Core;
 
 namespace ApexRacers.Api.Services;
 

@@ -1,4 +1,4 @@
-using ApexRacers.Core.Models;
+using Fennec.Insights.Core.Models;
 using Xunit;
 
 namespace ApexRacers.Tests.Models;

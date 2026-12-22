@@ -57,8 +57,8 @@ internal sealed record PrimarySnapshot(string Path, string Sha256, string Databa
         Directory.CreateDirectory(directory);
         var sourceHashes = new SortedDictionary<string, string>(StringComparer.Ordinal);
         foreach (var path in Directory.GetFiles(System.IO.Path.Combine(LegacyApiProcess.RepositoryRoot, "src/ApexRacers.Tests/Restore"), "*.cs")
-            .Concat(new[] { "src/ApexRacers.Data/EntityConfigurations/UploadedLapConfiguration.cs",
-                "src/ApexRacers.Data/Migrations/20261009005518_FenceLegacyUploadedLapReaders.cs" }.Select(p => System.IO.Path.Combine(LegacyApiProcess.RepositoryRoot, p))))
+            .Concat(new[] { "src/Fennec.Insights.Data/EntityConfigurations/UploadedLapConfiguration.cs",
+                "src/Fennec.Insights.Data/Migrations/20261009005518_FenceLegacyUploadedLapReaders.cs" }.Select(p => System.IO.Path.Combine(LegacyApiProcess.RepositoryRoot, p))))
         {
             var relative = System.IO.Path.GetRelativePath(LegacyApiProcess.RepositoryRoot, path).Replace('\\', '/');
             sourceHashes.Add(relative, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(await File.ReadAllBytesAsync(path, CancellationToken.None))));

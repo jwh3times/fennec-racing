@@ -1,6 +1,6 @@
 using ApexRacers.Api.Services;
-using ApexRacers.Data;
-using ApexRacers.Core;
+using Fennec.Insights.Data;
+using Fennec.Insights.Core;
 using Microsoft.AspNetCore.Http;
 
 namespace ApexRacers.Api.Middleware;

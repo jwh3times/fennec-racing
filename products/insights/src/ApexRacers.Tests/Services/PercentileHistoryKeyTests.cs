@@ -1,6 +1,6 @@
-using ApexRacers.Core;
-using ApexRacers.Core.Models;
-using ApexRacers.Core.PercentileHistory;
+using Fennec.Insights.Core;
+using Fennec.Insights.Core.Models;
+using Fennec.Insights.Core.PercentileHistory;
 using Xunit;
 
 namespace ApexRacers.Tests.Services;

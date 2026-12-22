@@ -4,9 +4,9 @@ using System.Security.Claims;
 using ApexRacers.Api.Dtos;
 using ApexRacers.Api.Services;
 using ApexRacers.Api.Services.Email;
-using ApexRacers.Core;
-using ApexRacers.Core.Models;
-using ApexRacers.Data;
+using Fennec.Insights.Core;
+using Fennec.Insights.Core.Models;
+using Fennec.Insights.Data;
 using ApexRacers.Tests.Helpers;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -473,7 +473,7 @@ public class AuthServiceTests(PostgreSqlFixture postgres)
         var originalName = user.DisplayName;
         var db = provider.GetRequiredService<AppDbContext>();
         var proofId = Guid.NewGuid();
-        db.DriverProofReceipts.Add(new ApexRacers.Core.Models.DriverProofReceipt
+        db.DriverProofReceipts.Add(new Fennec.Insights.Core.Models.DriverProofReceipt
         {
             Id = proofId,
             UserId = user.Id,
@@ -482,7 +482,7 @@ public class AuthServiceTests(PostgreSqlFixture postgres)
             VerifiedAt = DateTimeOffset.UtcNow,
             Authority = "controlled-synthetic-proof",
         });
-        db.DriverAuthorizationGrants.Add(new ApexRacers.Core.Models.DriverAuthorizationGrant
+        db.DriverAuthorizationGrants.Add(new Fennec.Insights.Core.Models.DriverAuthorizationGrant
         {
             Id = Guid.NewGuid(),
             UserId = user.Id,
@@ -1768,7 +1768,7 @@ public class AuthServiceTests(PostgreSqlFixture postgres)
         public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
             DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
         {
-            if (Enabled && eventData.Context!.ChangeTracker.Entries<ApexRacers.Core.Models.KnownDevice>()
+            if (Enabled && eventData.Context!.ChangeTracker.Entries<Fennec.Insights.Core.Models.KnownDevice>()
                 .Any(entry => entry.State == EntityState.Added))
             {
                 if (cancellation) throw new OperationCanceledException(cancellationToken);
@@ -1814,6 +1814,6 @@ public class AuthServiceTests(PostgreSqlFixture postgres)
             Assert.Single(await db.RefreshTokens.ToListAsync(ct));
             Assert.NotNull(await db.Users.AsNoTracking().SingleOrDefaultAsync(user => user.Id == unrelated.Id, ct));
         }
-        Assert.Empty(db.ChangeTracker.Entries<ApexRacers.Core.Models.KnownDevice>());
+        Assert.Empty(db.ChangeTracker.Entries<Fennec.Insights.Core.Models.KnownDevice>());
     }
 }

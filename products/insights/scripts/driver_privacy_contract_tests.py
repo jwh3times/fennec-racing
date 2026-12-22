@@ -56,6 +56,33 @@ class EvidenceBoundaryTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "actually admitted"):
                 contract.validate_admissions(pathlib.Path(directory), contract.instant("2026-10-10T00:00:00Z"))
 
+    def reviewed_copy(self, directory):
+        receipt = json.loads((contract.ROOT / "docs/testing/driver-catalog-admission-v1.json").read_text())
+        root = pathlib.Path(directory)
+        for name in map(contract.current_path, receipt["reviewedSources"]):
+            (root / name).parent.mkdir(parents=True, exist_ok=True)
+            (root / name).write_bytes((contract.ROOT / name).read_bytes())
+        return root, receipt
+
+    def test_renamed_reviewed_sources_still_match_the_recorded_decision(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root, receipt = self.reviewed_copy(directory)
+            with mock.patch.object(contract, "ROOT", root):
+                contract.validate_reviewed_sources(receipt)
+
+    def test_any_other_edit_to_a_reviewed_source_needs_a_renewed_decision(self):
+        additions = [b"// changed\n", b"// Fennec.Insights.Core\n", b"using Fennec.Insights.Unreviewed;\n"]
+        receipt = json.loads((contract.ROOT / "docs/testing/driver-catalog-admission-v1.json").read_text())
+        for name in receipt["reviewedSources"]:
+            for added in additions:
+                with self.subTest(source=name, added=added), tempfile.TemporaryDirectory() as directory:
+                    root, _ = self.reviewed_copy(directory)
+                    path = root / contract.current_path(name)
+                    path.write_bytes(added + path.read_bytes())
+                    with mock.patch.object(contract, "ROOT", root):
+                        with self.assertRaisesRegex(ValueError, "renewed maintainer decision"):
+                            contract.validate_reviewed_sources(receipt)
+
     def test_missing_execution_context_still_emits_every_matrix_row_as_unexercised(self):
         with tempfile.TemporaryDirectory() as directory:
             path = pathlib.Path(directory)

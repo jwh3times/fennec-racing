@@ -1,6 +1,6 @@
 using ApexRacers.Api.Services;
-using ApexRacers.Core.Models;
-using ApexRacers.Data;
+using Fennec.Insights.Core.Models;
+using Fennec.Insights.Data;
 using ApexRacers.Tests.Helpers;
 using Aydsko.iRacingData;
 using Aydsko.iRacingData.Common;
@@ -77,8 +77,8 @@ public class StandingsServiceTests
         db.Seasons.Add(new Season { Id = SeasonId, SeriesId = SeriesId, Active = activeSeason, Year = 2026, Quarter = 2 });
         if (withClasses)
         {
-            db.CarClasses.Add(new Core.Models.CarClass { Id = 4091, Name = "GT3 Class", ShortName = "GT3", RelativeSpeed = 50 });
-            db.CarClasses.Add(new Core.Models.CarClass { Id = 2000, Name = "GT4 Class", ShortName = "GT4", RelativeSpeed = 40 });
+            db.CarClasses.Add(new global::Fennec.Insights.Core.Models.CarClass { Id = 4091, Name = "GT3 Class", ShortName = "GT3", RelativeSpeed = 50 });
+            db.CarClasses.Add(new global::Fennec.Insights.Core.Models.CarClass { Id = 2000, Name = "GT4 Class", ShortName = "GT4", RelativeSpeed = 40 });
             db.SeasonCarClasses.Add(new SeasonCarClass { SeasonId = SeasonId, CarClassId = 4091 });
             db.SeasonCarClasses.Add(new SeasonCarClass { SeasonId = SeasonId, CarClassId = 2000 });
         }

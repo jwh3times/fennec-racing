@@ -106,7 +106,7 @@ dotnet test --configuration Release --filter-class ApexRacers.Tests.Services.Who
   --results-directory ./TestResults
 ```
 
-The owned implementation lives in `ApexRacers.Core.WholeCohortBands` and
+The owned implementation lives in `Fennec.Insights.Core.WholeCohortBands` and
 `ApexRacers.Api.Services.WholeCohortCandidates`. Their inputs are immutable normalized fixture
 snapshots, not upstream SDK payloads or user-supplied HTTP request data. The controlled review binds
 the full snapshot and all declared variants. Source, consent, evidence or enforcement changes make

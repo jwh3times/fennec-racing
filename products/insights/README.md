@@ -29,8 +29,8 @@ independently current enforcement and release history remain required.
 
 | Path                        | Description                                                                |
 | --------------------------- | -------------------------------------------------------------------------- |
-| `src/ApexRacers.Core/`      | Domain models shared across all projects                                   |
-| `src/ApexRacers.Data/`      | EF Core DbContext, entity configurations, and migrations                   |
+| `src/Fennec.Insights.Core/`      | Domain models shared across all projects                                   |
+| `src/Fennec.Insights.Data/`      | EF Core DbContext, entity configurations, and migrations                   |
 | `src/ApexRacers.Api/`       | ASP.NET Core Web API (controllers, services, auth)                         |
 | `src/ApexRacers.Ingestion/` | Background worker that pulls data from the iRacing API                     |
 | `src/ApexRacers.Seeder/`    | CLI tool that seeds synthetic lap time data (idempotent)                   |
@@ -77,7 +77,7 @@ PostgreSQL will be available on `localhost:5432`. pgAdmin is available at `http:
 Install the EF Core CLI tool if you haven't already (`dotnet tool install --global dotnet-ef`), then:
 
 ```bash
-dotnet ef database update --project src/ApexRacers.Data --startup-project src/ApexRacers.Api
+dotnet ef database update --project src/Fennec.Insights.Data --startup-project src/ApexRacers.Api
 ```
 
 ### 4. Run the API
@@ -138,7 +138,7 @@ synthetic Driver grants must first be unlinked and their response writers draine
 lifecycle; the purge refuses to erase an active association directly.
 
 Before enabling the `iracing-demo` feature flag in an environment (or after purging the demo dataset
-with `src/ApexRacers.Data/Seeds/purge_demo_data.sql`), run the mechanical verification gate instead of
+with `src/Fennec.Insights.Data/Seeds/purge_demo_data.sql`), run the mechanical verification gate instead of
 eyeballing the DB:
 
 ```bash

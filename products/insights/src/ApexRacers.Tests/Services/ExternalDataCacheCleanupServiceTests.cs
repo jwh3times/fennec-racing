@@ -1,5 +1,5 @@
 using ApexRacers.Api.Services;
-using ApexRacers.Core.Models;
+using Fennec.Insights.Core.Models;
 using ApexRacers.Seeder.Demo;
 using ApexRacers.Tests.Helpers;
 using Xunit;
@@ -19,7 +19,7 @@ public class ExternalDataCacheCleanupServiceTests(PostgreSqlFixture postgres)
     {
         await using var db = await postgres.CreateDbContextAsync(Ct);
         var demo = Row("demo-expired", Now.AddDays(-5));
-        demo.Provenance = ApexRacers.Core.DataProvenance.Demo;
+        demo.Provenance = Fennec.Insights.Core.DataProvenance.Demo;
         db.ExternalDataCaches.AddRange(demo, Row("real-expired", Now.AddDays(-5)));
         await db.SaveChangesAsync(Ct);
         await ExternalDataCacheCleanupService.PurgeExpiredAsync(db, Now, TimeSpan.Zero, Ct);

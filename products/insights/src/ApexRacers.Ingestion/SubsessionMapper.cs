@@ -1,8 +1,8 @@
 using System.Text.Json;
-using ApexRacers.Core;
-using ApexRacers.Core.Models;
+using Fennec.Insights.Core;
+using Fennec.Insights.Core.Models;
 using Aydsko.iRacingData.Results;
-using CoreSubsessionResult = ApexRacers.Core.Models.SubsessionResult;
+using CoreSubsessionResult = Fennec.Insights.Core.Models.SubsessionResult;
 using WireSubsessionResult = Aydsko.iRacingData.Results.SubSessionResult;
 
 namespace ApexRacers.Ingestion;

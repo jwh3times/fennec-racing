@@ -15,7 +15,7 @@ retain their original slice scope. No Real adapter or inherited catalog approval
 
 ## Selection identity
 
-Canonical selection and owner identity data now live in `ApexRacers.Core.PercentileHistory`, shared
+Canonical selection and owner identity data now live in `Fennec.Insights.Core.PercentileHistory`, shared
 by API, Data and Seeder. The API retains owner resolution, result contracts and pure contribution
 accounting. The module owns immutable, canonical evidence selections under an explicit reviewed policy
 version. Race-only ignores uploaded-type arguments. Null and empty uploaded selections mean

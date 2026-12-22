@@ -1,6 +1,6 @@
-using ApexRacers.Core;
-using ApexRacers.Core.PercentileHistory;
-using ApexRacers.Data;
+using Fennec.Insights.Core;
+using Fennec.Insights.Core.PercentileHistory;
+using Fennec.Insights.Data;
 
 namespace ApexRacers.Api.Services;
 

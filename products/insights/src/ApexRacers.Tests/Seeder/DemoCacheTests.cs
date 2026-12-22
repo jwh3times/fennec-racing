@@ -17,7 +17,7 @@ public class DemoCacheTests
     [Fact]
     public async Task UpsertAsync_InsertsRow_WithSentinelExpiry_AndRoundTrips()
     {
-        await using var db = DbContextFactory.Create(ApexRacers.Core.DataProvenance.Demo);
+        await using var db = DbContextFactory.Create(Fennec.Insights.Core.DataProvenance.Demo);
 
         await DemoCache.UpsertAsync(db, "sample:1", new Sample(7, "x"), Ct);
 
@@ -30,7 +30,7 @@ public class DemoCacheTests
     [Fact]
     public async Task UpsertAsync_SameKeyTwice_UpdatesInPlace_NoDuplicate()
     {
-        await using var db = DbContextFactory.Create(ApexRacers.Core.DataProvenance.Demo);
+        await using var db = DbContextFactory.Create(Fennec.Insights.Core.DataProvenance.Demo);
 
         await DemoCache.UpsertAsync(db, "sample:1", new Sample(1, "a"), Ct);
         await DemoCache.UpsertAsync(db, "sample:1", new Sample(2, "b"), Ct);
@@ -55,12 +55,12 @@ public class DemoCacheTests
 
         Assert.True(delete.Success,
             $"Could not find the mapped cache namespace DELETE in {path}.");
-        Assert.Equal(((int)ApexRacers.Core.DataProvenance.Demo).ToString(), delete.Groups["namespace"].Value);
+        Assert.Equal(((int)Fennec.Insights.Core.DataProvenance.Demo).ToString(), delete.Groups["namespace"].Value);
         Assert.DoesNotContain("\"ExpiresAt\"", sql, StringComparison.Ordinal);
     }
 
     private static string PurgeSqlPath([CallerFilePath] string sourceFile = "") =>
         Path.GetFullPath(Path.Combine(
-            Path.GetDirectoryName(sourceFile)!, "..", "..", "ApexRacers.Data", "Seeds",
+            Path.GetDirectoryName(sourceFile)!, "..", "..", "Fennec.Insights.Data", "Seeds",
             "purge_demo_data.sql"));
 }

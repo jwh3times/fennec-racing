@@ -1,4 +1,4 @@
-using ApexRacers.Core.Models;
+using Fennec.Insights.Core.Models;
 using ApexRacers.Seeder.Demo;
 using ApexRacers.Tests.Helpers;
 using Microsoft.EntityFrameworkCore;
@@ -13,7 +13,7 @@ public class DemoCacheSeederScheduleTests
     [Fact]
     public async Task SeedBopAndWeatherAsync_FillsWeatherAndBop_Idempotently()
     {
-        await using var db = DbContextFactory.Create(ApexRacers.Core.DataProvenance.Demo);
+        await using var db = DbContextFactory.Create(Fennec.Insights.Core.DataProvenance.Demo);
         db.Seasons.Add(new Season { Id = 6115, SeriesId = 444, Active = true, Year = 2026, Quarter = 2 });
         db.Weeks.Add(new Week { Id = Guid.NewGuid(), SeasonId = 6115, RaceWeekIndex = 0, TrackId = 1 });
         db.SeasonCars.Add(new SeasonCar { SeasonId = 6115, CarId = 132 });

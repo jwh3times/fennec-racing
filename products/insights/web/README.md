@@ -196,7 +196,7 @@ percentile rank. Use `topShareLabel` when only the formatted Top Share label is 
 `percentileLabel` to format a Percentile Rank. Callers must honor the API's
 `isPercentilePresentable` value before rendering percentile, position, or top-share headlines; use
 `fieldSizeMessage` for the undersized-Field explanation. The threshold itself belongs to
-`ApexRacers.Core.FieldPercentile`, not the frontend.
+`Fennec.Insights.Core.FieldPercentile`, not the frontend.
 
 Week Detail's compact "Your pct" result also carries `personalBestLapEvidence`. Keep the evidence
 attached to the same row as its percentile, and render `lapEvidenceLabel` beneath the chip with

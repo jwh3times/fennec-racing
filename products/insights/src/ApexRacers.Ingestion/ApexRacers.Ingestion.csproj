@@ -15,8 +15,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\ApexRacers.Core\ApexRacers.Core.csproj" />
-    <ProjectReference Include="..\ApexRacers.Data\ApexRacers.Data.csproj" />
+    <ProjectReference Include="..\Fennec.Insights.Core\Fennec.Insights.Core.csproj" />
+    <ProjectReference Include="..\Fennec.Insights.Data\Fennec.Insights.Data.csproj" />
   </ItemGroup>
 
 </Project>

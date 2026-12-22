@@ -1,9 +1,9 @@
 using System.Text.Json;
-using ApexRacers.Core;
-using ApexRacers.Core.Models;
-using ApexRacers.Core.PercentileHistory;
-using ApexRacers.Data;
-using ApexRacers.Data.Migrations;
+using Fennec.Insights.Core;
+using Fennec.Insights.Core.Models;
+using Fennec.Insights.Core.PercentileHistory;
+using Fennec.Insights.Data;
+using Fennec.Insights.Data.Migrations;
 using ApexRacers.Tests.Helpers;
 using ApexRacers.Tests.Restore;
 using Microsoft.EntityFrameworkCore;

@@ -1,7 +1,7 @@
 using System.Text.Json;
 using ApexRacers.Api.Services;
-using ApexRacers.Core.Models;
-using ApexRacers.Data;
+using Fennec.Insights.Core.Models;
+using Fennec.Insights.Data;
 using ApexRacers.Seeder.Demo;
 using ApexRacers.Tests.Helpers;
 using Aydsko.iRacingData;
@@ -301,7 +301,7 @@ public class WeekCarStatsServiceTests
     {
         // End to end over the Demo surface: the seeder's world-record rows read back through the
         // runtime CachedIRacingClient, with no iRacing client configured.
-        await using var db = DbContextFactory.Create(ApexRacers.Core.DataProvenance.Demo);
+        await using var db = DbContextFactory.Create(Fennec.Insights.Core.DataProvenance.Demo);
         var (_, _, _, car, carClass, subsession) = SeedBasic(db);
         var second = new Car { Id = 2, Name = "Ferrari 296 GT3", NameAbbreviated = "F296" };
         db.Cars.Add(second);

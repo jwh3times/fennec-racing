@@ -4,7 +4,7 @@
     <!--
       Also override transitive package versions. Without this, Npgsql 10.0.1
       pulls EF Core 10.0.4 as a transitive dep even though we declare 10.0.7
-      above — causing CS1705 when a project references ApexRacers.Data (which
+      above — causing CS1705 when a project references Fennec.Insights.Data (which
       compiled against 10.0.7 via the Design package).
     -->
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>

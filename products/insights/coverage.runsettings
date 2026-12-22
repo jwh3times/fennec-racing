@@ -4,7 +4,7 @@
     <!-- Only product assemblies belong in the backend coverage denominator. -->
     <ModulePaths>
       <Include>
-        <ModulePath>.*ApexRacers\..*\.dll$</ModulePath>
+        <ModulePath>.*(ApexRacers|Fennec\.Insights)\..*\.dll$</ModulePath>
       </Include>
       <Exclude>
         <ModulePath>.*ApexRacers\.Tests\.dll$</ModulePath>
@@ -28,10 +28,10 @@
     <Functions>
       <Exclude>
         <Function>^ApexRacers\.Api\.Controllers\..*</Function>
-        <Function>^ApexRacers\.Data\.Migrations\..*</Function>
+        <Function>^Fennec\.Insights\.Data\.Migrations\..*</Function>
         <Function>^Program\..*</Function>
         <Function>^HyphenToUnderscoreSecretManager\..*</Function>
-        <Function>^ApexRacers\.Data\.DesignTimeDbContextFactory\..*</Function>
+        <Function>^Fennec\.Insights\.Data\.DesignTimeDbContextFactory\..*</Function>
         <Function>^ApexRacers\.Ingestion\.Worker\..*</Function>
         <Function>^ApexRacers\.Seeder\.CiCatalogSeeder\..*</Function>
         <Function>^ApexRacers\.Seeder\.CiCatalog\..*</Function>

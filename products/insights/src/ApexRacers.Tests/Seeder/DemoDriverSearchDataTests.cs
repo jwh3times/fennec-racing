@@ -1,4 +1,4 @@
-using ApexRacers.Core;
+using Fennec.Insights.Core;
 using ApexRacers.Seeder.Demo;
 using Xunit;
 

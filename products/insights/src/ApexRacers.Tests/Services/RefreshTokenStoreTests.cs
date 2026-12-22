@@ -1,8 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
 using ApexRacers.Api.Services;
-using ApexRacers.Core.Models;
-using ApexRacers.Data;
+using Fennec.Insights.Core.Models;
+using Fennec.Insights.Data;
 using ApexRacers.Tests.Helpers;
 using ApexRacers.Tests.Middleware;
 using Microsoft.EntityFrameworkCore;

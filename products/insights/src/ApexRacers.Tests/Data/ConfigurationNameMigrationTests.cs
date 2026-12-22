@@ -1,5 +1,5 @@
-using ApexRacers.Core.Models;
-using ApexRacers.Data.Migrations;
+using Fennec.Insights.Core.Models;
+using Fennec.Insights.Data.Migrations;
 using ApexRacers.Tests.Helpers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Migrations.Operations;

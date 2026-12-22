@@ -2,7 +2,7 @@ using System.Collections.Immutable;
 using System.Data;
 using System.Security.Cryptography;
 using System.Text.Json;
-using ApexRacers.Core;
+using Fennec.Insights.Core;
 using ApexRacers.Tests.Lifecycle;
 using Npgsql;
 

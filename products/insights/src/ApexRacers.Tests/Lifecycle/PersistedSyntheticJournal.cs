@@ -1,5 +1,5 @@
 using System.Text.Json;
-using ApexRacers.Core;
+using Fennec.Insights.Core;
 using Npgsql;
 
 namespace ApexRacers.Tests.Lifecycle;

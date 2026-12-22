@@ -1,8 +1,8 @@
 using System.Collections.Immutable;
 using System.Text.Json;
-using ApexRacers.Core;
-using ApexRacers.Data;
-using ApexRacers.Data.IndependentJournal;
+using Fennec.Insights.Core;
+using Fennec.Insights.Data;
+using Fennec.Insights.Data.IndependentJournal;
 using ApexRacers.Tests.Helpers;
 using Azure.Core;
 using Azure.Core.Pipeline;

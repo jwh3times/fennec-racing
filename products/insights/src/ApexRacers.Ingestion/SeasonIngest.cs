@@ -1,10 +1,10 @@
 using System.Text.Json;
-using ApexRacers.Core;
-using ApexRacers.Core.Models;
-using ApexRacers.Data;
+using Fennec.Insights.Core;
+using Fennec.Insights.Core.Models;
+using Fennec.Insights.Data;
 using Aydsko.iRacingData.Series;
 using Microsoft.EntityFrameworkCore;
-using CoreSeries = ApexRacers.Core.Models.Series;
+using CoreSeries = Fennec.Insights.Core.Models.Series;
 
 namespace ApexRacers.Ingestion;
 

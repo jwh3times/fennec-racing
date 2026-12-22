@@ -1,5 +1,5 @@
 using ApexRacers.Api.Services;
-using ApexRacers.Data;
+using Fennec.Insights.Data;
 using ApexRacers.Tests.Helpers;
 using System.Xml.Linq;
 using Microsoft.AspNetCore.DataProtection;

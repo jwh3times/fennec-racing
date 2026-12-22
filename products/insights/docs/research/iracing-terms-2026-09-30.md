@@ -152,7 +152,7 @@ OAuth callback handling throws `NotImplementedException` and the controller retu
 A future successful OAuth exchange would establish identity only to the extent the provider
 supports it; the application must separately establish the member's affirmative permission
 for the relevant identity displays.
-[User model](../../src/ApexRacers.Data/ApplicationUser.cs),
+[User model](../../src/Fennec.Insights.Data/ApplicationUser.cs),
 [auth service](../../src/ApexRacers.Api/Services/AuthService.cs),
 [auth controller](../../src/ApexRacers.Api/Controllers/AuthController.cs),
 [domain definitions](../../GLOSSARY.md).
@@ -161,8 +161,8 @@ Names and IDs are not confined to a single identity map:
 
 | Store | Relevant contents | Consequence for withdrawal handling |
 | --- | --- | --- |
-| `SubsessionResult` | `CustId` plus a `DisplayName` snapshot on each ingested result. | The same member's identity can appear in many historical race rows. [model](../../src/ApexRacers.Core/Models/SubsessionResult.cs), [mapper](../../src/ApexRacers.Ingestion/SubsessionMapper.cs). |
-| `Rival` | `RivalCustId` plus `DisplayName` snapshot, per following User. | Removing one follow affects only that User's row. Other followers' copies remain. [model](../../src/ApexRacers.Core/Models/Rival.cs), [service](../../src/ApexRacers.Api/Services/RivalService.cs). |
+| `SubsessionResult` | `CustId` plus a `DisplayName` snapshot on each ingested result. | The same member's identity can appear in many historical race rows. [model](../../src/Fennec.Insights.Core/Models/SubsessionResult.cs), [mapper](../../src/ApexRacers.Ingestion/SubsessionMapper.cs). |
+| `Rival` | `RivalCustId` plus `DisplayName` snapshot, per following User. | Removing one follow affects only that User's row. Other followers' copies remain. [model](../../src/Fennec.Insights.Core/Models/Rival.cs), [service](../../src/ApexRacers.Api/Services/RivalService.cs). |
 | `ExternalDataCache` | Mapped JSON containing names/IDs for search, standings and leaderboards; member profile names and customer IDs in member/lap cache keys. | Fresh cached responses bypass upstream fetching and have no consent recheck. Search freshness is 30 minutes, profile freshness 6 hours, standings/leaderboards/laps 24 hours. Cleanup runs every 6 hours with a 2-day post-expiry grace; TTL expiry is not immediate physical deletion. [cache](../../src/ApexRacers.Api/Services/CachedIRacingClient.cs), [keys](../../src/ApexRacers.Api/Services/IRacingCacheKeys.cs), [cleanup](../../src/ApexRacers.Api/Services/ExternalDataCacheCleanupService.cs). |
 
 The public privacy page expressly describes showing other Drivers who never joined ApexRacers,
@@ -188,7 +188,7 @@ A synthetic-only deployment is different from serving real members' records, but
 alone does not verify which dataset a deployed instance currently holds.
 [Router](../../web/src/App.tsx),
 [subject resolution](../../src/ApexRacers.Api/Services/SubjectDriverContext.cs),
-[demo constants](../../src/ApexRacers.Core/DemoData.cs),
+[demo constants](../../src/Fennec.Insights.Core/DemoData.cs),
 [cache](../../src/ApexRacers.Api/Services/CachedIRacingClient.cs).
 
 ### Engineering assessment
