@@ -121,13 +121,17 @@ The convention: libraries go in `crates/<name>` as package `fennec-<name>`, and 
 | `crates/ui` (`fennec-ui`) | Text and the style table on Direct2D and DirectWrite, and the `Widget` trait: `Style` carries the theme in use, Relative's columns included, and a widget draws on a `Canvas` over a `Gpu`'s devices. The `Gpu` keeps the DirectWrite layouts of up to 512 drawn texts, dropping the one drawn longest ago, so redrawing an unchanged view lays out no text. Knows nothing of windows, monitors or sims, so a widget can be drawn offscreen in a test (`Offscreen`, on WARP). `Style::default()` is the shipped default theme, which `fennec-overlays` reads a theme file into. When the theme's font family isn't installed, the `Gpu` logs it and draws in Segoe UI; `Gpu::font_family` and `Offscreen::font_family` report the family drawn in. Placement is `fennec-overlay`'s, and the layout file `fennec-overlays`'s. | exists |
 | `crates/overlay` (`fennec-overlay`) | The runtime: a click-through window and DirectComposition surface on each monitor with a widget on it, and the `fennec-render` thread, woken by the service after each publish and paced on each swap chain's frame-latency waitable. It presents only the surfaces that are ready and have something to redraw, skipping, never waiting on, one that isn't, and draws nothing while its `Source` says not to (in `fennec-overlays`, while the sim isn't connected). Placement, `place::place`, is a pure function from the layout and the connected monitors to the surfaces, each widget's rectangle and the widgets skipped because their monitor isn't connected. The render thread counts each surface's presents and samples its DXGI frame statistics; `frames` tallies the frames each surface presented and showed, without allocating once a monitor is in the tally, and `Running::take_frames` hands the tally to the app. `place` and `frames` build on every platform, the runtime on Windows only. `spawn` takes a loader giving the `Settings`, the widgets with their places and the theme as a `Style` (a `None` keeps what the thread has). The render thread calls it at start, on `Running::reload`, and on a display change, heard by a hidden window even with no surface up, once the displays have been quiet for 250 ms; each time it places the widgets on the monitors connected then and rebuilds its surfaces. Depends on `fennec-ui`, never on a sim. Later: edit mode's mouse handling. | exists |
 | `crates/widgets` (`fennec-widgets`) | Every widget, one module each; Relative so far. Each builds a view from the service's `Snapshot` and draws it with `fennec-ui`. Depends on `fennec-model`, `fennec-service` and `fennec-ui`; never on a sim crate or on `fennec-overlay`. | exists |
-| `apps/fennec-overlays` (`fennec-overlays`) | The end-user app: wires the iRacing adapter, the service, the runtime and the widgets together, per-monitor DPI aware and below normal priority. It builds the widgets from the driver's layout file, `%APPDATA%\reo\layout.toml`, and draws them in the driver's theme file, `%APPDATA%\reo\theme.toml`, each copied from its default in `data/` (embedded in the exe) on first run. Both are versioned TOML, checked by the same version check (`versioned.rs`). It reads them at start, on every display change, and when one is saved: the main thread's 250 ms check polls each file's modified time and length, and once a change has stayed the same for one poll, it calls `Running::reload`, so a save shows within about half a second. A file unchanged since it was last read isn't read again. A file it can't read or parse, or of a version it doesn't read, is logged and keeps the last value it gave, or its shipped default until one has been read. Hidden developer flags, `--tape <file> --speed N`, play a tape instead of the live sim. A windowless tray app: its notification-area icon has **Open settings folder** and **Quit**, and a named mutex (`Local\reo-app`) keeps it to one instance, a second start printing "already running" and exiting. Everything written to stderr, by fennec-overlays and every crate it runs, goes through a pipe to its `fennec-log` thread, which stamps each line with the local time into `%LOCALAPPDATA%\reo\logs\fennec-overlays.log`, keeping the previous run's as `fennec-overlays.1.log`; about once a minute it logs a counters line (frames presented and shown per surface, CPU per thread, private memory). Started from a terminal, it writes there too and Ctrl+C stops it. It needs Windows 10 22H2 (build 19045) or Windows 11, and otherwise logs why and exits. The original repository's release zip carries it as `reo-app.exe` beside the CLI's `reo.exe`; the installer will ship it as `fennec-overlays.exe`. The names are settled as `fennec-overlays` and `fennec-cli`. | exists |
+| `apps/fennec-overlays` (`fennec-overlays`) | The end-user app: wires the iRacing adapter, the service, the runtime and the widgets together, per-monitor DPI aware and below normal priority. It builds the widgets from the driver's layout file, `%APPDATA%\Fennec Racing\Overlays\layout.toml`, and draws them in the driver's theme file, `theme.toml` beside it, each copied from its default in `data/` (embedded in the exe) on first run. Before any default is written, `import.rs` copies a Race Engineer Overlays driver's files from `%APPDATA%\reo\`: both are copied beside their places, read back and parsed before either is moved into place, a move never replaces a file, and `import-complete` is written once nothing is left to copy. An old file that can't be read is held: its default is used but not written, and the next start tries again. Both are versioned TOML, checked by the same version check (`versioned.rs`). It reads them at start, on every display change, and when one is saved: the main thread's 250 ms check polls each file's modified time and length, and once a change has stayed the same for one poll, it calls `Running::reload`, so a save shows within about half a second. A file unchanged since it was last read isn't read again. A file it can't read or parse, or of a version it doesn't read, is logged and keeps the last value it gave, or its shipped default until one has been read. Hidden developer flags, `--tape <file> --speed N`, play a tape instead of the live sim. A windowless tray app: its notification-area icon has **Open settings folder** and **Quit**, and two named mutexes, claimed in order before any file is opened (Race Engineer Overlays' `Local\reo-app`, then `Local\FennecRacing.Overlays`), keep it to one instance and never beside the old app, a second start printing "already running" and exiting. Everything written to stderr, by fennec-overlays and every crate it runs, goes through a pipe to its `fennec-log` thread, which stamps each line with the local time into `%LOCALAPPDATA%\Fennec Racing\Overlays\logs\fennec-overlays.log`, keeping the previous run's as `fennec-overlays.1.log`; about once a minute it logs a counters line (frames presented and shown per surface, CPU per thread, private memory). Started from a terminal, it writes there too and Ctrl+C stops it. It needs Windows 10 22H2 (build 19045) or Windows 11, and otherwise logs why and exits. The original repository's release zip carries it as `reo-app.exe` beside the CLI's `reo.exe`; the installer here ships them as `fennec-overlays.exe` and `fennec-cli.exe`. The names are settled as `fennec-overlays` and `fennec-cli`. | exists |
 | `crates/lmudata`, `crates/lmu` | LMU's reader and adapter, mirroring iRacing's pair. | after 1.0 |
 | `crates/feed` | The optional localhost feed. | after 1.0 |
 
 `data/` holds the data files Fennec Overlays ships: the default layout (`layout.toml`) and the
 default theme (`theme.toml`) so far, and later the car-to-manufacturer table and pit service times.
-The route also adds `packaging/`, for Velopack's configuration and the pinned emblem pack version.
+`packaging/` makes the Velopack installer, the portable ZIP and the full update package. The programs
+have the C runtime linked in (`.cargo/config.toml`), so a driver needs nothing else installed. The app
+answers Velopack's install hooks itself and doesn't use the `velopack` crate yet: that comes with
+automatic updates, and by default it applies a downloaded update as the app starts. Later
+`packaging/` also holds the pinned emblem pack version.
 The emblem pack itself goes in its own repository.
 
 ## Measured so far
@@ -224,8 +228,8 @@ map (2026-11-27 to 2026-12-07), which holds the decision behind each step.
   - Every merge to `main` mints a tagged prerelease, which the updater ignores.
   - The maintainer promotes a release, after `fennec-cli measure` passes, when users should have it.
   - Velopack offers only promoted releases.
-- **Release notes:** every promoted 0.x release's notes and the README's install section (written
-  for the hand-built zip, ahead of slice 6) say three things:
+- **Release notes:** every promoted 0.x release's notes and the README's install section say three
+  things:
   - Fennec Overlays is unsigned until 1.0, so SmartScreen asks for "More info → Run anyway";
   - Smart App Control, where it is on, blocks Fennec Overlays, and turning it off is the user's
     decision;
@@ -287,9 +291,9 @@ map (2026-11-27 to 2026-12-07), which holds the decision behind each step.
      [the visual identity decision](https://github.com/jwh3times/RaceEngineerOverlays/issues/64#issuecomment-7539162121):
      a dark slab of rows in Bahnschrift SemiCondensed with tabular figures, each car's class in the
      sim's class colour, and the driver's row marked in lime. Its colours and opacities come from
-     Race Engineer Overlays identity 1.0 (`assets/brand/`): a carbon slab, ice text and alloy
-     secondary figures, a car lapping the driver in coral and one the driver is lapping in blue,
-     and a car in the pits faded.
+     Race Engineer Overlays identity 1.0 (`assets/brand/` in the original repository): a carbon
+     slab, ice text and alloy secondary figures, a car lapping the driver in coral and one the
+     driver is lapping in blue, and a car in the pits faded.
    - **Displays,** as decided in
      [the slice's spec](https://github.com/jwh3times/RaceEngineerOverlays/issues/64):
      - The layout places each widget on a named monitor, at one of nine anchors with an offset and
@@ -310,14 +314,14 @@ map (2026-11-27 to 2026-12-07), which holds the decision behind each step.
      `reo-app.exe`, beside `reo.exe`
      ([#120](https://github.com/jwh3times/RaceEngineerOverlays/issues/120)). The `package` job
      checks that both report the tag's version and that the zip lists every file before it uploads,
-     and the README's install section installs from the zip.
-   - **Velopack:** its configuration in `packaging/`. The release workflow's `package` job runs
+     and its README's install section installs from the zip.
+   - **Velopack:** its configuration in `packaging/` (done). The release workflow's `package` job runs
      `vpk pack`, and its `Setup.exe`, portable zip and update packages replace the hand-built zip.
    - **Promotion:** every merge mints a prerelease, and only promoted releases reach users.
    - **Updates in `fennec-overlays`:** a check at start-up and every few hours, never during a live
      session. The download runs in the background and applies on restart, and a setting turns the
      checks off. This is Fennec Overlays' only network call.
-   - **The README's install section** moves from the zip to `Setup.exe`.
+   - **The README's install section** covers `Setup.exe` and the portable zip (done).
    - **Names:** settled as `fennec-overlays` for the end-user exe, `fennec-cli` for the CLI
      ([the rename decision](https://github.com/jwh3times/fennec-racing/issues/23#issuecomment-7893884790))
      and `FennecRacing.Overlays` for Velopack's package ID

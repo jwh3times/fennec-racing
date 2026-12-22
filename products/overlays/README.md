@@ -1,8 +1,7 @@
 # Fennec Overlays
 
 This [migration snapshot](IMPORT.md) builds independently on Windows.
-It keeps the original tray icon and, until the installer moves them, the
-original settings and log folders ([compatibility names](IMPORT.md#compatibility-names)). The
+It keeps the original tray icon. The
 [original repository](https://github.com/jwh3times/RaceEngineerOverlays)
 still publishes releases. See the [glossary](GLOSSARY.md) and
 [release history](CHANGELOG.md).
@@ -35,59 +34,77 @@ shows while `fennec-overlays` runs.
 
 Fennec Overlays is an alpha. It needs Windows 10 22H2 or Windows 11.
 
-The published download is still Race Engineer Overlays, built from the original repository, so its
-programs have their old names: `reo-app.exe` is the overlay, which logs to `reo-app.log` and
-`reo-app.1.log`, and `reo.exe` is the developer CLI.
-[Building from source](#building-from-source) here makes `fennec-overlays.exe` and
-`fennec-cli.exe`.
+The published download is still Race Engineer Overlays, from the
+[original repository](https://github.com/jwh3times/RaceEngineerOverlays/releases/latest): its
+`reo-app.exe` is the overlay and `reo.exe` the developer CLI. Fennec Overlays has no published
+download yet. [Packing it](#packing-the-installer-and-the-zip) makes both of these:
 
-1. Download `race-engineer-overlays-v<version>-windows-x64.zip` from the
-   [latest release](https://github.com/jwh3times/RaceEngineerOverlays/releases/latest).
-2. Unzip it into a folder of your choice, and run `reo-app.exe` from there.
-3. Look for its icon in the notification area: it is running, and it shows Relative once you're in
-   an iRacing session.
+- **The installer**, `FennecRacing.Overlays-win-Setup.exe`. Run it: it needs no administrator rights
+  and no account. It installs for you alone, in `%LOCALAPPDATA%\FennecRacing.Overlays\`, adds a
+  desktop and a Start menu shortcut, and starts the app.
+- **The portable ZIP**, `FennecRacing.Overlays-win-Portable.zip`. Unzip it into a folder of your
+  choice, and run `Fennec Overlays.exe` from there.
+
+Look for its icon in the notification area: it is running, and it shows Relative once you're in an
+iRacing session.
 
 The alpha isn't signed (signing starts with 1.0), so Windows treats the download with suspicion:
 
 - **SmartScreen** says "Windows protected your PC" the first time you run it. Choose **More
   info**, then **Run anyway**.
 - **Smart App Control**, where it is on, blocks Fennec Overlays. Turning it off is your decision.
-- **`SHA256SUMS.txt`**, published beside the zip in the release, verifies the download. In
-  PowerShell, `(Get-FileHash <zip>).Hash.ToLower()` prints the zip's SHA-256, which must match the
-  zip's line in `SHA256SUMS.txt`.
+- **`SHA256SUMS.txt`**, made beside the installer and the ZIP, verifies them. In PowerShell,
+  `(Get-FileHash <file>).Hash.ToLower()` prints a file's SHA-256, which must match its line in
+  `SHA256SUMS.txt`.
 
-Every merge to the original repository's `main` publishes a release. Its zip holds `reo-app.exe` and
-`reo.exe`, with `README.md`, `LICENSE`, `SECURITY.md` and the release notes as `RELEASE-NOTES.md`.
-There are no automatic updates yet: to move to a newer release, quit the app and replace its folder
-with the new zip's. Your layout and theme stay in `%APPDATA%\reo\`. An installer with updates
-replaces the zip later in the alpha.
+There are no automatic updates yet: to move to a newer version, quit the app, then run the new
+installer or replace the ZIP's folder.
+
+To uninstall, quit the app and remove **Fennec Overlays** in Windows' **Installed apps**, or delete
+the ZIP's folder. Your settings and logs stay, and installing again uses them.
+
+### Coming from Race Engineer Overlays
+
+Race Engineer Overlays can't update itself to Fennec Overlays, so install Fennec Overlays once by
+hand. Version numbers start again at 0.1.0. Quit Race Engineer Overlays first: only one of the two
+runs at a time.
+
+On its first start Fennec Overlays copies your layout and theme from `%APPDATA%\reo\` to
+`%APPDATA%\Fennec Racing\Overlays\`. It never changes the originals, and never replaces a file
+that is already in the new folder. If it is interrupted, the next start finishes the copy.
+
+If it can't read one of the old files, it copies the other, uses the default for that one and tries
+again at each start. The log says what is wrong. Fix the old file, or put your own in the new
+folder. Once nothing is left to copy, it writes `import-complete` in the new folder and doesn't look
+again, so if your old files turn up later, copy them to the new folder yourself. You can then delete
+the Race Engineer Overlays program. Its old settings folder is yours to keep or delete.
 
 ### Running `fennec-overlays`
 
 Start `fennec-overlays.exe` before or after iRacing, and leave it running: it waits for the sim, and
 shows its widgets only while you're in a session. It has no window. Its icon in the notification
-area has **Open settings folder**, which opens `%APPDATA%\reo\`, and **Quit**, which stops it. Only
-one runs at a time: starting it again leaves the first one running.
+area has **Open settings folder**, which opens `%APPDATA%\Fennec Racing\Overlays\`, and **Quit**,
+which stops it. Only one runs at a time: starting it again leaves the first one running.
 
 Run iRacing in **borderless** or **windowed** mode. Exclusive fullscreen draws over every other
 window, overlays included, so Fennec Overlays can't show over it.
 
-`fennec-overlays` logs to `%LOCALAPPDATA%\reo\logs\fennec-overlays.log`, and keeps the previous
-run's log beside it as `fennec-overlays.1.log`. Don't attach either to a public bug report
-([getting help](../../SUPPORT.md)). About once a minute the log gets a counters line: frames
-presented and shown on each monitor, the CPU each thread used, and private memory.
+`fennec-overlays` logs to `%LOCALAPPDATA%\Fennec Racing\Overlays\logs\fennec-overlays.log`, and
+keeps the previous run's log beside it as `fennec-overlays.1.log`. Don't attach either to a public
+bug report ([getting help](../../SUPPORT.md)). About once a minute the log gets a counters line:
+frames presented and shown on each monitor, the CPU each thread used, and private memory.
 
-`fennec-overlays` places its widgets from a layout file, `%APPDATA%\reo\layout.toml`, which it
-writes from the shipped default on its first run. The file puts each widget on a monitor (`primary`,
-or a monitor's device path, which `fennec-overlays` logs for each monitor it finds), at an anchor
-with an offset and a scale; its comments describe every setting. A widget whose monitor isn't
-connected is left out until the monitor returns.
+`fennec-overlays` places its widgets from a layout file, `layout.toml` in its settings folder, which
+it copies from Race Engineer Overlays or writes from the shipped default on its first run. The file
+puts each widget on a monitor (`primary`, or a monitor's device path, which `fennec-overlays` logs
+for each monitor it finds), at an anchor with an offset and a scale; its comments describe every
+setting. A widget whose monitor isn't connected is left out until the monitor returns.
 
-It draws them in a theme file, `%APPDATA%\reo\theme.toml`, also written from the shipped default on
-its first run: the font, the sizes and spacing, the colours, and Relative's columns. Every setting
-in it must be present, and its comments describe each one. A colour is `"#RRGGBB"`, or
-`{ rgb = "#RRGGBB", alpha = 0.94 }` to see through it. If the font isn't installed, the widgets
-are drawn in Segoe UI.
+It draws them in a theme file, `theme.toml` in the same folder, which gets there the same way: the
+font, the sizes and spacing, the colours, and Relative's columns. Every setting in it must be
+present, and its comments describe each one. A colour is `"#RRGGBB"`, or
+`{ rgb = "#RRGGBB", alpha = 0.94 }` to see through it. If the font isn't installed, the widgets are
+drawn in Segoe UI.
 
 `fennec-overlays` reads both files at start, whenever a monitor is added or removed or changes
 resolution or scaling, and whenever you save one while it runs: the change shows within about half a
@@ -131,6 +148,16 @@ with the Rust toolchain from [rustup](https://rustup.rs/). `rust-toolchain.toml`
 cargo build --release --locked -p fennec-cli         # target/release/fennec-cli.exe
 cargo build --release --locked -p fennec-overlays    # target/release/fennec-overlays.exe, the overlay app
 cargo test --workspace --locked
+```
+
+### Packing the installer and the ZIP
+
+This also needs Node 26 and the .NET SDK, which fetches the pinned version of Velopack's `vpk` tool.
+
+```bash
+cargo build --workspace --release --locked
+node packaging/pack.mjs               # the installer, the ZIP and SHA256SUMS.txt, in target/packaging/release
+node packaging/check-installer.mjs    # installs, uninstalls and reinstalls it on this PC, then cleans up
 ```
 
 ## Contributing
