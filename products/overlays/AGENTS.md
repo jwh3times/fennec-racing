@@ -41,13 +41,19 @@ target/release/fennec-cli record --tape tapes/ai-race-10min.irdt   # convert to 
 # Draw the overlay from a tape over the desktop (--tape and --speed are hidden
 # developer flags). Ctrl+C or the tray icon's Quit stops it. Only one
 # instance runs at a time: a second start prints "already running" and exits. It logs to
-# the terminal and to %LOCALAPPDATA%\reo\logs\fennec-overlays.log
+# the terminal and to %LOCALAPPDATA%\Fennec Racing\Overlays\logs\fennec-overlays.log
 target/release/fennec-overlays --tape tapes/ai-race-10min.irdt --speed 4
 
 # Live (iRacing running)
 target/release/fennec-cli watch
 target/release/fennec-cli record            # record to tapes/; Ctrl+C or the sim exiting stops it
 target/release/fennec-overlays              # waits for iRacing and draws over it; Ctrl+C or Quit stops it
+
+# Pack the release build into the installer and the portable ZIP, in target/packaging/release/
+node packaging/pack.mjs
+# Install, uninstall and reinstall them on this PC, then clean up. Not in CI. It won't start where
+# Fennec Overlays is installed.
+node packaging/check-installer.mjs
 ```
 
 `rust-toolchain.toml` pins the compiler (Rust 1.100, the same as `rust-version` in `Cargo.toml`);
@@ -83,13 +89,17 @@ tests with `node --test scripts/check-cargo-version.test.mjs`. Use the
   surface presents and shows (`frames`). Depends on `crates/ui`, never on a sim.
 - `apps/fennec-overlays`: the end-user app (`fennec-overlays`): wires the adapter (or a tape, for
   development), the service, the overlay runtime and the widgets together, and reads the driver's
-  layout and theme files from `%APPDATA%\reo\`, again whenever one is saved. A windowless tray app,
+  layout and theme files from `%APPDATA%\Fennec Racing\Overlays\`, again whenever one is saved. On
+  its first run `import.rs` copies them from Race Engineer Overlays' folder. A windowless tray app,
   one instance at a time; it logs everything written to stderr, with a counters line about once a
-  minute, to `%LOCALAPPDATA%\reo\logs\`.
+  minute, to `%LOCALAPPDATA%\Fennec Racing\Overlays\logs\`.
 - `apps/fennec-cli`: developer CLI (`fennec-cli`).
 - `data/`: the data files Fennec Overlays ships, embedded in `fennec-overlays`: the default layout
   (`layout.toml`) and the default theme (`theme.toml`), each copied to the driver's settings folder
   on first run.
+- `packaging/`: `pack.mjs`, which makes the Velopack installer and the portable ZIP with the `vpk`
+  version pinned in `dotnet-tools.json`, and `check-installer.mjs`, which tries them out. The package
+  ID, `FennecRacing.Overlays`, is permanent.
 - `docs/`: architecture, numbered decisions and dated research.
 - `assets/brand/favicon.ico`: the embedded tray icon for this snapshot.
 - `tapes/`: ignored local recordings for manual validation. Use synthetic
