@@ -44,9 +44,12 @@ The existing maintainer decision accepted `catalog30-technical-review-v1` withou
 2026-10-07 for the exact fabricated #374 four-variant template at
 `1ef98d055cb10ed7ff4a84b7426a9197b638c779`. Its sanitized executable receipt is
 `docs/testing/driver-catalog-admission-v1.json`; it records the accepted scope/compositions, limits and
-hashes of the reviewed template, band/formula and candidate implementation sources. Those four sources
-remain equivalent to the reviewed source after normalizing CRLF to LF for Windows checkouts. A material change fails the check and requires
-renewed review; neither test code nor a new hash is a replacement maintainer decision.
+hashes of the reviewed template, band/formula and candidate implementation sources, under their
+original `ApexRacers.*` paths. Those four sources remain equivalent to the reviewed source after
+normalizing CRLF to LF for Windows checkouts and undoing the `Fennec.Insights` rename on `using` and
+`namespace` lines ([suite issue #37](https://github.com/jwh3times/fennec-racing/issues/37)). Any
+other change fails the check and requires renewed review; neither test code nor a new hash is a
+replacement maintainer decision.
 
 `AdmittedCatalogTests` consumes that receipt, creates a fresh isolated original evidence copy/purpose
 and independently current history, and exercises the product protected publication executor through
