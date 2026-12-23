@@ -1,6 +1,7 @@
 using Fennec.Insights.Data;
 using Azure.Identity;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
 
 namespace Fennec.Insights.Api.Services;
 
@@ -27,8 +28,9 @@ namespace Fennec.Insights.Api.Services;
 /// </summary>
 public static class DataProtectionRegistration
 {
-    /// <summary>The isolation name every API process shares. Changing it invalidates every outstanding link.</summary>
-    public const string ApplicationName = "ApexRacers";
+    /// <summary>The isolation name every API process shares. Changing it invalidates every outstanding
+    /// link, unless <see cref="AccountLinkProtection"/> goes on reading the old name.</summary>
+    public const string ApplicationName = "Fennec.Insights";
 
     /// <summary>
     /// The Key Vault key that wraps the key ring, as a key identifier
@@ -62,6 +64,14 @@ public static class DataProtectionRegistration
 
         if (keyUri is not null)
             builder.ProtectKeysWithAzureKeyVault(keyUri, new DefaultAzureCredential());
+
+        // Replaces the provider registered above, which it wraps.
+        var framework = services.Last(d => d.ServiceType == typeof(IDataProtectionProvider)).ImplementationFactory
+            ?? throw new InvalidOperationException("Data Protection no longer registers its provider through a factory.");
+        services.AddSingleton<IDataProtectionProvider>(provider => new AccountLinkProtection(
+            (IDataProtectionProvider)framework(provider),
+            provider.GetRequiredService<IKeyManager>(),
+            provider.GetRequiredService<ILoggerFactory>()));
 
         return builder;
     }

@@ -28,7 +28,7 @@ namespace Fennec.Insights.Api.Services;
 /// name. Cookies are not origin-isolated: anything able to set a cookie on the registrable parent
 /// domain (a compromised sibling subdomain, or an active network attacker against any plain-HTTP
 /// host under it — a <c>Secure</c> cookie can still be overwritten from an insecure origin) could
-/// otherwise plant <c>apexracers_device=…; Domain=&lt;parent&gt;</c>. The browser would then send two
+/// otherwise plant <c>fennec_insights_device=…; Domain=&lt;parent&gt;</c>. The browser would then send two
 /// cookies of that name and which one wins is decided by header ordering this application does not
 /// control. The damage would be quiet: the Driver's real cookie is shadowed, the exemption silently
 /// never applies, and because a renewal only happens when the presented value resolves to this
@@ -56,13 +56,13 @@ namespace Fennec.Insights.Api.Services;
 public static class KnownDeviceCookie
 {
     /// <summary>Name used wherever the cookie can be marked <c>Secure</c> — i.e. every real deployment.</summary>
-    public const string SecureName = "__Host-apexracers_device";
+    public const string SecureName = "__Host-fennec_insights_device";
 
     /// <summary>
     /// Name used only in Development over plain HTTP, where a <c>__Host-</c> cookie would be refused
     /// by the browser and the exemption would appear broken for reasons nothing reports.
     /// </summary>
-    public const string DevelopmentName = "apexracers_device";
+    public const string DevelopmentName = "fennec_insights_device";
 
     /// <summary>Whether this environment can set a <c>Secure</c> cookie.</summary>
     public static bool IsSecure(IWebHostEnvironment env) => !env.IsDevelopment();
