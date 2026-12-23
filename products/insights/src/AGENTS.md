@@ -2,8 +2,11 @@
 
 Part of the agent guide: the root `AGENTS.md` holds the ground rules, development flow, commands and
 testing rules; this file holds the backend architecture, and loads when work touches `src/`. Edit
-this file, not `src/CLAUDE.md`. Pattern detail stays in the `dotnet-api` and `postgres-specialist`
-agents.
+this file, not `src/CLAUDE.md`. Where it sends you to the `dotnet-api`, `postgres-specialist` or
+`azure-infrastructure` agent for a rule, read the
+[pinned source briefs](https://github.com/jwh3times/apexracers/tree/a152fe3d409ddf8d43109faeef7ebdf701d623df/.claude/agents):
+the suite's own briefs don't carry that detail. The pinned ones use the names from before the
+[changes since the import](../IMPORT.md#changes-since-the-import).
 
 ## API request flow
 
