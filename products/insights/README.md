@@ -1,10 +1,11 @@
 # Fennec Insights
 
-This [migration snapshot](IMPORT.md) keeps the original ApexRacers identifiers.
+This [migration snapshot](IMPORT.md) builds and runs as Fennec Insights. Sign-in, email and page
+branding still carry ApexRacers names.
 Run commands from `products/insights/` unless indicated. The [glossary](GLOSSARY.md)
 defines the domain terms. Use isolated synthetic data for local tests.
 
-Lap time percentile tracking and car recommendations for iRacing weekly series. ApexRacers aggregates iRacing lap time data and shows where you rank by percentile against the full field — so you can pick the car where you are most competitive.
+Lap time percentile tracking and car recommendations for iRacing weekly series. Fennec Insights aggregates iRacing lap time data and shows where you rank by percentile against the full field — so you can pick the car where you are most competitive.
 
 Driver authorization is being integrated. Eligible Demo views remain available, but legacy Real
 Driver workflows and telemetry upload/lap routes return unavailable; account, catalog, series and
@@ -27,16 +28,16 @@ independently current enforcement and release history remain required.
 
 ## Repo structure
 
-| Path                        | Description                                                                |
-| --------------------------- | -------------------------------------------------------------------------- |
-| `src/Fennec.Insights.Core/`      | Domain models shared across all projects                                   |
-| `src/Fennec.Insights.Data/`      | EF Core DbContext, entity configurations, and migrations                   |
-| `src/Fennec.Insights.Api/`       | ASP.NET Core Web API (controllers, services, auth)                         |
-| `src/Fennec.Insights.Ingestion/` | Background worker that pulls data from the iRacing API                     |
-| `src/Fennec.Insights.Seeder/`    | CLI tool that seeds synthetic lap time data (idempotent)                   |
-| `src/Fennec.Insights.Tests/`     | xUnit unit and PostgreSQL integration tests                                |
-| `web/`                      | Vite + React + TypeScript frontend                                         |
-| `docs/`                     | Public product, roadmap, and documentation-index pages                     |
+| Path                             | Description                                              |
+| -------------------------------- | -------------------------------------------------------- |
+| `src/Fennec.Insights.Core/`      | Domain models shared across all projects                 |
+| `src/Fennec.Insights.Data/`      | EF Core DbContext, entity configurations, and migrations |
+| `src/Fennec.Insights.Api/`       | ASP.NET Core Web API (controllers, services, auth)       |
+| `src/Fennec.Insights.Ingestion/` | Background worker that pulls data from the iRacing API   |
+| `src/Fennec.Insights.Seeder/`    | CLI tool that seeds synthetic lap time data (idempotent) |
+| `src/Fennec.Insights.Tests/`     | xUnit unit and PostgreSQL integration tests              |
+| `web/`                           | Vite + React + TypeScript frontend                       |
+| `docs/`                          | Public product, roadmap, and documentation-index pages   |
 
 ## Prerequisites
 
@@ -70,7 +71,12 @@ local development.
 docker compose up -d postgres pgadmin
 ```
 
-PostgreSQL will be available on `localhost:5432`. pgAdmin is available at `http://localhost:5050` (login: `admin@apexracers.gg` / `admin`).
+PostgreSQL will be available on `localhost:5432`. pgAdmin is available at `http://localhost:5050` (login: `admin@fennecracing.com` / `admin`).
+
+The local database and role are both `fennec_insights`. PostgreSQL creates them only on an empty
+volume, so a volume from before the rename still holds `apexracers`. With the old names in `.env`
+the containers can still use it, but commands run on the host and the browser tests expect the new
+ones. Removing the volume starts fresh and deletes its data.
 
 ### 3. Apply database migrations
 
@@ -192,8 +198,8 @@ All ports used across the project's config files (`docker-compose.yml`, `Dockerf
 | `5000` | API (local `dotnet run`) | `launchSettings.json`, `vite.config.ts` (proxy fallback)                                            | Default when running the API directly                                   |
 | `5173` | Vite dev server          | `vite.config.ts` (`server.port`, `strictPort`)                                                      | Fails if the port is taken; the API's `ViteDev` CORS origin expects it  |
 | `4173` | Vite preview             | `vite.config.ts` (`preview.port`, `strictPort`)                                                     | `npm run preview`; fails if the port is taken                           |
-| `8185` | Privacy test host        | `web/playwright.privacy.config.ts`, `src/Fennec.Insights.Tests/References/BrowserFixture.cs`             | Synthetic browser/privacy rehearsal only                                |
-| `8186` | BrowserDemoHost          | `web/playwright.privacy.config.ts`, `src/Fennec.Insights.Tests/References/BrowserDemoHost.cs`            | Synthetic browser/privacy rehearsal only                                |
+| `8185` | Privacy test host        | `web/playwright.privacy.config.ts`, `src/Fennec.Insights.Tests/References/BrowserFixture.cs`        | Synthetic browser/privacy rehearsal only                                |
+| `8186` | BrowserDemoHost          | `web/playwright.privacy.config.ts`, `src/Fennec.Insights.Tests/References/BrowserDemoHost.cs`       | Synthetic browser/privacy rehearsal only                                |
 | `443`  | API (cloud deployment)   | `web/.env.cloud`                                                                                    | Configure with the maintainer-provided cloud API base URL.              |
 
 The ingestion worker (`ingestion.Dockerfile`) exposes no port — it is a background worker with no HTTP listener.
@@ -207,7 +213,7 @@ inspector or extra test host) takes the lowest unused number in the private bloc
 
 Every Docker host port is parameterized (`${VAR:-default}`), so only the host-side
 mapping ever moves — container ports, the Dockerfile, and the deployed Azure image
-are untouched. To shift ApexRacers off its defaults when another local stack holds
+are untouched. To shift Fennec Insights off its defaults when another local stack holds
 one of them, set `POSTGRES_PORT` / `API_PORT` / `PGADMIN_PORT` in `.env`.
 
 Request flow by mode (the frontend always talks to Vite on `5173`, which proxies `/api` onward):

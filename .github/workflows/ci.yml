@@ -91,12 +91,12 @@ jobs:
       postgres:
         image: postgres:18-alpine
         env:
-          POSTGRES_DB: apexracers
-          POSTGRES_USER: apexracers
+          POSTGRES_DB: fennec_insights
+          POSTGRES_USER: fennec_insights
           POSTGRES_PASSWORD: postgres
         ports:
           - 5432:5432
-        options: --health-cmd "pg_isready -U apexracers" --health-interval 5s --health-timeout 5s --health-retries 10
+        options: --health-cmd "pg_isready -U fennec_insights" --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       DRIVER_PRIVACY_EVIDENCE_DIR: ${{ github.workspace }}/TestResults/privacy
     steps:
@@ -156,9 +156,9 @@ jobs:
         env:
           ASPNETCORE_ENVIRONMENT: Development
           ASPNETCORE_URLS: http://localhost:8080
-          DATABASE_CONNECTION_STRING: Host=localhost;Port=5432;Database=apexracers;Username=apexracers;Password=postgres
+          DATABASE_CONNECTION_STRING: Host=localhost;Port=5432;Database=fennec_insights;Username=fennec_insights;Password=postgres
           JWT_SIGNING_KEY: ci-e2e-signing-key-not-a-secret-0123456789abcdef
-          E2E_DATABASE_URL: postgresql://apexracers:postgres@localhost:5432/apexracers
+          E2E_DATABASE_URL: postgresql://fennec_insights:postgres@localhost:5432/fennec_insights
           E2E_DEMO: "1"
           DEV_MAIL_DROP_PATH: ${{ runner.temp }}/mail
           E2E_MAIL_DIR: ${{ runner.temp }}/mail

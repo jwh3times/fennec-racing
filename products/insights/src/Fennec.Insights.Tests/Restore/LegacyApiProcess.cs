@@ -96,7 +96,7 @@ internal sealed class LegacyApiProcess(Process child, HttpClient client) : IAsyn
         var jwt = JwtSettings.FromConfiguration(ReferenceActors.Configuration);
         info.Environment["JWT_SIGNING_KEY"] = jwt.SigningKey; info.Environment["JWT_ISSUER"] = jwt.Issuer; info.Environment["JWT_AUDIENCE"] = jwt.Audience;
         var child = Process.Start(info)!;
-        if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("APEXRACERS_COST_PROBE_DIR")))
+        if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("FENNEC_INSIGHTS_COST_PROBE_DIR")))
             FixtureCostProbe.ProcessResource(child.Id);
         _ = child.StandardOutput.ReadToEndAsync(ct); _ = child.StandardError.ReadToEndAsync(ct);
         var host = new LegacyApiProcess(child, new(new SocketsHttpHandler { UseProxy = false }) { BaseAddress = new($"http://127.0.0.1:{port}") });

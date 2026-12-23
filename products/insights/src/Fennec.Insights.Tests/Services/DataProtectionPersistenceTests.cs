@@ -23,7 +23,7 @@ namespace Fennec.Insights.Tests.Services;
 public class DataProtectionPersistenceTests(PostgreSqlFixture postgres)
 {
     private static ServiceProvider BuildApiProcess(DbContextOptions<AppDbContext> dbOptions) =>
-        BuildProcess(dbOptions, services => services.AddApexRacersDataProtection(LocalConfiguration));
+        BuildProcess(dbOptions, services => services.AddInsightsDataProtection(LocalConfiguration));
 
     // Local Compose and CI: no Key Vault, so the key ring is stored without a key-encryption key.
     private static readonly IConfiguration LocalConfiguration = new ConfigurationBuilder().Build();
@@ -142,7 +142,7 @@ public class DataProtectionPersistenceTests(PostgreSqlFixture postgres)
         var deployed = Settings(("AZURE_KEY_VAULT_URL", "https://example-vault.vault.azure.net"));
 
         var error = Assert.Throws<InvalidOperationException>(() =>
-            new ServiceCollection().AddApexRacersDataProtection(deployed));
+            new ServiceCollection().AddInsightsDataProtection(deployed));
 
         Assert.Contains(DataProtectionRegistration.KeyIdVariable, error.Message);
     }
@@ -155,7 +155,7 @@ public class DataProtectionPersistenceTests(PostgreSqlFixture postgres)
         var configured = Settings((DataProtectionRegistration.KeyIdVariable, keyId));
 
         var error = Assert.Throws<InvalidOperationException>(() =>
-            new ServiceCollection().AddApexRacersDataProtection(configured));
+            new ServiceCollection().AddInsightsDataProtection(configured));
 
         Assert.Contains(DataProtectionRegistration.KeyIdVariable, error.Message);
     }
@@ -167,7 +167,7 @@ public class DataProtectionPersistenceTests(PostgreSqlFixture postgres)
             ("AZURE_KEY_VAULT_URL", "https://example-vault.vault.azure.net"),
             (DataProtectionRegistration.KeyIdVariable, "https://example-vault.vault.azure.net/keys/data-protection"));
 
-        var builder = new ServiceCollection().AddApexRacersDataProtection(configured);
+        var builder = new ServiceCollection().AddInsightsDataProtection(configured);
 
         Assert.NotNull(builder);
     }

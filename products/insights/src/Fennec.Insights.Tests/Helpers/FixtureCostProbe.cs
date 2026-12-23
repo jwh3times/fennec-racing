@@ -14,7 +14,7 @@ internal static class FixtureCostProbe
 
     public static IDisposable Begin(string phase)
     {
-        var directory = Environment.GetEnvironmentVariable("APEXRACERS_COST_PROBE_DIR");
+        var directory = Environment.GetEnvironmentVariable("FENNEC_INSIGHTS_COST_PROBE_DIR");
         if (string.IsNullOrEmpty(directory)) return Noop.Instance;
         return BeginAt(directory, phase);
     }
@@ -37,7 +37,7 @@ internal static class FixtureCostProbe
 
     public static void TestcontainersSessionResource()
     {
-        if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("APEXRACERS_COST_PROBE_DIR"))) return;
+        if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("FENNEC_INSIGHTS_COST_PROBE_DIR"))) return;
         Resource("testcontainers-session",
             DotNet.Testcontainers.Containers.ResourceReaper.DefaultSessionId.ToString("D"));
     }
@@ -52,7 +52,7 @@ internal static class FixtureCostProbe
     {
         if (containerId.Length != 64 || containerId.Any(c => !char.IsAsciiHexDigit(c)))
         { Console.Error.WriteLine("FIXTURE_COST_PROBE_INVALID ContainerResource"); return; }
-        var directory = Environment.GetEnvironmentVariable("APEXRACERS_COST_PROBE_DIR");
+        var directory = Environment.GetEnvironmentVariable("FENNEC_INSIGHTS_COST_PROBE_DIR");
         if (!string.IsNullOrEmpty(directory))
             Write(directory, new { schemaVersion = 1, processId = Environment.ProcessId,
                 eventType = "resource", kind = "container", id = containerId, port, lifecycle,
@@ -61,7 +61,7 @@ internal static class FixtureCostProbe
 
     private static void Resource(string kind, string id)
     {
-        var directory = Environment.GetEnvironmentVariable("APEXRACERS_COST_PROBE_DIR");
+        var directory = Environment.GetEnvironmentVariable("FENNEC_INSIGHTS_COST_PROBE_DIR");
         if (!string.IsNullOrEmpty(directory))
             Write(directory, new { schemaVersion = 1, processId = Environment.ProcessId,
                 eventType = "resource", kind, id, ticks = Stopwatch.GetTimestamp(), frequency = Stopwatch.Frequency, utc = DateTimeOffset.UtcNow });

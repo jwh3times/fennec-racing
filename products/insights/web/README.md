@@ -3,7 +3,7 @@
 Run commands in `products/insights/web/` unless stated otherwise. Workflow
 names describe the [original repository](https://github.com/jwh3times/apexracers).
 
-React + TypeScript + Vite frontend for ApexRacers. All `/api` requests are proxied to the backend API by the Vite dev server.
+React + TypeScript + Vite frontend for Fennec Insights. All `/api` requests are proxied to the backend API by the Vite dev server.
 
 ## Tech stack
 

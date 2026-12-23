@@ -11,7 +11,7 @@ public class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<AppDbConte
         // the variable set. DATABASE_CONNECTION_STRING must be set for database update.
         var connectionString =
             Environment.GetEnvironmentVariable("DATABASE_CONNECTION_STRING")
-            ?? "Host=localhost;Port=5432;Database=apexracers;Username=apexracers;Password=devpassword";
+            ?? "Host=localhost;Port=5432;Database=fennec_insights;Username=fennec_insights;Password=devpassword";
 
         var options = new DbContextOptionsBuilder<AppDbContext>()
             .UseNpgsql(connectionString, o => o.MigrationsHistoryTable("__EFMigrationsHistory", "iracing"))

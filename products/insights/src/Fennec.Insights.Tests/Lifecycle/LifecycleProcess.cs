@@ -44,7 +44,7 @@ internal sealed class LifecycleProcess(Process process, Uri address, Guid incarn
         info.Environment["DRIVER_BROWSER_PORT"] = port.ToString();
         if (reference) info.Environment["DRIVER_REFERENCE_PROVENANCE"] = provenance.ToString();
         var process = Process.Start(info) ?? throw new InvalidOperationException("Synthetic lifecycle host did not start.");
-        if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("APEXRACERS_COST_PROBE_DIR")))
+        if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("FENNEC_INSIGHTS_COST_PROBE_DIR")))
             FixtureCostProbe.ProcessResource(process.Id);
         var stderr = process.StandardError.ReadToEndAsync(ct);
         try

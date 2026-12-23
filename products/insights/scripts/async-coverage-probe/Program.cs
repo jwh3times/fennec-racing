@@ -102,7 +102,7 @@ finally
 
 static void Resource(string kind, string id, string? lifecycle = null)
 {
-    var path = Environment.GetEnvironmentVariable("APEXRACERS_COST_PROBE_DIR");
+    var path = Environment.GetEnvironmentVariable("FENNEC_INSIGHTS_COST_PROBE_DIR");
     if (path is null) return;
     Directory.CreateDirectory(path);
     File.AppendAllText(Path.Combine(path, "diagnostic-phases.jsonl"), JsonSerializer.Serialize(new

@@ -46,14 +46,14 @@ def test_environment(directory):
     env['TESTINGPLATFORM_PIPE_DIRECTORY'] = temporary
     for key, leaf in [('DOTNET_CLI_HOME', 'cli'), ('NUGET_PACKAGES', 'nuget'),
                       ('MSBuildUserExtensionsPath', 'msbuild'), ('DRIVER_PRIVACY_EVIDENCE_DIR', 'evidence'),
-                      ('APEXRACERS_COST_PROBE_DIR', 'phases'), ('PUBLICATION_REHEARSAL_ARTIFACTS', 'publication')]:
+                      ('FENNEC_INSIGHTS_COST_PROBE_DIR', 'phases'), ('PUBLICATION_REHEARSAL_ARTIFACTS', 'publication')]:
         target = directory / leaf
         target.mkdir(parents=True, exist_ok=False)
         env[key] = str(target)
     write(directory / 'environment-paths-original.json',
           {key: env[key] for key in ('TMPDIR', 'TESTINGPLATFORM_PIPE_DIRECTORY', 'DOTNET_CLI_HOME',
                                     'NUGET_PACKAGES', 'MSBuildUserExtensionsPath', 'DRIVER_PRIVACY_EVIDENCE_DIR',
-                                    'APEXRACERS_COST_PROBE_DIR', 'PUBLICATION_REHEARSAL_ARTIFACTS')})
+                                    'FENNEC_INSIGHTS_COST_PROBE_DIR', 'PUBLICATION_REHEARSAL_ARTIFACTS')})
     return env
 
 

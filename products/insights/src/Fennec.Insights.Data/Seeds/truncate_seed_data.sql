@@ -8,7 +8,7 @@
 --
 -- Run via Docker:
 --   Get-Content src\Fennec.Insights.Data\Seeds\truncate_seed_data.sql |
---     docker compose exec -T postgres psql -U apexracers -d apexracers
+--     docker compose exec -T postgres psql -U fennec_insights -d fennec_insights
 --
 -- Run against a direct connection:
 --   psql $DATABASE_CONNECTION_STRING -f src/Fennec.Insights.Data/Seeds/truncate_seed_data.sql

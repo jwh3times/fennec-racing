@@ -173,7 +173,7 @@ The output directory must not exist. Defaults are three alternating pairs. The r
 current invocation through completion, then refuses subsequent invocations for failed/nonpassing or
 missing cases, changed inputs/build/SDK, invalid probe, failed monitor execution or a coverage-gate
 failure. It never retries a test. Sampler availability errors remain visible for interpretation.
-`APEXRACERS_COST_PROBE_DIR` enables C# spans; unset means no probe writes. Only numeric owned-process
+`FENNEC_INSIGHTS_COST_PROBE_DIR` enables C# spans; unset means no probe writes. Only numeric owned-process
 and container samples are collected. Each command receives its own `DRIVER_PRIVACY_EVIDENCE_DIR`.
 
 Originals remain locally under `TestResults/fixture-cost-404-matched` and the separately bound

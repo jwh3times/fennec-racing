@@ -24,7 +24,8 @@ export default defineConfig({
     // Locally (CI unset), reuseExistingServer attaches to `docker compose up` on :8080
     // and this command is never run. In CI, reuseExistingServer is false so Playwright
     // always starts a fresh server and fails loudly if :8080 is unexpectedly occupied.
-    command: 'dotnet run --configuration Release --no-launch-profile --project src/Fennec.Insights.Api',
+    command:
+      'dotnet run --configuration Release --no-launch-profile --project src/Fennec.Insights.Api',
     cwd: '..',
     url: baseURL,
     timeout: 240_000,

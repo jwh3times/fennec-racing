@@ -111,7 +111,7 @@ leaderboard results. Unqualified `Rank` is not an ApexRacers response-field name
 the distinction among Recommendation Rank, Standing, and Percentile Rank.
 
 **Development API docs:** `Microsoft.AspNetCore.OpenApi` generates the `v1` document at
-`/openapi/v1.json`, with title `ApexRacers API` and version `v1`; `Scalar.AspNetCore` serves its
+`/openapi/v1.json`, with title `Fennec Insights API` and version `v1`; `Scalar.AspNetCore` serves its
 interactive reference at `/scalar/v1`. Both endpoints are mapped only inside
 `app.Environment.IsDevelopment()` and are exempt from rate limiting. The API project's documentation
 stack is `Microsoft.AspNetCore.OpenApi` + `Scalar.AspNetCore`; package versions remain centrally

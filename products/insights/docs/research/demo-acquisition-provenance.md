@@ -26,7 +26,7 @@ return the established unavailable response without touching even a configured S
 An unseeded follow target is unavailable; supported Demo follows derive their fictional
 name from synthetic evidence rather than accepting a caller-supplied Driver name.
 
-The response header `X-ApexRacers-Driver-Evidence-Namespace` reports the selected Driver
+The response header `X-Fennec-Insights-Driver-Evidence-Namespace` reports the selected Driver
 evidence namespace (`demo`, `real`, `unavailable`). It describes request selection, not the
 origin of account fields or Uploaded Laps, and is not a processing or publication grant.
 The persistent Demo banner remains the product-facing synthetic-data label.

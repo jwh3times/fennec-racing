@@ -79,7 +79,7 @@ builder.Services.AddOpenApi("v1", options =>
 {
     options.AddDocumentTransformer((document, _, _) =>
     {
-        document.Info.Title = "ApexRacers API";
+        document.Info.Title = "Fennec Insights API";
         document.Info.Version = "v1";
         return Task.CompletedTask;
     });
@@ -149,7 +149,7 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
 
 // Those tokens are protected by the Data Protection key ring, which is kept in the database so a
 // link sent before a restart or scale-to-zero still works after it — see DataProtectionRegistration.
-builder.Services.AddApexRacersDataProtection(builder.Configuration);
+builder.Services.AddInsightsDataProtection(builder.Configuration);
 
 // Per-IP fixed-window rate limit on the auth endpoints — a second, transport-level
 // layer of brute-force protection in front of the per-account lockout above.
@@ -458,7 +458,7 @@ if (app.Environment.IsDevelopment())
     app.MapScalarApiReference((options, context) =>
         {
             var nonce = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
-            options.WithTitle("ApexRacers API v1")
+            options.WithTitle("Fennec Insights API v1")
                 .WithOpenApiRoutePattern("/openapi/{documentName}.json")
                 .DisableDefaultFonts()
                 .DisableAgent()

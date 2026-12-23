@@ -214,7 +214,7 @@ def main():
         if inventory() != expected_build or sdk_inventory() != expected_sdk:
             raise ValueError("Source/build inventory changed before original run")
         env = os.environ.copy()
-        env["APEXRACERS_COST_PROBE_DIR"] = str(probe)
+        env["FENNEC_INSIGHTS_COST_PROBE_DIR"] = str(probe)
         env["DRIVER_PRIVACY_EVIDENCE_DIR"] = str(directory / "artifacts")
         command = ["dotnet", "test", "--project", "src/Fennec.Insights.Tests/Fennec.Insights.Tests.csproj", "--configuration", "Release", "--no-build", "--report-xunit-trx", "--report-xunit-trx-filename", "backend.trx", "--results-directory", str(directory)]
         if coverage:

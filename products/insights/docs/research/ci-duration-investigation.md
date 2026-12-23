@@ -203,7 +203,7 @@ that no probe changes remained in test source. Its instrumented runs were never 
 unchanged-build privacy evidence. Script analysis was checked against all four retained reports and
 their identical case counts, outcomes and inventory hashes; no full acceptance rerun is claimed.
 
-New phase measurements need no patch. Setting `APEXRACERS_COST_PROBE_DIR` enables the permanent
+New phase measurements need no patch. Setting `FENNEC_INSIGHTS_COST_PROBE_DIR` enables the permanent
 `FixtureCostProbe` spans, which cover the same phases as `database.create`, `history.genesis`,
 `schema.migrations`, `seed.authority-copy-operating` and `host.ready`; leaving it unset writes
 nothing. Use the runner and analyser in the

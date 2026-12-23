@@ -383,7 +383,7 @@ def environment(directory):
         env[key] = temporary
     for key, leaf in [('DOTNET_CLI_HOME', 'cli'), ('NUGET_PACKAGES', 'nuget'),
                       ('MSBuildUserExtensionsPath', 'msbuild'), ('DRIVER_PRIVACY_EVIDENCE_DIR', 'evidence'),
-                      ('APEXRACERS_COST_PROBE_DIR', 'phases'), ('PUBLICATION_REHEARSAL_ARTIFACTS', 'publication')]:
+                      ('FENNEC_INSIGHTS_COST_PROBE_DIR', 'phases'), ('PUBLICATION_REHEARSAL_ARTIFACTS', 'publication')]:
         target = directory / leaf
         target.mkdir()
         env[key] = str(target)
@@ -391,7 +391,7 @@ def environment(directory):
     env['MSBUILDDISABLENODEREUSE'] = '1'
     write(directory / 'environment-paths-original.json', {key: env[key] for key in
           ('TMPDIR', 'TESTINGPLATFORM_PIPE_DIRECTORY', 'DOTNET_CLI_HOME', 'NUGET_PACKAGES',
-           'MSBuildUserExtensionsPath', 'DRIVER_PRIVACY_EVIDENCE_DIR', 'APEXRACERS_COST_PROBE_DIR',
+           'MSBuildUserExtensionsPath', 'DRIVER_PRIVACY_EVIDENCE_DIR', 'FENNEC_INSIGHTS_COST_PROBE_DIR',
            'PUBLICATION_REHEARSAL_ARTIFACTS', 'DOTNET_CLI_USE_MSBUILD_SERVER', 'MSBUILDDISABLENODEREUSE')})
     return env
 

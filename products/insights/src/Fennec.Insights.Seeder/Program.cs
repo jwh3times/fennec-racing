@@ -19,7 +19,7 @@ var verifyTeardown = args.Contains("--verify-teardown");
 
 var connectionString =
     config["DATABASE_CONNECTION_STRING"]
-    ?? "Host=localhost;Port=5432;Database=apexracers;Username=apexracers;Password=devpassword";
+    ?? "Host=localhost;Port=5432;Database=fennec_insights;Username=fennec_insights;Password=devpassword";
 
 var options = new DbContextOptionsBuilder<AppDbContext>()
     .UseNpgsql(connectionString, o => o.MigrationsHistoryTable("__EFMigrationsHistory", "iracing"))
@@ -27,7 +27,7 @@ var options = new DbContextOptionsBuilder<AppDbContext>()
 
 await using var db = new AppDbContext(options, new IRacingDataScope(DataProvenance.Demo));
 
-Console.WriteLine("ApexRacers Seeder — connecting to database…");
+Console.WriteLine("Fennec Insights Seeder — connecting to database…");
 
 // Ensure the schema exists before seeding (idempotent — the same migrations the API
 // applies at startup). Lets the Seeder run against a fresh database in CI before the

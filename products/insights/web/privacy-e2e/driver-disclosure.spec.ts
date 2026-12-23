@@ -237,14 +237,14 @@ test('ordinary startup preserves useful credential-free Demo without granting Re
   await expect(page.getByText('Clean Driver', { exact: true })).toBeVisible();
   const headers = {
     Authorization: `Bearer ${token}`,
-    'X-ApexRacers-Driver-Evidence-Namespace': 'real',
+    'X-Fennec-Insights-Driver-Evidence-Namespace': 'real',
   };
   const profile = await page.request.get('http://127.0.0.1:8186/api/users/me/profile-stats', {
     headers,
   });
   expect(profile.status()).toBe(200);
   expect(profile.headers()['cache-control']).toContain('no-store');
-  expect(profile.headers()['x-apexracers-driver-evidence-namespace']).toBe('demo');
+  expect(profile.headers()['x-fennec-insights-driver-evidence-namespace']).toBe('demo');
   expect(((await profile.json()) as { driverName: string }).driverName).toBe('Demo Driver');
   const owner = await page.request.get('http://127.0.0.1:8186/api/drivers/scoped/personal', {
     headers,
@@ -314,7 +314,7 @@ test('ordinary startup preserves useful credential-free Demo without granting Re
   }
   expect(initialResponse.status()).toBe(200);
   expect(initialResponse.headers()['cache-control']).toContain('no-store');
-  expect(initialResponse.headers()['x-apexracers-driver-evidence-namespace']).toBe('demo');
+  expect(initialResponse.headers()['x-fennec-insights-driver-evidence-namespace']).toBe('demo');
   const initial = (await initialResponse.json()) as CarAnalytics[];
   expect(initial.length).toBeGreaterThan(0);
 
@@ -408,7 +408,7 @@ test('ordinary startup preserves useful credential-free Demo without granting Re
     const replacement = await replacementResponse;
     expect(replacement.status()).toBe(200);
     expect(replacement.headers()['cache-control']).toContain('no-store');
-    expect(replacement.headers()['x-apexracers-driver-evidence-namespace']).toBe('demo');
+    expect(replacement.headers()['x-fennec-insights-driver-evidence-namespace']).toBe('demo');
     await expectCoherentAnalytics((await replacement.json()) as CarAnalytics[], 'v1:1:63');
   } finally {
     releaseSelection();

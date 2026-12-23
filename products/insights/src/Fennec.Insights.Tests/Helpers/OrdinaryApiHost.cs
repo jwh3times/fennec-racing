@@ -36,8 +36,9 @@ internal sealed class OrdinaryApiHost(Process child, HttpClient client, string c
 
     /// <summary>Creates a fresh database on the fixture and starts the API over it. The API applies
     /// every migration on startup; <paramref name="applicationName"/> labels its sessions in
-    /// <c>pg_stat_activity</c>.</summary>
-    public static async Task<OrdinaryApiHost> StartAsync(PostgreSqlFixture postgres, string applicationName, CancellationToken ct)
+    /// <c>pg_stat_activity</c>. <paramref name="environment"/> adds settings to the API process.</summary>
+    public static async Task<OrdinaryApiHost> StartAsync(PostgreSqlFixture postgres, string applicationName, CancellationToken ct,
+        Dictionary<string, string>? environment = null)
     {
         var initial = await postgres.CreateOptionsAsync(ct);
         await using var empty = new AppDbContext(initial);
@@ -47,7 +48,7 @@ internal sealed class OrdinaryApiHost(Process child, HttpClient client, string c
         }.ConnectionString;
         await empty.Database.EnsureDeletedAsync(ct);
         var options = new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connection).Options;
-        return await StartAsync(connection, options, ct);
+        return await StartAsync(connection, options, ct, environment);
     }
 
     /// <summary>Starts the API over a disposable database that already exists, for a test that
@@ -55,7 +56,8 @@ internal sealed class OrdinaryApiHost(Process child, HttpClient client, string c
     public static Task<OrdinaryApiHost> StartOverAsync(string connection, CancellationToken ct) =>
         StartAsync(connection, new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connection).Options, ct);
 
-    private static async Task<OrdinaryApiHost> StartAsync(string connection, DbContextOptions<AppDbContext> options, CancellationToken ct)
+    private static async Task<OrdinaryApiHost> StartAsync(string connection, DbContextOptions<AppDbContext> options, CancellationToken ct,
+        Dictionary<string, string>? environment = null)
     {
         var target = new NpgsqlConnectionStringBuilder(connection);
         if (target.Host != "127.0.0.1" || target.Database is not { } database
@@ -87,8 +89,10 @@ internal sealed class OrdinaryApiHost(Process child, HttpClient client, string c
             "GLOBAL_RATE_LIMIT_PERMIT_PER_MINUTE", "SIGNIN_MAX_FAILURES_PER_ADDRESS",
             "SIGNIN_MAX_FAILURES_PER_ADDRESS_UNDER_ATTACK", "SIGNIN_ACCOUNT_HIGH_WATER_FAILURES",
             "SIGNIN_ADDRESS_WINDOW_MINUTES", "SIGNIN_ACCOUNT_WINDOW_MINUTES", "SIGNIN_NOTICE_INTERVAL_MINUTES",
-            "IRACING_USERNAME", "IRACING_PASSWORD", "IRACING_CLIENT_ID", "IRACING_CLIENT_SECRET" })
+            "IRACING_USERNAME", "IRACING_PASSWORD", "IRACING_CLIENT_ID", "IRACING_CLIENT_SECRET",
+            "APPLICATIONINSIGHTS_CONNECTION_STRING" })
             info.Environment.Remove(name);
+        foreach (var (name, value) in environment ?? []) info.Environment[name] = value;
         var child = Process.Start(info)!;
         var host = new OrdinaryApiHost(child, new HttpClient(new SocketsHttpHandler { UseProxy = false, UseCookies = false })
         {

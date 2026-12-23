@@ -8,7 +8,7 @@ namespace Fennec.Insights.Tests.Telemetry;
 
 /// <summary>Keeps <c>web/e2e/fixtures/demo-session.ibt</c> byte-for-byte equal to what
 /// <see cref="FakeIbtBuilder"/> emits, so the committed fixture follows the builder's format. To regenerate
-/// it after a deliberate builder change, run this class with <c>APEXRACERS_WRITE_IBT_FIXTURE=1</c>.</summary>
+/// it after a deliberate builder change, run this class with <c>FENNEC_INSIGHTS_WRITE_IBT_FIXTURE=1</c>.</summary>
 public class E2eIbtFixtureTests
 {
     private const string FixturePath = "web/e2e/fixtures/demo-session.ibt";
@@ -23,7 +23,7 @@ public class E2eIbtFixtureTests
     public void CommittedFixture_MatchesTheBuilder()
     {
         var path = Path.Combine(CatalogAdmission.RepositoryRoot, FixturePath);
-        if (Environment.GetEnvironmentVariable("APEXRACERS_WRITE_IBT_FIXTURE") == "1")
+        if (Environment.GetEnvironmentVariable("FENNEC_INSIGHTS_WRITE_IBT_FIXTURE") == "1")
             File.WriteAllBytes(path, Expected());
 
         Assert.Equal(Expected(), File.ReadAllBytes(path));

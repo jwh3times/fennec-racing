@@ -25,11 +25,11 @@ public class IRacingRequestContextTests
         var scope = new IRacingDataScope();
         var context = new DefaultHttpContext();
         context.Request.Path = "/api/users/me/stats";
-        context.Request.Headers["X-ApexRacers-Driver-Evidence-Namespace"] = "real";
+        context.Request.Headers["X-Fennec-Insights-Driver-Evidence-Namespace"] = "real";
         await new IRacingDataScopeMiddleware(_ => Task.CompletedTask).InvokeAsync(context,
             new IRacingRequestContext(new FeatureFlagEligibility(db), scope));
         Assert.Equal(DataProvenance.Demo, scope.Provenance);
-        Assert.Equal("demo", context.Response.Headers["X-ApexRacers-Driver-Evidence-Namespace"]);
+        Assert.Equal("demo", context.Response.Headers["X-Fennec-Insights-Driver-Evidence-Namespace"]);
     }
 
     [Theory]

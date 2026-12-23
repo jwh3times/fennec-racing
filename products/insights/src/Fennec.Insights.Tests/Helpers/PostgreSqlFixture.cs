@@ -41,7 +41,7 @@ public sealed class PostgreSqlFixture(IMessageSink messageSink)
         await FixtureCostProbe.MeasureAsync("container.initialize", async () => await base.InitializeAsync());
         Databases = new FinishedTestDatabases(Container.GetConnectionString());
         FinishedTestDatabases.Current = Databases;
-        if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("APEXRACERS_COST_PROBE_DIR")))
+        if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("FENNEC_INSIGHTS_COST_PROBE_DIR")))
             FixtureCostProbe.ContainerResource(Container.Id, Container.GetMappedPublicPort(5432), "ready");
     }
 
@@ -49,7 +49,7 @@ public sealed class PostgreSqlFixture(IMessageSink messageSink)
     {
         FinishedTestDatabases.Current = null;
         AdoptPoolOwner(null);
-        var probeEnabled = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("APEXRACERS_COST_PROBE_DIR"));
+        var probeEnabled = !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("FENNEC_INSIGHTS_COST_PROBE_DIR"));
         var containerId = probeEnabled ? Container.Id : "";
         if (probeEnabled) FixtureCostProbe.ContainerResource(containerId, 0, "disposing");
         await FixtureCostProbe.MeasureAsync("container.dispose", async () => await base.DisposeAsyncCore());

@@ -37,7 +37,7 @@ public static class DataProtectionRegistration
     /// </summary>
     public const string KeyIdVariable = "DATA_PROTECTION_KEY_ID";
 
-    public static IDataProtectionBuilder AddApexRacersDataProtection(
+    public static IDataProtectionBuilder AddInsightsDataProtection(
         this IServiceCollection services,
         IConfiguration configuration)
     {

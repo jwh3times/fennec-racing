@@ -5,7 +5,7 @@ import { registerNewUser } from './helpers/users';
 // fixtures/demo-session.ibt is a minimal, syntactically valid .ibt binary from FakeIbtBuilder
 // (src/Fennec.Insights.Tests/Helpers/FakeIbtBuilder.cs): 2 valid laps (90.5 s and 90.501 s) in one
 // Practice Sim Session. E2eIbtFixtureTests keeps it byte-for-byte equal to the builder; run that class with
-// APEXRACERS_WRITE_IBT_FIXTURE=1 to regenerate it after a deliberate builder change.
+// FENNEC_INSIGHTS_WRITE_IBT_FIXTURE=1 to regenerate it after a deliberate builder change.
 // Its Car 9911 and Track 9951 match CiCatalogSeeder's synthetic catalog (--ci).
 // A valid recording is not ownership proof or Personal Analytics Consent. Until
 // telemetry joins protected dispatch, its authorization fence precedes parsing.
@@ -58,7 +58,7 @@ test.describe('telemetry authorization fence', () => {
     const forgedUpload = await page.request.post('/api/telemetry/upload', {
       headers: {
         Authorization: authorization,
-        'X-ApexRacers-Driver-Evidence-Namespace': 'demo',
+        'X-Fennec-Insights-Driver-Evidence-Namespace': 'demo',
       },
       multipart: {
         file: {

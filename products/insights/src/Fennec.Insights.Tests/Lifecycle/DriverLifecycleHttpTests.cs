@@ -99,11 +99,11 @@ public sealed class DriverLifecycleHttpTests(PostgreSqlFixture fixture)
                     """, test.CancellationToken));
             }
             using var forgedGrant = new HttpRequestMessage(HttpMethod.Post, "/grant-real");
-            forgedGrant.Headers.Add("X-ApexRacers-Provenance", "Demo");
+            forgedGrant.Headers.Add("X-Fennec-Insights-Provenance", "Demo");
             using var result = await test.Coordinator.Client.SendAsync(forgedGrant, test.CancellationToken);
             Assert.Equal(HttpStatusCode.BadRequest, result.StatusCode);
             using var request = new HttpRequestMessage(HttpMethod.Get, "/legacy-real");
-            request.Headers.Add("X-ApexRacers-Provenance", "Demo");
+            request.Headers.Add("X-Fennec-Insights-Provenance", "Demo");
             request.Headers.Add("X-IRacing-Source", "Demo");
             using var legacy = await test.Publisher.Client.SendAsync(request, test.CancellationToken);
             Assert.Equal(HttpStatusCode.ServiceUnavailable, legacy.StatusCode);

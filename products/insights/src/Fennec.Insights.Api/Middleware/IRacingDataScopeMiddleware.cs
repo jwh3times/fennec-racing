@@ -17,7 +17,7 @@ public sealed class IRacingDataScopeMiddleware(RequestDelegate next)
             var provenance = await request.SelectAsync(userId, context.RequestAborted);
             // Publication metadata describes the selected Driver-evidence namespace; account
             // fields and Uploaded Laps retain their own meaning. Caller headers cannot select it.
-            context.Response.Headers["X-ApexRacers-Driver-Evidence-Namespace"] = provenance switch
+            context.Response.Headers["X-Fennec-Insights-Driver-Evidence-Namespace"] = provenance switch
             {
                 DataProvenance.Demo => "demo",
                 DataProvenance.Real => "real",
