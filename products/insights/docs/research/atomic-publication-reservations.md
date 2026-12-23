@@ -137,7 +137,7 @@ provider permissions, anonymity or the complete Driver Privacy Contract.
 - Focused verification: 51 distinct Publication cases passed (38 release HTTP cases, one atomic
   review test and 12 existing drain-rehearsal cases). The final strengthened cases were verified
   after the initial namespace run; full Release verification passed all 51 on their common final source.
-- Scenario records are under `src/Fennec.Insights.Tests/bin/Debug/net10.0/TestResults/publication-ledger/`.
+- Scenario records are under `src/ApexRacers.Tests/bin/Debug/net10.0/TestResults/publication-ledger/`.
   Each records its scenario, result, fixture version and actual process/incarnation identifiers.
   Its `SuiteObligations` list names the suite's scope, not obligations proven by every individual case.
 - Final full Release run: **1,228 passed, zero failed/skipped**, 14m34s. TRX execution interval:
@@ -145,7 +145,7 @@ provider permissions, anonymity or the complete Driver Privacy Contract.
   Results are `TestResults/cohort374/backend-tests.trx` and `coverage.cobertura.xml`;
   `context.json` and `code-sources.sha256` retain the local source context and 22-file manifest.
   Release scenario records are under
-  `src/Fennec.Insights.Tests/bin/Release/net10.0/TestResults/publication-ledger/`.
+  `src/ApexRacers.Tests/bin/Release/net10.0/TestResults/publication-ledger/`.
   TRX SHA-256: `DD37D89890621DE4291F9224935851FB92A95A934C1C08E5E078514E58BE72B6`;
   coverage SHA-256: `773BE5DDACAC99A1DCDDD189151AD080E2B5EA18037C788B2B6403BBD5BAF303`.
 - EF reports no pending model changes. Whitespace, source neutrality, generated-agent sync and

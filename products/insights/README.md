@@ -1,7 +1,7 @@
 # Fennec Insights
 
-This [migration snapshot](IMPORT.md) builds and runs as Fennec Insights. Sign-in, email and page
-branding still carry ApexRacers names.
+This [migration snapshot](IMPORT.md) builds and runs as Fennec Insights. Sign-in settings, emails,
+page branding and some guides still carry ApexRacers names.
 Run commands from `products/insights/` unless indicated. The [glossary](GLOSSARY.md)
 defines the domain terms. Use isolated synthetic data for local tests.
 

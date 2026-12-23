@@ -42,7 +42,8 @@ internal static class CatalogAdmission
         Regex.Replace(reviewed, @"^src/ApexRacers\.(Api|Core|Data|Tests)/", "src/Fennec.Insights.$1/");
 
     /// <summary>Undoes only the rename, and only on the lines that can carry a namespace, so the
-    /// digest still covers every other byte the maintainer reviewed.</summary>
+    /// digest still covers every other byte the maintainer reviewed. <c>driver-privacy-contract.py</c>
+    /// applies the same rule: change both together.</summary>
     private static string AsReviewed(string source) =>
         Regex.Replace(source.Replace("\r\n", "\n", StringComparison.Ordinal),
             @"^(using|namespace) Fennec\.Insights\.(Api|Core|Data|Tests)\b", "$1 ApexRacers.$2", RegexOptions.Multiline);

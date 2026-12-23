@@ -35,16 +35,16 @@ def source_fingerprint():
 
 
 def build_inventories():
-    names = ["Fennec.Insights.Api", "Fennec.Insights.Core", "Fennec.Insights.Data", "Fennec.Insights.Ingestion", "Fennec.Insights.Seeder", "Fennec.Insights.Tests"]
-    directories = [ROOT / ("src/" + name + "/bin/Release/net10.0") for name in names]
+    names = ["Api", "Core", "Data", "Ingestion", "Seeder", "Tests"]
+    directories = [ROOT / ("src/Fennec.Insights." + name + "/bin/Release/net10.0") for name in names]
     assemblies = {str(p.relative_to(ROOT)): digest(p) for directory in directories for p in directory.rglob("*.dll")}
     configuration = {str(p.relative_to(ROOT)): digest(p) for directory in directories for p in directory.glob("*")
                      if p.is_file() and (p.name.endswith((".runtimeconfig.json", ".deps.json")) or p.name in {directory.parent.parent.parent.name, directory.parent.parent.parent.name + ".exe"})}
     spa = {str(p.relative_to(ROOT / "web/dist")): digest(p) for p in (ROOT / "web/dist").rglob("*") if p.is_file()}
-    required = {"src/" + name + "/bin/Release/net10.0/" + name + ".dll" for name in names}
-    required |= {"src/Fennec.Insights.Tests/bin/Release/net10.0/" + name + ".dll" for name in names}
-    runtime = {"src/" + name + "/bin/Release/net10.0/" + name + extension
-               for name in ["Fennec.Insights.Api", "Fennec.Insights.Seeder", "Fennec.Insights.Tests"] for extension in [".runtimeconfig.json", ".deps.json"]}
+    required = {"src/Fennec.Insights." + name + "/bin/Release/net10.0/Fennec.Insights." + name + ".dll" for name in names}
+    required |= {"src/Fennec.Insights.Tests/bin/Release/net10.0/Fennec.Insights." + name + ".dll" for name in names}
+    runtime = {"src/Fennec.Insights." + name + "/bin/Release/net10.0/Fennec.Insights." + name + extension
+               for name in ["Api", "Seeder", "Tests"] for extension in [".runtimeconfig.json", ".deps.json"]}
     if not required.issubset(assemblies) or not runtime.issubset(configuration) or "index.html" not in spa or not any(name.startswith("assets/") for name in spa):
         raise ValueError("Complete Release assembly and built-SPA inventories are required")
     return {"compiledReleaseAssemblies": assemblies, "compiledReleaseConfiguration": configuration, "builtSpa": spa}
@@ -125,7 +125,8 @@ def current_path(reviewed):
 
 
 def as_reviewed(source):
-    """Undo only the rename, on the lines that can carry a namespace; the digest covers the rest."""
+    """Undo only the rename, on the lines that can carry a namespace; the digest covers the rest.
+    CatalogAdmission.cs applies the same rule: change both together."""
     return re.sub(rb"^(using|namespace) Fennec\.Insights\.(Api|Core|Data|Tests)\b", rb"\1 ApexRacers.\2",
                   source.replace(b"\r\n", b"\n"), flags=re.M)
 

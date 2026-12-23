@@ -2,7 +2,7 @@
 
 This rehearsal uses [ApexRacers at a152fe3](https://github.com/jwh3times/apexracers/tree/a152fe3d409ddf8d43109faeef7ebdf701d623df).
 The original repository owns releases and deployments until cutover. Its names
-remain in the client, sign-in settings, emails and historical records; the solution
+remain in the client, sign-in settings, emails, some guides and historical records; the solution
 and binaries were [renamed after the import](#changes-since-the-import). Read its workflow
 and infrastructure references in that context. Keep local test data synthetic.
 
@@ -75,14 +75,22 @@ Dependency updates are not listed.
   projects and their folders, namespaces and assemblies changed from `ApexRacers` to
   `Fennec.Insights`. On a refresh, apply the same replacement to the incoming source before
   comparing it: `ApexRacers.<project>` becomes `Fennec.Insights.<project>` for Api, Core, Data,
-  Ingestion, Seeder and Tests, in paths and text. Leave the token issuer and audience, the source
-  projects that `LegacyApiProcess.cs` builds, the changelog and the records in `docs/testing/`
-  other than the privacy matrix.
+  Ingestion, Seeder and Tests, in paths and text, and `ApexRacers.sln` becomes
+  `Fennec.Insights.sln`. Leave the token issuer and audience, the source projects that
+  `LegacyApiProcess.cs` builds, links to the original repository, the changelog and the records in
+  `docs/testing/` other than the privacy matrix. Leave passages about a past run too: the
+  reproduction command in `percentile-history-ownership.md`, the scenario record paths in
+  `atomic-publication-reservations.md`, the report identity in `backend-async-coverage-drift.md`
+  and the input path in `backend-fixture-cost.md`.
+- That replacement misses names written another way. Change these by hand: the patterns in
+  `coverage.runsettings`, the namespace prefix in `MappedEvidenceContract.cs`, the joined paths in
+  `driver-privacy-contract.py`, and the recorded method names that
+  `probe-product-coverage-preservation.py` maps to the current ones.
 - The catalog review receipt keeps its original paths and digests. `CatalogAdmission.cs` and
   `driver-privacy-contract.py` undo the rename on `using` and `namespace` lines before comparing, so
   the four reviewed files must otherwise stay byte-identical.
 - The same issue renames the local and CI database and role to `fennec_insights`, the API reference
-  title, the telemetry role name, the `X-Fennec-Insights-Driver-Evidence-Namespace` header, the
+  title, the telemetry role name, the pgAdmin sign-in email, the `X-Fennec-Insights-Driver-Evidence-Namespace` header, the
   `FENNEC_INSIGHTS_*` test variables and `AddInsightsDataProtection`. It adds
   `CatalogAdmissionTests`, `MappedEvidenceContractTests` and `TelemetryIdentityTests`.
 
