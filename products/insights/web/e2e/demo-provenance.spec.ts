@@ -20,7 +20,7 @@ test.describe('credential-free synthetic Demo provenance', () => {
     await page.goto('/progression');
     const progression = await progressionResponse;
     expect(progression.status()).toBe(200);
-    expect(progression.headers()['x-apexracers-driver-evidence-namespace']).toBe('demo');
+    expect(progression.headers()['x-fennec-insights-driver-evidence-namespace']).toBe('demo');
     await expect(page.getByRole('status').filter({ hasText: 'Demo data' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'iRating & Safety Rating' })).toBeVisible();
     await expect(page.getByText(/iRating history \(/).first()).toBeVisible();
@@ -29,10 +29,10 @@ test.describe('credential-free synthetic Demo provenance', () => {
     // established no real proof or consent. These reads must remain entirely synthetic.
     const auth = (await progression.request().allHeaders()).authorization;
     expect(auth).toBeTruthy();
-    const headers = { Authorization: auth, 'X-ApexRacers-Driver-Evidence-Namespace': 'real' };
+    const headers = { Authorization: auth, 'X-Fennec-Insights-Driver-Evidence-Namespace': 'real' };
     const profile = await page.request.get('/api/users/me/profile-stats', { headers });
     expect(profile.status()).toBe(200);
-    expect(profile.headers()['x-apexracers-driver-evidence-namespace']).toBe('demo');
+    expect(profile.headers()['x-fennec-insights-driver-evidence-namespace']).toBe('demo');
     const driverProfile = (await profile.json()) as DriverProfile;
     expect(driverProfile.driverName).toBe('Demo Driver');
 
@@ -42,7 +42,7 @@ test.describe('credential-free synthetic Demo provenance', () => {
     await page.goto('/profile');
     const visibleProfile = await visibleProfileResponse;
     expect(visibleProfile.status()).toBe(200);
-    expect(visibleProfile.headers()['x-apexracers-driver-evidence-namespace']).toBe('demo');
+    expect(visibleProfile.headers()['x-fennec-insights-driver-evidence-namespace']).toBe('demo');
     await expect(page.getByRole('status').filter({ hasText: 'Demo data' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Licenses', exact: true })).toBeVisible();
     await expect(page.getByText('Class A · 3.50 SR', { exact: true })).toBeVisible();
@@ -58,7 +58,7 @@ test.describe('credential-free synthetic Demo provenance', () => {
     expect(rows.length).toBeGreaterThan(0);
     const detail = await page.request.get(`/api/subsessions/${rows[0].subsessionId}`, { headers });
     expect(detail.status()).toBe(200);
-    expect(detail.headers()['x-apexracers-driver-evidence-namespace']).toBe('demo');
+    expect(detail.headers()['x-fennec-insights-driver-evidence-namespace']).toBe('demo');
     await page.goto(`/races/${rows[0].subsessionId}`);
     await expect(page.getByRole('status').filter({ hasText: 'Demo data' })).toBeVisible();
     await expect(page.getByRole('table').first()).toBeVisible();
@@ -67,6 +67,6 @@ test.describe('credential-free synthetic Demo provenance', () => {
       headers,
     });
     expect(unknown.status()).toBe(503);
-    expect(unknown.headers()['x-apexracers-driver-evidence-namespace']).toBe('demo');
+    expect(unknown.headers()['x-fennec-insights-driver-evidence-namespace']).toBe('demo');
   });
 });

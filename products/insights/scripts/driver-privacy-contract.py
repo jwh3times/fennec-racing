@@ -36,14 +36,14 @@ def source_fingerprint():
 
 def build_inventories():
     names = ["Api", "Core", "Data", "Ingestion", "Seeder", "Tests"]
-    directories = [ROOT / ("src/ApexRacers." + name + "/bin/Release/net10.0") for name in names]
+    directories = [ROOT / ("src/Fennec.Insights." + name + "/bin/Release/net10.0") for name in names]
     assemblies = {str(p.relative_to(ROOT)): digest(p) for directory in directories for p in directory.rglob("*.dll")}
     configuration = {str(p.relative_to(ROOT)): digest(p) for directory in directories for p in directory.glob("*")
                      if p.is_file() and (p.name.endswith((".runtimeconfig.json", ".deps.json")) or p.name in {directory.parent.parent.parent.name, directory.parent.parent.parent.name + ".exe"})}
     spa = {str(p.relative_to(ROOT / "web/dist")): digest(p) for p in (ROOT / "web/dist").rglob("*") if p.is_file()}
-    required = {"src/ApexRacers." + name + "/bin/Release/net10.0/ApexRacers." + name + ".dll" for name in names}
-    required |= {"src/ApexRacers.Tests/bin/Release/net10.0/ApexRacers." + name + ".dll" for name in names}
-    runtime = {"src/ApexRacers." + name + "/bin/Release/net10.0/ApexRacers." + name + extension
+    required = {"src/Fennec.Insights." + name + "/bin/Release/net10.0/Fennec.Insights." + name + ".dll" for name in names}
+    required |= {"src/Fennec.Insights.Tests/bin/Release/net10.0/Fennec.Insights." + name + ".dll" for name in names}
+    runtime = {"src/Fennec.Insights." + name + "/bin/Release/net10.0/Fennec.Insights." + name + extension
                for name in ["Api", "Seeder", "Tests"] for extension in [".runtimeconfig.json", ".deps.json"]}
     if not required.issubset(assemblies) or not runtime.issubset(configuration) or "index.html" not in spa or not any(name.startswith("assets/") for name in spa):
         raise ValueError("Complete Release assembly and built-SPA inventories are required")
@@ -119,14 +119,30 @@ def row_result(row, backend, browser):
             "fullRequirementResult": "not exercised" if row["notExercised"] else result}
 
 
+def current_path(reviewed):
+    """Where a file reviewed under its ApexRacers name lives since the Fennec Insights rename."""
+    return re.sub(r"^src/ApexRacers\.(Api|Core|Tests)/", r"src/Fennec.Insights.\1/", reviewed)
+
+
+def as_reviewed(source):
+    """Undo only the rename, on the lines that can carry a namespace; the digest covers the rest.
+    CatalogAdmission.cs applies the same rule: change both together."""
+    return re.sub(rb"^(using|namespace) Fennec\.Insights\.(Api|Core|Data|Tests)\b", rb"\1 ApexRacers.\2",
+                  source.replace(b"\r\n", b"\n"), flags=re.M)
+
+
+def validate_reviewed_sources(receipt):
+    for name, expected in receipt["reviewedSources"].items():
+        if hashlib.sha256(as_reviewed((ROOT / current_path(name)).read_bytes())).hexdigest() != expected:
+            raise ValueError("Material reviewed template change requires renewed maintainer decision")
+
+
 def validate_admissions(directory, started):
     paths = sorted((directory / "admitted-catalog").glob("*.json"))
     if {p.stem for p in paths} != {"visitor-signed", "owner", "owner2"}:
         raise ValueError("All three actually admitted useful contexts are required")
     receipt = json.loads((ROOT / "docs/testing/driver-catalog-admission-v1.json").read_text())
-    for name, expected in receipt["reviewedSources"].items():
-        if hashlib.sha256((ROOT / name).read_bytes().replace(b"\r\n", b"\n")).hexdigest() != expected:
-            raise ValueError("Material reviewed template change requires renewed maintainer decision")
+    validate_reviewed_sources(receipt)
     epochs = set()
     for path in paths:
         case = json.loads(path.read_text())

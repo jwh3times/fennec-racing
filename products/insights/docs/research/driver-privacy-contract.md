@@ -44,9 +44,12 @@ The existing maintainer decision accepted `catalog30-technical-review-v1` withou
 2026-10-07 for the exact fabricated #374 four-variant template at
 `1ef98d055cb10ed7ff4a84b7426a9197b638c779`. Its sanitized executable receipt is
 `docs/testing/driver-catalog-admission-v1.json`; it records the accepted scope/compositions, limits and
-hashes of the reviewed template, band/formula and candidate implementation sources. Those four sources
-remain equivalent to the reviewed source after normalizing CRLF to LF for Windows checkouts. A material change fails the check and requires
-renewed review; neither test code nor a new hash is a replacement maintainer decision.
+hashes of the reviewed template, band/formula and candidate implementation sources, under their
+original `ApexRacers.*` paths. Those four sources remain equivalent to the reviewed source after
+normalizing CRLF to LF for Windows checkouts and undoing the `Fennec.Insights` rename on `using` and
+`namespace` lines ([suite issue #37](https://github.com/jwh3times/fennec-racing/issues/37)). Any
+other change fails the check and requires renewed review; neither test code nor a new hash is a
+replacement maintainer decision.
 
 `AdmittedCatalogTests` consumes that receipt, creates a fresh isolated original evidence copy/purpose
 and independently current history, and exercises the product protected publication executor through
@@ -87,7 +90,7 @@ Use a new directory on each run, preserving original exit codes even when a suit
 export DRIVER_PRIVACY_EVIDENCE_DIR="$PWD/TestResults/privacy-contract-local"
 export PLAYWRIGHT_JSON_OUTPUT_NAME="$DRIVER_PRIVACY_EVIDENCE_DIR/browser.json"
 python3 scripts/driver-privacy-contract.py start "$DRIVER_PRIVACY_EVIDENCE_DIR"
-dotnet test --project src/ApexRacers.Tests/ApexRacers.Tests.csproj --configuration Release --no-build \
+dotnet test --project src/Fennec.Insights.Tests/Fennec.Insights.Tests.csproj --configuration Release --no-build \
   --report-xunit-trx --report-xunit-trx-filename backend.trx \
   --results-directory "$DRIVER_PRIVACY_EVIDENCE_DIR"
 backend_exit=$?

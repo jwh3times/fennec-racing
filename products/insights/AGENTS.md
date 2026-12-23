@@ -17,14 +17,14 @@ test fixtures. Avoid running ingestion or using cloud targets during rehearsal.
 ## Commands
 
 Run `dotnet build --configuration Release` and `dotnet test` here. For a focused
-run use `dotnet test --filter-class ApexRacers.Tests.Models.FieldPercentileTests`.
+run use `dotnet test --filter-class Fennec.Insights.Tests.Models.FieldPercentileTests`.
 Docker must be running. The restore fixture needs Git and network access to
 the [original source](https://github.com/jwh3times/apexracers).
 
 For coverage from Git Bash, use the product settings and an explicit results directory.
 
 ```bash
-dotnet test --project src/ApexRacers.Tests/ApexRacers.Tests.csproj \
+dotnet test --project src/Fennec.Insights.Tests/Fennec.Insights.Tests.csproj \
   --configuration Release --coverage --coverage-output coverage.cobertura.xml \
   --coverage-output-format cobertura --coverage-settings "$PWD/coverage.runsettings" \
   --report-xunit-trx --report-xunit-trx-filename backend-tests.trx \
@@ -83,7 +83,7 @@ Both stacks enforce **85%** coverage; changes aren't done until it passes. The `
   runs `npx prettier --check .` (the `Format` job — unformatted files block deploy) and `npm run lint`
   (the `Lint` job, Oxlint correctness rules — a required status check) from `web/`.
   Run: `cd web && npx vitest run --coverage`.
-- **Backend (.NET, xUnit in `src/ApexRacers.Tests/`):** 85% **line and branch** (CI gates both —
+- **Backend (.NET, xUnit in `src/Fennec.Insights.Tests/`):** 85% **line and branch** (CI gates both —
   `irongut/CodeCoverageSummary` for line, a `branch-rate` step for branch). Test services + `Core`
   helpers directly; controllers are excluded. Use the native Microsoft Testing Platform test,
   class-filter, and Cobertura commands under [Commands](#commands). Inspect the report with
@@ -97,7 +97,7 @@ Both stacks enforce **85%** coverage; changes aren't done until it passes. The `
   in the `react-frontend` agent.
 - **Browser privacy and restore rehearsals:** `web/playwright.privacy.config.ts` runs the built SPA
   against dedicated synthetic hosts after ordinary E2E; build the solution in Release first. Actual PostgreSQL snapshot/legacy-binary
-  tests live in `src/ApexRacers.Tests/Restore/` and require the pinned legacy Git commit documented in
+  tests live in `src/Fennec.Insights.Tests/Restore/` and require the pinned legacy Git commit documented in
   `docs/research/driver-migration-restore.md`; the fixture fetches only the legacy pin. These establish local
   implementation evidence, not production restore or backup certification.
 - **Workflow supply chain:** every `uses:` step across `.github/workflows/` (including

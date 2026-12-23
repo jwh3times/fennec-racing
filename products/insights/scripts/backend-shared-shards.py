@@ -383,7 +383,7 @@ def environment(directory):
         env[key] = temporary
     for key, leaf in [('DOTNET_CLI_HOME', 'cli'), ('NUGET_PACKAGES', 'nuget'),
                       ('MSBuildUserExtensionsPath', 'msbuild'), ('DRIVER_PRIVACY_EVIDENCE_DIR', 'evidence'),
-                      ('APEXRACERS_COST_PROBE_DIR', 'phases'), ('PUBLICATION_REHEARSAL_ARTIFACTS', 'publication')]:
+                      ('FENNEC_INSIGHTS_COST_PROBE_DIR', 'phases'), ('PUBLICATION_REHEARSAL_ARTIFACTS', 'publication')]:
         target = directory / leaf
         target.mkdir()
         env[key] = str(target)
@@ -391,7 +391,7 @@ def environment(directory):
     env['MSBUILDDISABLENODEREUSE'] = '1'
     write(directory / 'environment-paths-original.json', {key: env[key] for key in
           ('TMPDIR', 'TESTINGPLATFORM_PIPE_DIRECTORY', 'DOTNET_CLI_HOME', 'NUGET_PACKAGES',
-           'MSBuildUserExtensionsPath', 'DRIVER_PRIVACY_EVIDENCE_DIR', 'APEXRACERS_COST_PROBE_DIR',
+           'MSBuildUserExtensionsPath', 'DRIVER_PRIVACY_EVIDENCE_DIR', 'FENNEC_INSIGHTS_COST_PROBE_DIR',
            'PUBLICATION_REHEARSAL_ARTIFACTS', 'DOTNET_CLI_USE_MSBUILD_SERVER', 'MSBUILDDISABLENODEREUSE')})
     return env
 
@@ -581,7 +581,7 @@ def main():
             raise ValueError('Collector must be pinned18.12.0')
         context['toolVersion'] = version
         context['before'] = snapshots(tool)
-        discovery = run('discovery', [product.cost.TEST_OUTPUT / 'ApexRacers.Tests', '--list-tests', 'json'])
+        discovery = run('discovery', [product.cost.TEST_OUTPUT / 'Fennec.Insights.Tests', '--list-tests', 'json'])
         allrows = json.loads((discovery / 'original.log').read_text())['tests']
         shared.map_discovery(allrows, allrows)
         rows = allrows
@@ -599,7 +599,7 @@ def main():
             ownership.directories.append(directory)
             context['producerDirectories'] = [str(p) for p in ownership.directories]
             write(out / 'context.json', context)
-            cmd = product.invocation(product.cost.TEST_OUTPUT / 'ApexRacers.Tests', directory,
+            cmd = product.invocation(product.cost.TEST_OUTPUT / 'Fennec.Insights.Tests', directory,
                                      [r['uid'] for r in rows] if args.filter_class else None)
             cmd += ['--coverage', '--coverage-output', 'original.xml', '--coverage-output-format', 'cobertura',
                     '--coverage-settings', str(ROOT / 'coverage.runsettings')]
@@ -647,11 +647,11 @@ def main():
                 shutil.copytree(product.cost.TEST_OUTPUT, copied)
                 if product.probe.inventory(copied) != product.probe.inventory(product.cost.TEST_OUTPUT):
                     raise ValueError('Copied product build differs')
-                discovered = run(f'discovery-{index}', [copied / 'ApexRacers.Tests', '--list-tests', 'json'])
+                discovered = run(f'discovery-{index}', [copied / 'Fennec.Insights.Tests', '--list-tests', 'json'])
                 mapping = shared.map_discovery(allrows, json.loads((discovered / 'original.log').read_text())['tests'])
                 write(directory / 'mapping-original.json', [{'canonicalUid': r['uid'], 'copiedUid': mapping[r['displayName']],
                                                             'displayName': r['displayName']} for r in shard])
-                producers.append({'directory': str(directory), 'executable': str(copied / 'ApexRacers.Tests'),
+                producers.append({'directory': str(directory), 'executable': str(copied / 'Fennec.Insights.Tests'),
                                   'uids': [mapping[r['displayName']] for r in shard]})
                 reports.append((directory, shard))
             write(out / 'children-original.json', {'producers': producers, 'fault': args.fault, 'faultAfter': args.fault_after})

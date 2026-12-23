@@ -179,19 +179,19 @@ IDs as an alternative. Reassignment/relinking cannot revive a prior authorizatio
 
 These observations concern the repository, not any deployed dataset:
 
-- [Claim updates](../../src/ApexRacers.Api/Services/AuthService.cs) verify the local password;
+- [Claim updates](../../src/Fennec.Insights.Api/Services/AuthService.cs) verify the local password;
   the provider callback is unimplemented. No consent authority or publication coordination exists.
-- [Subject Driver resolution](../../src/ApexRacers.Api/Services/SubjectDriverContext.cs) chooses
+- [Subject Driver resolution](../../src/Fennec.Insights.Api/Services/SubjectDriverContext.cs) chooses
   Demo Driver or a stored claim. Designation is not permission.
-- [Race detail](../../src/ApexRacers.Api/Services/SubsessionDetailService.cs),
-  [standings](../../src/ApexRacers.Api/Services/StandingsService.cs), and
-  [Rival operations](../../src/ApexRacers.Api/Services/RivalService.cs) publish names/Customer IDs
+- [Race detail](../../src/Fennec.Insights.Api/Services/SubsessionDetailService.cs),
+  [standings](../../src/Fennec.Insights.Api/Services/StandingsService.cs), and
+  [Rival operations](../../src/Fennec.Insights.Api/Services/RivalService.cs) publish names/Customer IDs
   through distributed projections; some routes are anonymous.
-- [Mapped cache](../../src/ApexRacers.Api/Services/CachedIRacingClient.cs) returns fresh mapped
+- [Mapped cache](../../src/Fennec.Insights.Api/Services/CachedIRacingClient.cs) returns fresh mapped
   payloads and writes fetched payloads without authorization-generation checks.
-- [Cache cleanup](../../src/ApexRacers.Api/Services/ExternalDataCacheCleanupService.cs) uses a
+- [Cache cleanup](../../src/Fennec.Insights.Api/Services/ExternalDataCacheCleanupService.cs) uses a
   six-hour loop and two-day expiry grace, without durable deadline/completion tracking.
-- [Telemetry upload](../../src/ApexRacers.Api/Services/TelemetryUploadService.cs) relies on claims
+- [Telemetry upload](../../src/Fennec.Insights.Api/Services/TelemetryUploadService.cs) relies on claims
   and permits uploads without a claim; verified attribution and non-identifying previews are later
   implementation changes.
 - [Browser request lifecycle](../../web/src/hooks/resourceRequest.ts) already suppresses replaced

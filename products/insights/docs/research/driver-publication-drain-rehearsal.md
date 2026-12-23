@@ -61,9 +61,9 @@ counterexample to treating a released SQL lock as stopped HTTP output.
 With the .NET SDK and a running Docker engine, from the repository root:
 
 ```bash
-dotnet test src/ApexRacers.Tests/ApexRacers.Tests.csproj \
+dotnet test src/Fennec.Insights.Tests/Fennec.Insights.Tests.csproj \
   --configuration Release \
-  --filter-class ApexRacers.Tests.Publication.PublicationDrainRehearsalTests \
+  --filter-class Fennec.Insights.Tests.Publication.PublicationDrainRehearsalTests \
   --report-xunit-trx --report-xunit-trx-filename publication-rehearsal.trx \
   --results-directory ./TestResults --output Normal
 ```

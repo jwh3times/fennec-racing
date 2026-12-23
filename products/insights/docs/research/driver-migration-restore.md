@@ -61,7 +61,7 @@ whose own limit is under [Record formats](independent-journal-adapter.md#record-
 
 ## Synthetic dataset and topology
 
-`driver-restore-synthetic-v1` is defined in `src/ApexRacers.Tests/Restore/`. Legacy fixture values
+`driver-restore-synthetic-v1` is defined in `src/Fennec.Insights.Tests/Restore/`. Legacy fixture values
 use owned columns from the checked-in historical `AddKnownDevices` migration model; no unknown
 provider shape is inferred. It includes an unverified account claim, unexpired/expired opaque
 profiles, three Uploaded Laps with matching/missing/conflicting recorder IDs, a nominal official
@@ -123,10 +123,10 @@ run the tests below. The restore fixture fetches the pinned commit from
 repository and discards it after the test. Network access to GitHub is required.
 
 ```bash
-dotnet test --project src/ApexRacers.Tests/ApexRacers.Tests.csproj \
-  --filter-namespace ApexRacers.Tests.Restore
-dotnet test --project src/ApexRacers.Tests/ApexRacers.Tests.csproj \
-  --filter-namespace ApexRacers.Tests.Publication
+dotnet test --project src/Fennec.Insights.Tests/Fennec.Insights.Tests.csproj \
+  --filter-namespace Fennec.Insights.Tests.Restore
+dotnet test --project src/Fennec.Insights.Tests/Fennec.Insights.Tests.csproj \
+  --filter-namespace Fennec.Insights.Tests.Publication
 ```
 
 The fixtures run `pg_dump --clean --if-exists --no-owner` and `psql -v ON_ERROR_STOP=1` inside the

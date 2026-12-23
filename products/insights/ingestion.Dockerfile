@@ -2,10 +2,10 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 COPY Directory.Packages.props ./
-COPY src/ApexRacers.Core/       ./src/ApexRacers.Core/
-COPY src/ApexRacers.Data/       ./src/ApexRacers.Data/
-COPY src/ApexRacers.Ingestion/  ./src/ApexRacers.Ingestion/
-RUN dotnet publish src/ApexRacers.Ingestion/ApexRacers.Ingestion.csproj \
+COPY src/Fennec.Insights.Core/       ./src/Fennec.Insights.Core/
+COPY src/Fennec.Insights.Data/       ./src/Fennec.Insights.Data/
+COPY src/Fennec.Insights.Ingestion/  ./src/Fennec.Insights.Ingestion/
+RUN dotnet publish src/Fennec.Insights.Ingestion/Fennec.Insights.Ingestion.csproj \
     -c Release -o /publish --no-self-contained
 
 # ── Stage 2: Runtime image ────────────────────────────────────────────────────
@@ -16,4 +16,4 @@ ENV DOTNET_ENVIRONMENT=Production
 # Same as the API image: the runtime image ships a non-root `app` user (UID 1654 via
 # APP_UID) without switching to it. The worker listens on nothing at all.
 USER $APP_UID
-ENTRYPOINT ["dotnet", "ApexRacers.Ingestion.dll"]
+ENTRYPOINT ["dotnet", "Fennec.Insights.Ingestion.dll"]

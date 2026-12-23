@@ -98,20 +98,20 @@ being served in production.
 
 | Surface | Current output and access | Other-Driver identity dependency |
 | --- | --- | --- |
-| Race detail, `/races/:subsessionId` | The classified individual field: driver name, customer ID in JSON, positions, laps, incidents and rating changes. Race-result API is anonymous; UI falls back to the actual customer ID when a name is empty. | Direct, for every represented Driver in an ingested race. [UI](../../web/src/features/racing/RaceDetailPage.tsx), [service](../../src/ApexRacers.Api/Services/SubsessionDetailService.cs), [controller](../../src/ApexRacers.Api/Controllers/SubsessionController.cs). |
-| Series standings, `/series/:seriesId/standings` | Championship, Time Trial and qualifying tabs; each service keeps up to 100 rows. Names on screen and customer IDs in JSON. APIs allow anonymous access. | Direct, across three standings views. [UI](../../web/src/features/series/StandingsPage.tsx), [service](../../src/ApexRacers.Api/Services/StandingsService.cs), [controller](../../src/ApexRacers.Api/Controllers/StandingsController.cs). |
-| Global leaderboards, `/leaderboards` | Up to 200 Drivers per category, with names, customer IDs, ratings and other statistics. Signed-in access. | Direct. [UI](../../web/src/features/rivals/LeaderboardsPage.tsx), [service](../../src/ApexRacers.Api/Services/LeaderboardService.cs), [controller](../../src/ApexRacers.Api/Controllers/LeaderboardController.cs). |
-| Rivals and comparison, `/compare` | Name search, up to 12 suggested rivals from shared races, saved follows, both named profiles, rating histories, shared-race finishes and track pace. Signed-in access. | Central to the feature. A Rival need not have an ApexRacers account. Comparing a customer ID does not require the target to have consented or even be followed. [UI](../../web/src/features/rivals/ComparePage.tsx), [rival service](../../src/ApexRacers.Api/Services/RivalService.cs), [comparison service](../../src/ApexRacers.Api/Services/RivalComparisonService.cs), [controller](../../src/ApexRacers.Api/Controllers/CompareController.cs). |
-| Per-Driver lap API | Signed-in callers may supply any `customerId`; response returns that ID plus lap trace and pace statistics. The current race-detail UI requests only the caller's claimed identity. | Wider API capability than the visible UI. [controller](../../src/ApexRacers.Api/Controllers/SubsessionController.cs), [service](../../src/ApexRacers.Api/Services/LapDataService.cs), [UI](../../web/src/features/racing/RaceDetailPage.tsx). |
-| Car/week percentile lookup | API accepts an arbitrary subject customer ID and returns it with that Driver's metrics; the page offers manual lookup when the User has no claimed ID. Competitor identities are absent from the distribution. | The selected subject can be another Driver, even though the field is aggregate-only in the response. [UI](../../web/src/features/series/PercentileCarPage.tsx), [controller](../../src/ApexRacers.Api/Controllers/PercentileController.cs), [service](../../src/ApexRacers.Api/Services/PercentileCalculationService.cs). |
-| Telemetry upload receipt | Returns the file's Driver name and customer ID to the uploader. Persists the recorder ID, not the name. Mismatched claimed IDs are rejected, but an uploader with no claimed ID is allowed. | Usually personal, but file possession is not verified member ownership or publication consent. Error text on a mismatch also includes IDs. [service](../../src/ApexRacers.Api/Services/TelemetryUploadService.cs), [UI](../../web/src/features/telemetry/TelemetryPage.tsx). |
+| Race detail, `/races/:subsessionId` | The classified individual field: driver name, customer ID in JSON, positions, laps, incidents and rating changes. Race-result API is anonymous; UI falls back to the actual customer ID when a name is empty. | Direct, for every represented Driver in an ingested race. [UI](../../web/src/features/racing/RaceDetailPage.tsx), [service](../../src/Fennec.Insights.Api/Services/SubsessionDetailService.cs), [controller](../../src/Fennec.Insights.Api/Controllers/SubsessionController.cs). |
+| Series standings, `/series/:seriesId/standings` | Championship, Time Trial and qualifying tabs; each service keeps up to 100 rows. Names on screen and customer IDs in JSON. APIs allow anonymous access. | Direct, across three standings views. [UI](../../web/src/features/series/StandingsPage.tsx), [service](../../src/Fennec.Insights.Api/Services/StandingsService.cs), [controller](../../src/Fennec.Insights.Api/Controllers/StandingsController.cs). |
+| Global leaderboards, `/leaderboards` | Up to 200 Drivers per category, with names, customer IDs, ratings and other statistics. Signed-in access. | Direct. [UI](../../web/src/features/rivals/LeaderboardsPage.tsx), [service](../../src/Fennec.Insights.Api/Services/LeaderboardService.cs), [controller](../../src/Fennec.Insights.Api/Controllers/LeaderboardController.cs). |
+| Rivals and comparison, `/compare` | Name search, up to 12 suggested rivals from shared races, saved follows, both named profiles, rating histories, shared-race finishes and track pace. Signed-in access. | Central to the feature. A Rival need not have an ApexRacers account. Comparing a customer ID does not require the target to have consented or even be followed. [UI](../../web/src/features/rivals/ComparePage.tsx), [rival service](../../src/Fennec.Insights.Api/Services/RivalService.cs), [comparison service](../../src/Fennec.Insights.Api/Services/RivalComparisonService.cs), [controller](../../src/Fennec.Insights.Api/Controllers/CompareController.cs). |
+| Per-Driver lap API | Signed-in callers may supply any `customerId`; response returns that ID plus lap trace and pace statistics. The current race-detail UI requests only the caller's claimed identity. | Wider API capability than the visible UI. [controller](../../src/Fennec.Insights.Api/Controllers/SubsessionController.cs), [service](../../src/Fennec.Insights.Api/Services/LapDataService.cs), [UI](../../web/src/features/racing/RaceDetailPage.tsx). |
+| Car/week percentile lookup | API accepts an arbitrary subject customer ID and returns it with that Driver's metrics; the page offers manual lookup when the User has no claimed ID. Competitor identities are absent from the distribution. | The selected subject can be another Driver, even though the field is aggregate-only in the response. [UI](../../web/src/features/series/PercentileCarPage.tsx), [controller](../../src/Fennec.Insights.Api/Controllers/PercentileController.cs), [service](../../src/Fennec.Insights.Api/Services/PercentileCalculationService.cs). |
+| Telemetry upload receipt | Returns the file's Driver name and customer ID to the uploader. Persists the recorder ID, not the name. Mismatched claimed IDs are rejected, but an uploader with no claimed ID is allowed. | Usually personal, but file possession is not verified member ownership or publication consent. Error text on a mismatch also includes IDs. [service](../../src/Fennec.Insights.Api/Services/TelemetryUploadService.cs), [UI](../../web/src/features/telemetry/TelemetryPage.tsx). |
 
 These are **four main named-competitor screen families**, plus arbitrary-Driver API/lookup
 paths and the telemetry edge case. This is a feature inventory, not a percentage of usage or
 a count of actual affected members. The owned JSON response contracts expose both
 `CustomerId` and `DriverName` across these features; a hidden customer ID remains available to
 the browser even when no table column prints it.
-[Response contracts](../../src/ApexRacers.Api/Dtos/ResponseDtos.cs).
+[Response contracts](../../src/Fennec.Insights.Api/Dtos/ResponseDtos.cs).
 
 ### What remains useful without competitors' names
 
@@ -120,25 +120,25 @@ the browser even when no table column prints it.
   field sizes, medians, percentiles and distributions rather than competitor name lists.
   Internally they group by customer ID to count each Driver once, so permission to retain and
   process the underlying field data still matters.
-  [Recommendations](../../src/ApexRacers.Api/Services/CarRecommendationService.cs),
-  [week statistics](../../src/ApexRacers.Api/Services/WeekCarStatsService.cs),
-  [percentiles](../../src/ApexRacers.Api/Services/PercentileCalculationService.cs),
-  [analytics](../../src/ApexRacers.Api/Services/UserAnalyticsService.cs).
+  [Recommendations](../../src/Fennec.Insights.Api/Services/CarRecommendationService.cs),
+  [week statistics](../../src/Fennec.Insights.Api/Services/WeekCarStatsService.cs),
+  [percentiles](../../src/Fennec.Insights.Api/Services/PercentileCalculationService.cs),
+  [analytics](../../src/Fennec.Insights.Api/Services/UserAnalyticsService.cs).
 - **World-record gap:** only a fastest lap time is mapped and cached; record-holder names/IDs
   are not returned by this service.
-  [World-record service](../../src/ApexRacers.Api/Services/WorldRecordService.cs).
+  [World-record service](../../src/Fennec.Insights.Api/Services/WorldRecordService.cs).
 - **Own race history, progression, profile and achievements:** primarily the resolved Subject
   Driver's data, not named competitors. Recent-race rows do not include the winner's name.
   Ownership/consent still needs addressing because the current identity is asserted.
-  [Race history](../../src/ApexRacers.Api/Services/RaceHistoryService.cs),
-  [driver statistics](../../src/ApexRacers.Api/Services/DriverStatsService.cs),
-  [achievements](../../src/ApexRacers.Api/Services/AchievementsService.cs),
-  [subject resolution](../../src/ApexRacers.Api/Services/SubjectDriverContext.cs).
+  [Race history](../../src/Fennec.Insights.Api/Services/RaceHistoryService.cs),
+  [driver statistics](../../src/Fennec.Insights.Api/Services/DriverStatsService.cs),
+  [achievements](../../src/Fennec.Insights.Api/Services/AchievementsService.cs),
+  [subject resolution](../../src/Fennec.Insights.Api/Services/SubjectDriverContext.cs).
 - **Schedules, weather, BoP strategy, race-start guide, cars and tracks:** no competing Driver
   names in their response contracts. Personal uploaded bests are User-scoped.
-  [Response contracts](../../src/ApexRacers.Api/Dtos/ResponseDtos.cs),
-  [schedule](../../src/ApexRacers.Api/Services/ScheduleService.cs),
-  [strategy](../../src/ApexRacers.Api/Services/StrategyService.cs).
+  [Response contracts](../../src/Fennec.Insights.Api/Dtos/ResponseDtos.cs),
+  [schedule](../../src/Fennec.Insights.Api/Services/ScheduleService.cs),
+  [strategy](../../src/Fennec.Insights.Api/Services/StrategyService.cs).
 
 Absence of competitor identities is an engineering property, not a conclusion that every
 underlying collection, retention or derivative use is permitted by the provider's terms.
@@ -152,18 +152,18 @@ OAuth callback handling throws `NotImplementedException` and the controller retu
 A future successful OAuth exchange would establish identity only to the extent the provider
 supports it; the application must separately establish the member's affirmative permission
 for the relevant identity displays.
-[User model](../../src/ApexRacers.Data/ApplicationUser.cs),
-[auth service](../../src/ApexRacers.Api/Services/AuthService.cs),
-[auth controller](../../src/ApexRacers.Api/Controllers/AuthController.cs),
+[User model](../../src/Fennec.Insights.Data/ApplicationUser.cs),
+[auth service](../../src/Fennec.Insights.Api/Services/AuthService.cs),
+[auth controller](../../src/Fennec.Insights.Api/Controllers/AuthController.cs),
 [domain definitions](../../GLOSSARY.md).
 
 Names and IDs are not confined to a single identity map:
 
 | Store | Relevant contents | Consequence for withdrawal handling |
 | --- | --- | --- |
-| `SubsessionResult` | `CustId` plus a `DisplayName` snapshot on each ingested result. | The same member's identity can appear in many historical race rows. [model](../../src/ApexRacers.Core/Models/SubsessionResult.cs), [mapper](../../src/ApexRacers.Ingestion/SubsessionMapper.cs). |
-| `Rival` | `RivalCustId` plus `DisplayName` snapshot, per following User. | Removing one follow affects only that User's row. Other followers' copies remain. [model](../../src/ApexRacers.Core/Models/Rival.cs), [service](../../src/ApexRacers.Api/Services/RivalService.cs). |
-| `ExternalDataCache` | Mapped JSON containing names/IDs for search, standings and leaderboards; member profile names and customer IDs in member/lap cache keys. | Fresh cached responses bypass upstream fetching and have no consent recheck. Search freshness is 30 minutes, profile freshness 6 hours, standings/leaderboards/laps 24 hours. Cleanup runs every 6 hours with a 2-day post-expiry grace; TTL expiry is not immediate physical deletion. [cache](../../src/ApexRacers.Api/Services/CachedIRacingClient.cs), [keys](../../src/ApexRacers.Api/Services/IRacingCacheKeys.cs), [cleanup](../../src/ApexRacers.Api/Services/ExternalDataCacheCleanupService.cs). |
+| `SubsessionResult` | `CustId` plus a `DisplayName` snapshot on each ingested result. | The same member's identity can appear in many historical race rows. [model](../../src/Fennec.Insights.Core/Models/SubsessionResult.cs), [mapper](../../src/Fennec.Insights.Ingestion/SubsessionMapper.cs). |
+| `Rival` | `RivalCustId` plus `DisplayName` snapshot, per following User. | Removing one follow affects only that User's row. Other followers' copies remain. [model](../../src/Fennec.Insights.Core/Models/Rival.cs), [service](../../src/Fennec.Insights.Api/Services/RivalService.cs). |
+| `ExternalDataCache` | Mapped JSON containing names/IDs for search, standings and leaderboards; member profile names and customer IDs in member/lap cache keys. | Fresh cached responses bypass upstream fetching and have no consent recheck. Search freshness is 30 minutes, profile freshness 6 hours, standings/leaderboards/laps 24 hours. Cleanup runs every 6 hours with a 2-day post-expiry grace; TTL expiry is not immediate physical deletion. [cache](../../src/Fennec.Insights.Api/Services/CachedIRacingClient.cs), [keys](../../src/Fennec.Insights.Api/Services/IRacingCacheKeys.cs), [cleanup](../../src/Fennec.Insights.Api/Services/ExternalDataCacheCleanupService.cs). |
 
 The public privacy page expressly describes showing other Drivers who never joined ApexRacers,
 and says account deletion leaves ingested results, other Users' follows and independently
@@ -187,9 +187,9 @@ those flags, and the cache can serve an existing unexpired row without live cred
 A synthetic-only deployment is different from serving real members' records, but source code
 alone does not verify which dataset a deployed instance currently holds.
 [Router](../../web/src/App.tsx),
-[subject resolution](../../src/ApexRacers.Api/Services/SubjectDriverContext.cs),
-[demo constants](../../src/ApexRacers.Core/DemoData.cs),
-[cache](../../src/ApexRacers.Api/Services/CachedIRacingClient.cs).
+[subject resolution](../../src/Fennec.Insights.Api/Services/SubjectDriverContext.cs),
+[demo constants](../../src/Fennec.Insights.Core/DemoData.cs),
+[cache](../../src/Fennec.Insights.Api/Services/CachedIRacingClient.cs).
 
 ### Engineering assessment
 

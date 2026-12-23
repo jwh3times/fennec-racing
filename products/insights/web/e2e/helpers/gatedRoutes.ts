@@ -1,9 +1,9 @@
 /**
  * Every iRacing-gated route, as the Demo surface renders it with the synthetic catalog that
- * `dotnet run --project src/ApexRacers.Seeder -- --ci --demo` seeds. The accessibility and CSP
+ * `dotnet run --project src/Fennec.Insights.Seeder -- --ci --demo` seeds. The accessibility and CSP
  * specs both walk these routes; the CSP spec checks that its route groups cover exactly this set.
  *
- * Ids mirror src/ApexRacers.Seeder/CiCatalogSeeder.cs (CiCatalog) — keep in sync.
+ * Ids mirror src/Fennec.Insights.Seeder/CiCatalogSeeder.cs (CiCatalog) — keep in sync.
  */
 const SERIES_ID = 9900;
 const SEASON_ID = 99001;

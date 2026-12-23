@@ -123,11 +123,11 @@ isolated primary and independent-journal PostgreSQL databases. It is never regis
 With Docker running, from the repository root:
 
 ```bash
-dotnet test --filter-class ApexRacers.Tests.Services.PrivateUploadLifecycleTests
-dotnet test --filter-class ApexRacers.Tests.Services.TelemetryUploadServiceTests
-dotnet test --filter-class ApexRacers.Tests.Lifecycle.PrivateUploadHttpTests
-dotnet test --filter-class ApexRacers.Tests.Services.UserOwnedDataRemovalTests \
-  --filter-class ApexRacers.Tests.Services.UserOwnedDataRemovalPostgreSqlTests
+dotnet test --filter-class Fennec.Insights.Tests.Services.PrivateUploadLifecycleTests
+dotnet test --filter-class Fennec.Insights.Tests.Services.TelemetryUploadServiceTests
+dotnet test --filter-class Fennec.Insights.Tests.Lifecycle.PrivateUploadHttpTests
+dotnet test --filter-class Fennec.Insights.Tests.Services.UserOwnedDataRemovalTests \
+  --filter-class Fennec.Insights.Tests.Services.UserOwnedDataRemovalPostgreSqlTests
 ```
 
 The suites cover useful matching uploads, generic mismatch/missing attribution, unverified previews,

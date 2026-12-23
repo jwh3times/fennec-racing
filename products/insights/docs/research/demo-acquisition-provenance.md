@@ -26,7 +26,7 @@ return the established unavailable response without touching even a configured S
 An unseeded follow target is unavailable; supported Demo follows derive their fictional
 name from synthetic evidence rather than accepting a caller-supplied Driver name.
 
-The response header `X-ApexRacers-Driver-Evidence-Namespace` reports the selected Driver
+The response header `X-Fennec-Insights-Driver-Evidence-Namespace` reports the selected Driver
 evidence namespace (`demo`, `real`, `unavailable`). It describes request selection, not the
 origin of account fields or Uploaded Laps, and is not a processing or publication grant.
 The persistent Demo banner remains the product-facing synthetic-data label.
@@ -91,10 +91,10 @@ per test. Tests exercise the real migration chain, composite constraints, the ac
 teardown script, repeated credential-free seeding and a controlled provider callback.
 
 ```sh
-dotnet test --filter-class ApexRacers.Tests.Data.DemoProvenanceMigrationTests
-dotnet test --filter-class ApexRacers.Tests.Data.DemoTransitionTests
-dotnet test --filter-class ApexRacers.Tests.Services.DemoAcquisitionTests
-dotnet test --filter-class ApexRacers.Tests.Services.IRacingRequestContextTests
+dotnet test --filter-class Fennec.Insights.Tests.Data.DemoProvenanceMigrationTests
+dotnet test --filter-class Fennec.Insights.Tests.Data.DemoTransitionTests
+dotnet test --filter-class Fennec.Insights.Tests.Services.DemoAcquisitionTests
+dotnet test --filter-class Fennec.Insights.Tests.Services.IRacingRequestContextTests
 ```
 
 Observed cases include legacy ambiguous payloads with preserved original clocks, old-writer

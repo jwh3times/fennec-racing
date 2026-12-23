@@ -1,10 +1,11 @@
 # Fennec Insights
 
-This [migration snapshot](IMPORT.md) keeps the original ApexRacers identifiers.
+This [migration snapshot](IMPORT.md) builds and runs as Fennec Insights. Sign-in settings, emails,
+page branding and some guides still carry ApexRacers names.
 Run commands from `products/insights/` unless indicated. The [glossary](GLOSSARY.md)
 defines the domain terms. Use isolated synthetic data for local tests.
 
-Lap time percentile tracking and car recommendations for iRacing weekly series. ApexRacers aggregates iRacing lap time data and shows where you rank by percentile against the full field — so you can pick the car where you are most competitive.
+Lap time percentile tracking and car recommendations for iRacing weekly series. Fennec Insights aggregates iRacing lap time data and shows where you rank by percentile against the full field — so you can pick the car where you are most competitive.
 
 Driver authorization is being integrated. Eligible Demo views remain available, but legacy Real
 Driver workflows and telemetry upload/lap routes return unavailable; account, catalog, series and
@@ -27,16 +28,16 @@ independently current enforcement and release history remain required.
 
 ## Repo structure
 
-| Path                        | Description                                                                |
-| --------------------------- | -------------------------------------------------------------------------- |
-| `src/ApexRacers.Core/`      | Domain models shared across all projects                                   |
-| `src/ApexRacers.Data/`      | EF Core DbContext, entity configurations, and migrations                   |
-| `src/ApexRacers.Api/`       | ASP.NET Core Web API (controllers, services, auth)                         |
-| `src/ApexRacers.Ingestion/` | Background worker that pulls data from the iRacing API                     |
-| `src/ApexRacers.Seeder/`    | CLI tool that seeds synthetic lap time data (idempotent)                   |
-| `src/ApexRacers.Tests/`     | xUnit unit and PostgreSQL integration tests                                |
-| `web/`                      | Vite + React + TypeScript frontend                                         |
-| `docs/`                     | Public product, roadmap, and documentation-index pages                     |
+| Path                             | Description                                              |
+| -------------------------------- | -------------------------------------------------------- |
+| `src/Fennec.Insights.Core/`      | Domain models shared across all projects                 |
+| `src/Fennec.Insights.Data/`      | EF Core DbContext, entity configurations, and migrations |
+| `src/Fennec.Insights.Api/`       | ASP.NET Core Web API (controllers, services, auth)       |
+| `src/Fennec.Insights.Ingestion/` | Background worker that pulls data from the iRacing API   |
+| `src/Fennec.Insights.Seeder/`    | CLI tool that seeds synthetic lap time data (idempotent) |
+| `src/Fennec.Insights.Tests/`     | xUnit unit and PostgreSQL integration tests              |
+| `web/`                           | Vite + React + TypeScript frontend                       |
+| `docs/`                          | Public product, roadmap, and documentation-index pages   |
 
 ## Prerequisites
 
@@ -70,20 +71,25 @@ local development.
 docker compose up -d postgres pgadmin
 ```
 
-PostgreSQL will be available on `localhost:5432`. pgAdmin is available at `http://localhost:5050` (login: `admin@apexracers.gg` / `admin`).
+PostgreSQL will be available on `localhost:5432`. pgAdmin is available at `http://localhost:5050` (login: `admin@fennecracing.com` / `admin`).
+
+The local database and role are both `fennec_insights`. PostgreSQL creates them only on an empty
+volume, so a volume from before the rename still holds `apexracers`. With the old names in `.env`
+the containers can still use it, but commands run on the host and the browser tests expect the new
+ones. Removing the volume starts fresh and deletes its data.
 
 ### 3. Apply database migrations
 
 Install the EF Core CLI tool if you haven't already (`dotnet tool install --global dotnet-ef`), then:
 
 ```bash
-dotnet ef database update --project src/ApexRacers.Data --startup-project src/ApexRacers.Api
+dotnet ef database update --project src/Fennec.Insights.Data --startup-project src/Fennec.Insights.Api
 ```
 
 ### 4. Run the API
 
 ```bash
-dotnet run --project src/ApexRacers.Api
+dotnet run --project src/Fennec.Insights.Api
 ```
 
 The API starts on `http://localhost:5000`. In Development, the Scalar API reference is available at
@@ -121,7 +127,7 @@ Return to `products/insights/` in a separate terminal.
 Use the fully synthetic catalog in an isolated local database. The seeder applies pending migrations first:
 
 ```bash
-dotnet run --project src/ApexRacers.Seeder -- --ci --demo
+dotnet run --project src/Fennec.Insights.Seeder -- --ci --demo
 ```
 
 The seeder is idempotent — safe to run multiple times.
@@ -130,7 +136,7 @@ After a completed Demo teardown, ordinary seeders stay fenced against reopening 
 Start a fresh synthetic collection explicitly, then verify it before enabling Demo:
 
 ```bash
-dotnet run --project src/ApexRacers.Seeder -- --new-preview --ci --demo
+dotnet run --project src/Fennec.Insights.Seeder -- --new-preview --ci --demo
 ```
 
 Keep Demo disabled during purge and reseeding. Controlled
@@ -138,12 +144,12 @@ synthetic Driver grants must first be unlinked and their response writers draine
 lifecycle; the purge refuses to erase an active association directly.
 
 Before enabling the `iracing-demo` feature flag in an environment (or after purging the demo dataset
-with `src/ApexRacers.Data/Seeds/purge_demo_data.sql`), run the mechanical verification gate instead of
+with `src/Fennec.Insights.Data/Seeds/purge_demo_data.sql`), run the mechanical verification gate instead of
 eyeballing the DB:
 
 ```bash
-dotnet run --project src/ApexRacers.Seeder -- --verify-demo      # exit 0 iff the demo surface is fully seeded
-dotnet run --project src/ApexRacers.Seeder -- --verify-teardown  # exit 0 iff no demo data remains (post-purge)
+dotnet run --project src/Fennec.Insights.Seeder -- --verify-demo      # exit 0 iff the demo surface is fully seeded
+dotnet run --project src/Fennec.Insights.Seeder -- --verify-teardown  # exit 0 iff no demo data remains (post-purge)
 ```
 
 Both print one `[PASS]`/`[FAIL]` line per check (cache-key family, recent-race links, cache freshness, synthetic races,
@@ -173,7 +179,7 @@ This source workflow is outside the migration rehearsal. Leave ingestion disable
 for all synthetic checks.
 
 ```bash
-dotnet run --project src/ApexRacers.Ingestion
+dotnet run --project src/Fennec.Insights.Ingestion
 ```
 
 The worker needs all four `IRACING_*` settings to start. Real acquisition is currently closed, so
@@ -192,8 +198,8 @@ All ports used across the project's config files (`docker-compose.yml`, `Dockerf
 | `5000` | API (local `dotnet run`) | `launchSettings.json`, `vite.config.ts` (proxy fallback)                                            | Default when running the API directly                                   |
 | `5173` | Vite dev server          | `vite.config.ts` (`server.port`, `strictPort`)                                                      | Fails if the port is taken; the API's `ViteDev` CORS origin expects it  |
 | `4173` | Vite preview             | `vite.config.ts` (`preview.port`, `strictPort`)                                                     | `npm run preview`; fails if the port is taken                           |
-| `8185` | Privacy test host        | `web/playwright.privacy.config.ts`, `src/ApexRacers.Tests/References/BrowserFixture.cs`             | Synthetic browser/privacy rehearsal only                                |
-| `8186` | BrowserDemoHost          | `web/playwright.privacy.config.ts`, `src/ApexRacers.Tests/References/BrowserDemoHost.cs`            | Synthetic browser/privacy rehearsal only                                |
+| `8185` | Privacy test host        | `web/playwright.privacy.config.ts`, `src/Fennec.Insights.Tests/References/BrowserFixture.cs`        | Synthetic browser/privacy rehearsal only                                |
+| `8186` | BrowserDemoHost          | `web/playwright.privacy.config.ts`, `src/Fennec.Insights.Tests/References/BrowserDemoHost.cs`       | Synthetic browser/privacy rehearsal only                                |
 | `443`  | API (cloud deployment)   | `web/.env.cloud`                                                                                    | Configure with the maintainer-provided cloud API base URL.              |
 
 The ingestion worker (`ingestion.Dockerfile`) exposes no port — it is a background worker with no HTTP listener.
@@ -207,7 +213,7 @@ inspector or extra test host) takes the lowest unused number in the private bloc
 
 Every Docker host port is parameterized (`${VAR:-default}`), so only the host-side
 mapping ever moves — container ports, the Dockerfile, and the deployed Azure image
-are untouched. To shift ApexRacers off its defaults when another local stack holds
+are untouched. To shift Fennec Insights off its defaults when another local stack holds
 one of them, set `POSTGRES_PORT` / `API_PORT` / `PGADMIN_PORT` in `.env`.
 
 Request flow by mode (the frontend always talks to Vite on `5173`, which proxies `/api` onward):

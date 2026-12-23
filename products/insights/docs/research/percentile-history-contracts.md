@@ -15,7 +15,7 @@ retain their original slice scope. No Real adapter or inherited catalog approval
 
 ## Selection identity
 
-Canonical selection and owner identity data now live in `ApexRacers.Core.PercentileHistory`, shared
+Canonical selection and owner identity data now live in `Fennec.Insights.Core.PercentileHistory`, shared
 by API, Data and Seeder. The API retains owner resolution, result contracts and pure contribution
 accounting. The module owns immutable, canonical evidence selections under an explicit reviewed policy
 version. Race-only ignores uploaded-type arguments. Null and empty uploaded selections mean
@@ -79,10 +79,10 @@ reader integration were subsequent #428 work, now documented in the reader contr
 Reproduce the three focused classes from the repository root with Docker running:
 
 ```bash
-dotnet test --project src/ApexRacers.Tests/ApexRacers.Tests.csproj \
-  --filter-class ApexRacers.Tests.Services.PercentileSelectionTests \
-    ApexRacers.Tests.Services.PercentileHistoryContributionTests \
-    ApexRacers.Tests.Services.PercentileHistoryOwnerTests
+dotnet test --project src/Fennec.Insights.Tests/Fennec.Insights.Tests.csproj \
+  --filter-class Fennec.Insights.Tests.Services.PercentileSelectionTests \
+    Fennec.Insights.Tests.Services.PercentileHistoryContributionTests \
+    Fennec.Insights.Tests.Services.PercentileHistoryOwnerTests
 ```
 
 The focused run passed 26 cases with no failures or skips. Full suites, coverage and the integrated

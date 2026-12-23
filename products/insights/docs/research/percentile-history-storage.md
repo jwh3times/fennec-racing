@@ -88,15 +88,15 @@ index was added. This is actual planner evidence, not a scale-performance claim.
 With Docker running, from the public root:
 
 ```bash
-dotnet test --project src/ApexRacers.Tests/ApexRacers.Tests.csproj \
-  --filter-class ApexRacers.Tests.Services.PrivateUploadLifecycleTests \
-    ApexRacers.Tests.Seeder.DemoPercentileSeederTests \
-    ApexRacers.Tests.Services.PercentileSelectionTests \
-    ApexRacers.Tests.Services.PercentileHistoryKeyTests \
-    ApexRacers.Tests.Services.PercentileHistoryContributionTests \
-    ApexRacers.Tests.Services.PercentileHistoryOwnerTests \
-    ApexRacers.Tests.Data.PercentileHistoryStorageTests \
-    ApexRacers.Tests.Restore.DriverSnapshotRestoreTests
+dotnet test --project src/Fennec.Insights.Tests/Fennec.Insights.Tests.csproj \
+  --filter-class Fennec.Insights.Tests.Services.PrivateUploadLifecycleTests \
+    Fennec.Insights.Tests.Seeder.DemoPercentileSeederTests \
+    Fennec.Insights.Tests.Services.PercentileSelectionTests \
+    Fennec.Insights.Tests.Services.PercentileHistoryKeyTests \
+    Fennec.Insights.Tests.Services.PercentileHistoryContributionTests \
+    Fennec.Insights.Tests.Services.PercentileHistoryOwnerTests \
+    Fennec.Insights.Tests.Data.PercentileHistoryStorageTests \
+    Fennec.Insights.Tests.Restore.DriverSnapshotRestoreTests
 ```
 
 The final combined run passed **89 cases**, with zero failures or skips, in 106.664 seconds on

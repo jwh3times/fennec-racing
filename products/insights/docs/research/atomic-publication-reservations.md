@@ -155,7 +155,7 @@ provider permissions, anonymity or the complete Driver Privacy Contract.
   fresh-subset-context regression checks.
 
 Reproduce the focused scope with
-`dotnet test --configuration Release --filter-namespace ApexRacers.Tests.Publication`.
+`dotnet test --configuration Release --filter-namespace Fennec.Insights.Tests.Publication`.
 The full verification uses the repository's documented coverage command with
 `--results-directory ./TestResults/cohort374`.
 

@@ -96,7 +96,7 @@ not certify current operating counters after a production restore.
 With Docker running:
 
 ```bash
-dotnet test --filter-namespace ApexRacers.Tests.Operating \
+dotnet test --filter-namespace Fennec.Insights.Tests.Operating \
   --report-xunit-trx --report-xunit-trx-filename driver-operating.trx \
   --results-directory ./TestResults/operating379
 ```

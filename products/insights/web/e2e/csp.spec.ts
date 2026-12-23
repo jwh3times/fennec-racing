@@ -216,7 +216,9 @@ test('development Scalar renders the OpenAPI document under its scoped CSP', asy
   const policy = response?.headers()['content-security-policy'];
   expect(policy).toMatch(/script-src 'self' 'nonce-[A-Za-z0-9+/=]+'/);
   expect(policy).not.toContain('unsafe-eval');
-  await expect(page.getByRole('heading', { name: 'ApexRacers API', exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Fennec Insights API', exact: true })
+  ).toBeVisible();
   await settle(page);
   // Scalar.AspNetCore 3.2.0's bundle no longer probes Function(''), so the scoped
   // policy (still without 'unsafe-eval', asserted above) raises no violations.
@@ -224,7 +226,7 @@ test('development Scalar renders the OpenAPI document under its scoped CSP', asy
   const spec = await page.request.get('/openapi/v1.json');
   expect(spec.ok()).toBe(true);
   const document = (await spec.json()) as { info: { title: string } };
-  expect(document.info.title).toBe('ApexRacers API');
+  expect(document.info.title).toBe('Fennec Insights API');
   const secondReference = await page.request.get('/scalar/v1');
   expect(secondReference.headers()['content-security-policy']).not.toBe(policy);
   const spa = await page.request.get('/');

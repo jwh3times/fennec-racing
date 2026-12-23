@@ -4,10 +4,10 @@
     <!-- Only product assemblies belong in the backend coverage denominator. -->
     <ModulePaths>
       <Include>
-        <ModulePath>.*ApexRacers\..*\.dll$</ModulePath>
+        <ModulePath>.*Fennec\.Insights\..*\.dll$</ModulePath>
       </Include>
       <Exclude>
-        <ModulePath>.*ApexRacers\.Tests\.dll$</ModulePath>
+        <ModulePath>.*Fennec\.Insights\.Tests\.dll$</ModulePath>
         <!-- The deliberately archived insecure binary is rollback-test input, not current product. -->
         <ModulePath>.*[/\\]apexracers_restore_legacy_[^/\\]+[/\\].*</ModulePath>
       </Exclude>
@@ -27,15 +27,15 @@
     -->
     <Functions>
       <Exclude>
-        <Function>^ApexRacers\.Api\.Controllers\..*</Function>
-        <Function>^ApexRacers\.Data\.Migrations\..*</Function>
+        <Function>^Fennec\.Insights\.Api\.Controllers\..*</Function>
+        <Function>^Fennec\.Insights\.Data\.Migrations\..*</Function>
         <Function>^Program\..*</Function>
         <Function>^HyphenToUnderscoreSecretManager\..*</Function>
-        <Function>^ApexRacers\.Data\.DesignTimeDbContextFactory\..*</Function>
-        <Function>^ApexRacers\.Ingestion\.Worker\..*</Function>
-        <Function>^ApexRacers\.Seeder\.CiCatalogSeeder\..*</Function>
-        <Function>^ApexRacers\.Seeder\.CiCatalog\..*</Function>
-        <Function>^ApexRacers\.Seeder\.Demo\.DemoCacheSeeder\..*</Function>
+        <Function>^Fennec\.Insights\.Data\.DesignTimeDbContextFactory\..*</Function>
+        <Function>^Fennec\.Insights\.Ingestion\.Worker\..*</Function>
+        <Function>^Fennec\.Insights\.Seeder\.CiCatalogSeeder\..*</Function>
+        <Function>^Fennec\.Insights\.Seeder\.CiCatalog\..*</Function>
+        <Function>^Fennec\.Insights\.Seeder\.Demo\.DemoCacheSeeder\..*</Function>
       </Exclude>
     </Functions>
     <Attributes>

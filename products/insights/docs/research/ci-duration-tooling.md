@@ -14,8 +14,8 @@ that collection, and fresh GUID-named databases using `EnsureCreated` for indivi
 databases support isolation; they do not prove that every test's process-wide resources, environment
 variables, histories, ports and file paths are parallel-safe. These are observations from the
 repository's [package versions](../../Directory.Packages.props),
-[test project](../../src/ApexRacers.Tests/ApexRacers.Tests.csproj) and
-[fixture](../../src/ApexRacers.Tests/Helpers/PostgreSqlFixture.cs).
+[test project](../../src/Fennec.Insights.Tests/Fennec.Insights.Tests.csproj) and
+[fixture](../../src/Fennec.Insights.Tests/Helpers/PostgreSqlFixture.cs).
 
 The [general Test job](https://github.com/jwh3times/apexracers/blob/a152fe3d409ddf8d43109faeef7ebdf701d623df/.github/workflows/deploy.yml) runs backend coverage, then Node setup,
 repository/deployment-helper tests and frontend coverage. The separate

@@ -58,7 +58,7 @@ and deployment-job outcomes; it does not certify live Driver permission or produ
 
 ## Where backend time goes
 
-The [fixture](../../src/ApexRacers.Tests/Helpers/PostgreSqlFixture.cs) defines a single collection
+The [fixture](../../src/Fennec.Insights.Tests/Helpers/PostgreSqlFixture.cs) defines a single collection
 sharing one pinned PostgreSQL container. xUnit's default collection scheduling serializes its test
 classes. Each ordinary fixture request creates a fresh database and current EF schema; HTTP
 topologies instead create independently migrated primary/history databases and real child hosts.
@@ -203,7 +203,7 @@ that no probe changes remained in test source. Its instrumented runs were never 
 unchanged-build privacy evidence. Script analysis was checked against all four retained reports and
 their identical case counts, outcomes and inventory hashes; no full acceptance rerun is claimed.
 
-New phase measurements need no patch. Setting `APEXRACERS_COST_PROBE_DIR` enables the permanent
+New phase measurements need no patch. Setting `FENNEC_INSIGHTS_COST_PROBE_DIR` enables the permanent
 `FixtureCostProbe` spans, which cover the same phases as `database.create`, `history.genesis`,
 `schema.migrations`, `seed.authority-copy-operating` and `host.ready`; leaving it unset writes
 nothing. Use the runner and analyser in the

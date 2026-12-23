@@ -36,18 +36,18 @@ dotnet build --configuration Release
 dotnet tool install dotnet-coverage --version 18.12.0 --tool-path /tmp/coverage411
 
 dotnet build scripts/async-coverage-probe/Probe.csproj --configuration Release \
-  -p:CanonicalDirectory="$PWD/src/ApexRacers.Tests/bin/Release/net10.0"
+  -p:CanonicalDirectory="$PWD/src/Fennec.Insights.Tests/bin/Release/net10.0"
 
 python3 scripts/probe-async-coverage-411.py --mode diagnostic \
   --tool /tmp/coverage411/dotnet-coverage \
-  --build-root src/ApexRacers.Tests/bin/Release/net10.0 \
+  --build-root src/Fennec.Insights.Tests/bin/Release/net10.0 \
   --fixture-root scripts/async-coverage-probe/bin/Release/net10.0 \
   --diagnostic-mode sqlite-strict --call-order role-first \
   --output TestResults/async-order-role-first-new
 
 python3 scripts/probe-async-coverage-411.py --mode diagnostic \
   --tool /tmp/coverage411/dotnet-coverage \
-  --build-root src/ApexRacers.Tests/bin/Release/net10.0 \
+  --build-root src/Fennec.Insights.Tests/bin/Release/net10.0 \
   --fixture-root scripts/async-coverage-probe/bin/Release/net10.0 \
   --diagnostic-mode sqlite-strict --call-order user-first \
   --output TestResults/async-order-user-first-new

@@ -46,14 +46,14 @@ def test_environment(directory):
     env['TESTINGPLATFORM_PIPE_DIRECTORY'] = temporary
     for key, leaf in [('DOTNET_CLI_HOME', 'cli'), ('NUGET_PACKAGES', 'nuget'),
                       ('MSBuildUserExtensionsPath', 'msbuild'), ('DRIVER_PRIVACY_EVIDENCE_DIR', 'evidence'),
-                      ('APEXRACERS_COST_PROBE_DIR', 'phases'), ('PUBLICATION_REHEARSAL_ARTIFACTS', 'publication')]:
+                      ('FENNEC_INSIGHTS_COST_PROBE_DIR', 'phases'), ('PUBLICATION_REHEARSAL_ARTIFACTS', 'publication')]:
         target = directory / leaf
         target.mkdir(parents=True, exist_ok=False)
         env[key] = str(target)
     write(directory / 'environment-paths-original.json',
           {key: env[key] for key in ('TMPDIR', 'TESTINGPLATFORM_PIPE_DIRECTORY', 'DOTNET_CLI_HOME',
                                     'NUGET_PACKAGES', 'MSBuildUserExtensionsPath', 'DRIVER_PRIVACY_EVIDENCE_DIR',
-                                    'APEXRACERS_COST_PROBE_DIR', 'PUBLICATION_REHEARSAL_ARTIFACTS')})
+                                    'FENNEC_INSIGHTS_COST_PROBE_DIR', 'PUBLICATION_REHEARSAL_ARTIFACTS')})
     return env
 
 
@@ -93,7 +93,9 @@ def plan_shards(rows):
     for run in historic['runs']:
         if str(run['run']).endswith('-coverage'):
             for method, data in run['methods'].items():
-                methods[method.rsplit('.', 1)[0]].append((method, data['trxSeconds']))
+                # The recorded runs predate the Fennec Insights rename.
+                name = method.rsplit('.', 1)[0].replace('ApexRacers.', 'Fennec.Insights.', 1)
+                methods[name].append((method, data['trxSeconds']))
     groups = defaultdict(list)
     for row in rows:
         kind = row['type']
@@ -143,7 +145,7 @@ def normalized_report(path, hits=False):
 def coverage_gate(path):
     r = ET.parse(path).getroot()
     modules = [p.attrib['name'] for p in r.findall('packages/package')]
-    if set(modules) != {'ApexRacers.Api', 'ApexRacers.Core', 'ApexRacers.Data', 'ApexRacers.Ingestion', 'ApexRacers.Seeder'} or len(modules) != 5:
+    if set(modules) != {'Fennec.Insights.Api', 'Fennec.Insights.Core', 'Fennec.Insights.Data', 'Fennec.Insights.Ingestion', 'Fennec.Insights.Seeder'} or len(modules) != 5:
         raise ValueError('Missing, duplicate or non-product modules')
     for prefix in ('lines', 'branches'):
         valid, covered = int(r.get(prefix + '-valid', '0')), int(r.get(prefix + '-covered', '0'))
@@ -210,14 +212,14 @@ def main():
     context['sdkBefore'] = cost.sdk_inventory()
     material = [Path(__file__).resolve(), ROOT / 'scripts/probe-coverage-preservation.py',
                 ROOT / 'scripts/measure-backend-cost.py', ROOT / 'docs/testing/backend-fixture-cost.json',
-                ROOT / 'ApexRacers.sln']
+                ROOT / 'Fennec.Insights.sln']
     context['researchInputsBefore'] = {str(p.relative_to(ROOT)): cost.digest(p) for p in material}
     runtimes = Path(shutil.which('dotnet')).resolve().parent / 'shared'
     context['runtimeBefore'] = probe.inventory(runtimes)
     store = tool.parent / '.store/dotnet-coverage/18.12.0'
     context['toolBefore'] = probe.inventory(store)
     context['dockerBefore'] = docker_ids()
-    executable = cost.TEST_OUTPUT / 'ApexRacers.Tests'
+    executable = cost.TEST_OUTPUT / 'Fennec.Insights.Tests'
     run('discovery', [str(executable), '--list-tests', 'json'])
     discovery = (out / 'discovery/original.log').read_text()
     (out / 'discovery-original.json').write_text(discovery)

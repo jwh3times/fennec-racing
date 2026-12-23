@@ -142,8 +142,8 @@ These are small synthetic observations, not a latency or scale-performance guara
 replace #427's historical explicit-matrix measurement. With Docker running, reproduce the current data cases:
 
 ```bash
-dotnet test --project src/ApexRacers.Tests/ApexRacers.Tests.csproj \
-  --filter-class ApexRacers.Tests.Services.PercentileRefreshTests \
+dotnet test --project src/Fennec.Insights.Tests/Fennec.Insights.Tests.csproj \
+  --filter-class Fennec.Insights.Tests.Services.PercentileRefreshTests \
   --report-xunit-trx --report-xunit-trx-filename history-discovery.trx \
   --results-directory "$PWD/TestResults/428-history/discovery"
 ```

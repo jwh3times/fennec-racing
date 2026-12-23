@@ -101,13 +101,13 @@ even when exact counts are omitted.
 Run the reproducible candidate suite from the repository root:
 
 ```bash
-dotnet test --configuration Release --filter-class ApexRacers.Tests.Services.WholeCohortCandidateTests \
+dotnet test --configuration Release --filter-class Fennec.Insights.Tests.Services.WholeCohortCandidateTests \
   --report-xunit-trx --report-xunit-trx-filename whole-cohort-candidates.trx \
   --results-directory ./TestResults
 ```
 
-The owned implementation lives in `ApexRacers.Core.WholeCohortBands` and
-`ApexRacers.Api.Services.WholeCohortCandidates`. Their inputs are immutable normalized fixture
+The owned implementation lives in `Fennec.Insights.Core.WholeCohortBands` and
+`Fennec.Insights.Api.Services.WholeCohortCandidates`. Their inputs are immutable normalized fixture
 snapshots, not upstream SDK payloads or user-supplied HTTP request data. The controlled review binds
 the full snapshot and all declared variants. Source, consent, evidence or enforcement changes make
 that review unusable; paging an offline artifact is not a current-authority check or a dispatch.

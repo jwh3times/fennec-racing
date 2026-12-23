@@ -3,7 +3,7 @@
 Run commands in `products/insights/web/` unless stated otherwise. Workflow
 names describe the [original repository](https://github.com/jwh3times/apexracers).
 
-React + TypeScript + Vite frontend for ApexRacers. All `/api` requests are proxied to the backend API by the Vite dev server.
+React + TypeScript + Vite frontend for Fennec Insights. All `/api` requests are proxied to the backend API by the Vite dev server.
 
 ## Tech stack
 
@@ -196,7 +196,7 @@ percentile rank. Use `topShareLabel` when only the formatted Top Share label is 
 `percentileLabel` to format a Percentile Rank. Callers must honor the API's
 `isPercentilePresentable` value before rendering percentile, position, or top-share headlines; use
 `fieldSizeMessage` for the undersized-Field explanation. The threshold itself belongs to
-`ApexRacers.Core.FieldPercentile`, not the frontend.
+`Fennec.Insights.Core.FieldPercentile`, not the frontend.
 
 Week Detail's compact "Your pct" result also carries `personalBestLapEvidence`. Keep the evidence
 attached to the same row as its percentile, and render `lapEvidenceLabel` beneath the chip with
@@ -211,7 +211,7 @@ never `percentileLabel`.
 
 ## API client
 
-All fetch calls go through `src/services/api.ts`, which builds on the request core in `src/services/http.ts`. Never call `fetch()` directly in pages or components. Response types in `api.ts` must stay in sync with `ResponseDtos.cs` in `src/ApexRacers.Api/Dtos/`.
+All fetch calls go through `src/services/api.ts`, which builds on the request core in `src/services/http.ts`. Never call `fetch()` directly in pages or components. Response types in `api.ts` must stay in sync with `ResponseDtos.cs` in `src/Fennec.Insights.Api/Dtos/`.
 
 The scoped Driver methods use authenticated discovery/Follow lists and body-based, purpose-bound
 references for detail, comparison and Follow requests. They support `AbortSignal`; Dashboard and

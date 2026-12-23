@@ -79,10 +79,10 @@ remain unchanged. This is migration evidence, not a complete mixed-version/resto
 With a running Docker engine, from the repository root:
 
 ```bash
-dotnet test --filter-class ApexRacers.Tests.Services.DriverLifecycleSpineTests
-dotnet test --filter-class ApexRacers.Tests.Models.DriverAuthorizationPolicyTests
-dotnet test --filter-class ApexRacers.Tests.Data.DriverLifecycleMigrationTests
-dotnet test --filter-class ApexRacers.Tests.Lifecycle.DriverLifecycleHttpTests \
+dotnet test --filter-class Fennec.Insights.Tests.Services.DriverLifecycleSpineTests
+dotnet test --filter-class Fennec.Insights.Tests.Models.DriverAuthorizationPolicyTests
+dotnet test --filter-class Fennec.Insights.Tests.Data.DriverLifecycleMigrationTests
+dotnet test --filter-class Fennec.Insights.Tests.Lifecycle.DriverLifecycleHttpTests \
   --report-xunit-trx --report-xunit-trx-filename driver-lifecycle.trx \
   --results-directory ./TestResults
 ```

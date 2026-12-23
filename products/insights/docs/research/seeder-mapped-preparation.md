@@ -117,9 +117,9 @@ and recorded results are unchanged by this browser-test correction.
 With Docker running, from the public root:
 
 ```bash
-dotnet test --project src/ApexRacers.Tests/ApexRacers.Tests.csproj \
-  --filter-class ApexRacers.Tests.Services.MappedSyntheticPreparationTests \
-    ApexRacers.Tests.Seeder.SeederTrackingTests
+dotnet test --project src/Fennec.Insights.Tests/Fennec.Insights.Tests.csproj \
+  --filter-class Fennec.Insights.Tests.Services.MappedSyntheticPreparationTests \
+    Fennec.Insights.Tests.Seeder.SeederTrackingTests
 ```
 
 The benchmark harness remains local diagnostic evidence; it is not a new checked-in command or

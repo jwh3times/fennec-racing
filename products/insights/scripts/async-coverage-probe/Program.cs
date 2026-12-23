@@ -4,10 +4,10 @@ using System.Reflection;
 using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
-using ApexRacers.Api.Services;
-using ApexRacers.Core.Models;
-using ApexRacers.Data;
-using ApexRacers.Tests.Helpers;
+using Fennec.Insights.Api.Services;
+using Fennec.Insights.Core.Models;
+using Fennec.Insights.Data;
+using Fennec.Insights.Tests.Helpers;
 using DotNet.Testcontainers.Containers;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -102,7 +102,7 @@ finally
 
 static void Resource(string kind, string id, string? lifecycle = null)
 {
-    var path = Environment.GetEnvironmentVariable("APEXRACERS_COST_PROBE_DIR");
+    var path = Environment.GetEnvironmentVariable("FENNEC_INSIGHTS_COST_PROBE_DIR");
     if (path is null) return;
     Directory.CreateDirectory(path);
     File.AppendAllText(Path.Combine(path, "diagnostic-phases.jsonl"), JsonSerializer.Serialize(new

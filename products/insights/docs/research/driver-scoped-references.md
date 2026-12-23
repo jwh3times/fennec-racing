@@ -138,7 +138,7 @@ invalidates the original catalog. The existing #374 catalog/history remains sepa
 Reproduce with Docker running:
 
 ```bash
-dotnet test --filter-namespace ApexRacers.Tests.References \
+dotnet test --filter-namespace Fennec.Insights.Tests.References \
   --report-xunit-trx --report-xunit-trx-filename driver-references.trx \
   --results-directory ./TestResults/reference375-focused
 ```
@@ -161,7 +161,7 @@ format checks also passed; its line/branch coverage is 97.93% / 91.43%.
 Use the SDK launcher with explicit project and absolute coverage-settings/results paths:
 
 ```bash
-dotnet test --project src/ApexRacers.Tests/ApexRacers.Tests.csproj \
+dotnet test --project src/Fennec.Insights.Tests/Fennec.Insights.Tests.csproj \
   --configuration Release \
   --coverage --coverage-output coverage.cobertura.xml --coverage-output-format cobertura \
   --coverage-settings "$PWD/coverage.runsettings" \

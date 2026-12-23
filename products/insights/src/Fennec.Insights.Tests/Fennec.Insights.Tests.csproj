@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <OutputType>Exe</OutputType>
+    <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
+    <!-- Child Kestrel processes use the test assembly; ordinary invocations retain the MTP runner. -->
+    <StartupObject>Fennec.Insights.Tests.Publication.RehearsalEntryPoint</StartupObject>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="NSubstitute" />
+    <PackageReference Include="xunit.v3.mtp-v2" />
+    <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
+    <!--
+      Sqlite is the primary test DB provider (DbContextFactory.Create) — a real relational
+      provider that validates SQL translatability. The vulnerable native lib
+      SQLitePCLRaw.lib.e_sqlite3 2.1.11 (SQLite < 3.50.2) is remediated centrally in
+      Directory.Packages.props by pinning the transitive SQLitePCLRaw bundle + core to the
+      3.0.x line, which ships SourceGear.sqlite3 (SQLite >= 3.50.2) instead. Test-only — the
+      app uses Npgsql.
+    -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
+    <PackageReference Include="Testcontainers.Azurite" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="Testcontainers.XunitV3" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Fennec.Insights.Api\Fennec.Insights.Api.csproj" />
+    <ProjectReference Include="..\Fennec.Insights.Ingestion\Fennec.Insights.Ingestion.csproj" />
+    <ProjectReference Include="..\Fennec.Insights.Seeder\Fennec.Insights.Seeder.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Frozen journal written by the ApexRacers adapter; see JournalCompatibilityTests. -->
+    <EmbeddedResource Include="IndependentJournal\Fixtures\apexracers-journal-v1.json" LogicalName="apexracers-journal-v1.json" />
+  </ItemGroup>
+</Project>
