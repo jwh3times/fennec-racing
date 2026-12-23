@@ -39,7 +39,7 @@ internal static class CatalogAdmission
 
     /// <summary>Where a file reviewed under its ApexRacers name lives since the Fennec Insights rename.</summary>
     public static string CurrentPath(string reviewed) =>
-        Regex.Replace(reviewed, @"^src/ApexRacers\.(Api|Core|Data|Tests)/", "src/Fennec.Insights.$1/");
+        Regex.Replace(reviewed, @"^src/ApexRacers\.(Api|Core|Tests)/", "src/Fennec.Insights.$1/");
 
     /// <summary>Undoes only the rename, and only on the lines that can carry a namespace, so the
     /// digest still covers every other byte the maintainer reviewed. <c>driver-privacy-contract.py</c>

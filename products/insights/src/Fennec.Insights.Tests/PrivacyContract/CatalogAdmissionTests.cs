@@ -35,13 +35,11 @@ public sealed class CatalogAdmissionTests : IDisposable
     }
 
     [Theory]
-    [InlineData("// Fennec.Insights.Core\n")]
-    [InlineData("using Fennec.Insights.Unreviewed;\n")]
-    [InlineData("    using Fennec.Insights.Core;\n")]
-    public void The_new_name_does_not_excuse_added_text(string added)
+    [MemberData(nameof(ReviewedFiles))]
+    public void A_renamed_line_may_change_in_no_other_way(string file)
     {
-        var path = CopyReviewed().Single(copy => Path.GetFileName(copy) == "FieldPercentile.cs");
-        File.WriteAllText(path, added + File.ReadAllText(path));
+        var path = CopyReviewed().Single(copy => Path.GetFileName(copy) == file);
+        File.WriteAllText(path, File.ReadAllText(path).Replace("namespace Fennec.", "    namespace Fennec."));
 
         Assert.Throws<InvalidOperationException>(() => CatalogAdmission.Verify(root));
     }

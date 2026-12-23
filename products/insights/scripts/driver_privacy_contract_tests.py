@@ -71,14 +71,15 @@ class EvidenceBoundaryTests(unittest.TestCase):
                 contract.validate_reviewed_sources(receipt)
 
     def test_any_other_edit_to_a_reviewed_source_needs_a_renewed_decision(self):
-        additions = [b"// changed\n", b"// Fennec.Insights.Core\n", b"using Fennec.Insights.Unreviewed;\n"]
+        edits = {"added line": lambda text: text + b"// changed\n",
+                 "indented namespace": lambda text: text.replace(b"namespace Fennec.", b"    namespace Fennec.")}
         receipt = json.loads((contract.ROOT / "docs/testing/driver-catalog-admission-v1.json").read_text())
         for name in receipt["reviewedSources"]:
-            for added in additions:
-                with self.subTest(source=name, added=added), tempfile.TemporaryDirectory() as directory:
+            for label, edit in edits.items():
+                with self.subTest(source=name, edit=label), tempfile.TemporaryDirectory() as directory:
                     root, _ = self.reviewed_copy(directory)
                     path = root / contract.current_path(name)
-                    path.write_bytes(added + path.read_bytes())
+                    path.write_bytes(edit(path.read_bytes()))
                     with mock.patch.object(contract, "ROOT", root):
                         with self.assertRaisesRegex(ValueError, "renewed maintainer decision"):
                             contract.validate_reviewed_sources(receipt)

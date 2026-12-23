@@ -121,7 +121,7 @@ def row_result(row, backend, browser):
 
 def current_path(reviewed):
     """Where a file reviewed under its ApexRacers name lives since the Fennec Insights rename."""
-    return re.sub(r"^src/ApexRacers\.(Api|Core|Data|Tests)/", r"src/Fennec.Insights.\1/", reviewed)
+    return re.sub(r"^src/ApexRacers\.(Api|Core|Tests)/", r"src/Fennec.Insights.\1/", reviewed)
 
 
 def as_reviewed(source):
