@@ -1,4 +1,4 @@
-const DB_NAME = 'apexracers';
+const DB_NAME = 'fennec-insights';
 const DB_VERSION = 1;
 const STORE = 'session';
 

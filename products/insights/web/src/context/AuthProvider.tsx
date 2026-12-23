@@ -65,7 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
 
     let active = true;
-    Promise.all([session.restore(), dbGet<boolean>('ar_alerts')])
+    Promise.all([session.restore(), dbGet<boolean>('fennec_insights_alerts')])
       .then(([snapshot, alerts]) => {
         if (!active) return;
         if (alerts !== undefined) setAlertsEnabledState(alerts);
@@ -125,7 +125,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function setAlertsEnabled(v: boolean) {
     setAlertsEnabledState(v);
-    await dbSet('ar_alerts', v);
+    await dbSet('fennec_insights_alerts', v);
   }
 
   return (

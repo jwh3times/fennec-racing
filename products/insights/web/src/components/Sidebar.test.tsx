@@ -92,12 +92,12 @@ describe('Sidebar', () => {
     fireEvent.click(screen.getByRole('button', { name: /collapse sidebar/i }));
 
     expect(screen.queryByText('Dashboard')).not.toBeInTheDocument(); // labels hidden in the rail
-    expect(localStorage.getItem('ar_sidebar_collapsed')).toBe('true');
+    expect(localStorage.getItem('fennec_insights_sidebar_collapsed')).toBe('true');
     expect(screen.getByRole('button', { name: /expand sidebar/i })).toBeInTheDocument();
   });
 
   it('restores the collapsed state from localStorage', () => {
-    localStorage.setItem('ar_sidebar_collapsed', 'true');
+    localStorage.setItem('fennec_insights_sidebar_collapsed', 'true');
     mockUser = LOGGED_IN;
     renderSidebar();
     expect(screen.queryByText('Dashboard')).not.toBeInTheDocument();

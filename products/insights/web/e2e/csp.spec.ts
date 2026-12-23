@@ -45,7 +45,7 @@ test('built SPA loads local assets, restores theme, and permits React style prop
       externalRequests.push(request.url());
     }
   });
-  await page.addInitScript(() => localStorage.setItem('ar_theme', 'dark'));
+  await page.addInitScript(() => localStorage.setItem('fennec_insights_theme', 'dark'));
   const response = await page.goto('/');
   const policy = response?.headers()['content-security-policy'];
   expect(policy).toContain("script-src 'self'");

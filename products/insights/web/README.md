@@ -254,7 +254,7 @@ bounded hook while owning selection and successful-removal invalidation.
 
 The signed-in session — tokens, decoded claims, persistence, and the silent refresh — is owned by `src/services/session.ts`, not by a React context. `AuthContext` (`src/context/AuthContext.tsx` + `AuthProvider.tsx`) is a thin binding over it. Use the `useAuth()` hook — never read tokens or decode JWT claims outside `session.ts`.
 
-- **Access token** (15-min JWT) and **refresh token** (7-day, rotating) are both stored in IndexedDB via `src/services/db.ts` under keys `ar_token` and `ar_refresh_token`.
+- **Access token** (15-min JWT) and **refresh token** (7-day, rotating) are both stored in IndexedDB via `src/services/db.ts` under keys `fennec_insights_token` and `fennec_insights_refresh_token`.
 - On app load, `AuthProvider` awaits `session.restore()`, which checks whether the stored JWT is expired. If it is but a refresh token exists, it silently calls the refresh endpoint to restore the session without re-login.
 - `logout()` revokes the refresh token server-side (`POST /api/auth/logout`) before clearing local state via `session.clear()`.
 

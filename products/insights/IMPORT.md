@@ -2,8 +2,8 @@
 
 This rehearsal uses [ApexRacers at a152fe3](https://github.com/jwh3times/apexracers/tree/a152fe3d409ddf8d43109faeef7ebdf701d623df).
 The original repository owns releases and deployments until cutover. Its names
-remain in the client, sign-in settings, emails, some guides and historical records; the solution
-and binaries were [renamed after the import](#changes-since-the-import). Read its workflow
+remain in the page branding, emails, some guides and historical records; the solution, binaries
+and sign-in identifiers were [renamed after the import](#changes-since-the-import). Read its workflow
 and infrastructure references in that context. Keep local test data synthetic.
 
 ## Reproduce the selection
@@ -76,8 +76,7 @@ Dependency updates are not listed.
   `Fennec.Insights`. On a refresh, apply the same replacement to the incoming source before
   comparing it: `ApexRacers.<project>` becomes `Fennec.Insights.<project>` for Api, Core, Data,
   Ingestion, Seeder and Tests, in paths and text, and `ApexRacers.sln` becomes
-  `Fennec.Insights.sln`. Leave the token issuer and audience, the source projects that
-  `LegacyApiProcess.cs` builds, links to the original repository, the changelog and the records in
+  `Fennec.Insights.sln`. Leave the source projects that `LegacyApiProcess.cs` builds, links to the original repository, the changelog and the records in
   `docs/testing/` other than the privacy matrix. Leave passages about a past run too: the
   reproduction command in `percentile-history-ownership.md`, the scenario record paths in
   `atomic-publication-reservations.md`, the report identity in `backend-async-coverage-drift.md`
@@ -93,6 +92,29 @@ Dependency updates are not listed.
   title, the telemetry role name, the pgAdmin sign-in email, the `X-Fennec-Insights-Driver-Evidence-Namespace` header, the
   `FENNEC_INSIGHTS_*` test variables and `AddInsightsDataProtection`. It adds
   `CatalogAdmissionTests`, `MappedEvidenceContractTests` and `TelemetryIdentityTests`.
+- For [suite issue #38](https://github.com/jwh3times/fennec-racing/issues/38), sign-in and browser
+  storage take these names. Apply them to the incoming source on a refresh:
+
+  | What | ApexRacers | Fennec Insights |
+  | --- | --- | --- |
+  | Token issuer and audience | `ApexRacers.Api`, `ApexRacers.Web` | `Fennec.Insights.Api`, `Fennec.Insights.Web` |
+  | Data Protection application | `ApexRacers` | `Fennec.Insights` |
+  | Device cookie | `__Host-apexracers_device` | `__Host-fennec_insights_device` |
+  | IndexedDB database | `apexracers` | `fennec-insights` |
+  | Browser storage keys | `ar_*` | `fennec_insights_*` |
+  | Withdrawal signal between tabs | `apexracers-driver-disclosure` | `fennec-insights-driver-disclosure` |
+
+  A deployment that sets `JWT_ISSUER` or `JWT_AUDIENCE` keeps what it sets, so clear them or
+  change them with the build. Browser sessions aren't carried over: everyone signs in again with
+  the password they have.
+- Two readers keep the old names on purpose. `AccountLinkProtection.cs` opens links an ApexRacers
+  build emailed, and `driverDisclosure.ts` honours a consent withdrawal ApexRacers left
+  unconfirmed in the browser. Keep the literal names in `ApexRacersAccountLinks.cs`,
+  `InsightsSignInIdentityTests.cs`, `driverDisclosure.test.ts` and `web/e2e/identity.spec.ts` too.
+- Sending traffic back to the old address loses nothing while this build keeps serving it. Going
+  back to an ApexRacers build does lose something: it can't open links this build emailed, so those
+  Users ask for a new one or, for a pending deletion, cancel by signing in. It also can't see a
+  withdrawal this build left unconfirmed in a browser.
 
 ## Verify independently
 

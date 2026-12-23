@@ -17,7 +17,7 @@ function parseTheme(v: string | null | undefined): ThemePreference {
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<ThemePreference>(() =>
-    parseTheme(localStorage.getItem('ar_theme'))
+    parseTheme(localStorage.getItem('fennec_insights_theme'))
   );
 
   useEffect(() => {
@@ -26,7 +26,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const setTheme = useCallback((t: ThemePreference) => {
     setThemeState(t);
-    localStorage.setItem('ar_theme', t);
+    localStorage.setItem('fennec_insights_theme', t);
     applyTheme(t);
     api.updateTheme(t).catch(() => {});
   }, []);
@@ -34,7 +34,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const syncFromJwt = useCallback((themePreference: string) => {
     const t = parseTheme(themePreference);
     setThemeState(t);
-    localStorage.setItem('ar_theme', t);
+    localStorage.setItem('fennec_insights_theme', t);
     applyTheme(t);
   }, []);
 
