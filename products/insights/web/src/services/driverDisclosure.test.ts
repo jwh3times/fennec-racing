@@ -1,7 +1,11 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createDriverDisclosure } from './driverDisclosure';
 
-afterEach(() => localStorage.clear());
+afterEach(() => {
+  localStorage.clear();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 describe('Driver display withdrawal veto', () => {
   it('persists only a pending veto across reload and never restores display from that marker', () => {
@@ -113,5 +117,61 @@ describe('Driver display withdrawal veto', () => {
     window.dispatchEvent(new StorageEvent('storage', { key }));
     unsubscribe();
     expect(events).toEqual(['pause']);
+  });
+
+  it('signals other tabs through storage under the current name', () => {
+    const key = 'fennec_insights_driver_invalidation';
+    const disclosure = createDriverDisclosure();
+    disclosure.setOwner('synthetic-user');
+    localStorage.clear();
+    disclosure.invalidate();
+    expect(localStorage.getItem(key)).not.toBeNull();
+
+    const events: string[] = [];
+    const unsubscribe = disclosure.subscribe(event => events.push(event));
+    window.dispatchEvent(new StorageEvent('storage', { key }));
+    window.dispatchEvent(new StorageEvent('storage', { key: 'unrelated' }));
+    unsubscribe();
+    expect(events).toEqual(['revalidate']);
+  });
+
+  it('listens to other tabs on the current channel', () => {
+    const channels: { name: string; onmessage?: (event: { data: string }) => void }[] = [];
+    vi.stubGlobal(
+      'BroadcastChannel',
+      class {
+        onmessage?: (event: { data: string }) => void;
+        name: string;
+        constructor(name: string) {
+          this.name = name;
+          channels.push(this);
+        }
+        postMessage() {}
+        close() {}
+      }
+    );
+    const disclosure = createDriverDisclosure();
+    disclosure.setOwner('synthetic-user');
+    const events: string[] = [];
+    const unsubscribe = disclosure.subscribe(event => events.push(event));
+    expect(channels.map(channel => channel.name)).toEqual(['fennec-insights-driver-disclosure']);
+    channels[0].onmessage?.({ data: 'invalidate' });
+    unsubscribe();
+    expect(events).toEqual(['revalidate']);
+  });
+
+  it('keeps a withdrawal that could not be stored until that one is confirmed', () => {
+    const disclosure = createDriverDisclosure();
+    disclosure.setOwner('synthetic-user');
+    vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw new Error('Storage is full');
+    });
+    const operationId = 'aaaaaaaa-3760-4000-8000-000000000013';
+    expect(() => disclosure.beginWithdrawal(operationId, 'personal')).toThrow('Storage is full');
+
+    disclosure.finishWithdrawal('aaaaaaaa-3760-4000-8000-000000000014');
+    expect(disclosure.canRead()).toBe(false);
+    disclosure.finishWithdrawal(operationId);
+    expect(disclosure.canRead()).toBe(true);
   });
 });

@@ -55,6 +55,19 @@ public class AccountLinkProtectionTests
         Assert.Equal("racer", Protector(insights, "account link", "confirm").Unprotect(token));
         Assert.Throws<CryptographicException>(() => Protector(insights, "account link", "reset").Unprotect(token));
         Assert.Throws<CryptographicException>(() => Protector(insights, "account link").Unprotect(token));
+        Assert.Throws<CryptographicException>(() => Protector(insights, "something else", "confirm").Unprotect(token));
+    }
+
+    [Fact]
+    public void A_new_token_is_never_made_under_the_old_name()
+    {
+        using var insights = Insights();
+        var token = Protector(insights, "account link").Protect("racer");
+
+        using var apexRacers = ApexRacers();
+
+        Assert.Equal("racer", Protector(insights, "account link").Unprotect(token));
+        Assert.Throws<CryptographicException>(() => Protector(apexRacers, "account link").Unprotect(token));
     }
 
     [Fact]
