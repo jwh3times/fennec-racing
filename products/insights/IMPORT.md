@@ -130,6 +130,19 @@ Dependency updates are not listed.
   Users ask for a new one or, for a pending deletion, cancel by signing in. Everyone signs in again
   there, since this build cleared what that one kept in the browser. Its pages, an open tab
   included, also don't see a withdrawal started in this build until the server has recorded it.
+- For [suite issue #52](https://github.com/jwh3times/fennec-racing/issues/52), signing in opens the
+  page a signed-out User asked for (`signInDestination.ts`, `App.tsx`, `LoginPage.tsx` and
+  `SettingsPage.tsx`), and links out of the emailed-link pages load from the server. The redirect
+  planned in [suite issue #61](https://github.com/jwh3times/fennec-racing/issues/61) relies on that
+  to move a User to the new address without the link's token. It must leave the emailed-link pages
+  and the API at the old address alone, and keep the path and query of everything else.
+- The same issue makes `VerifyEmailPage.tsx` follow its link once per page load through
+  `followOnce.ts`, which `followCancelLink.ts` now shares. A browser that still held a session
+  could follow it twice and report a link that worked as invalid. It adds
+  `web/e2e/address-change.spec.ts` and extends the two account link test classes to both
+  addresses. The API is unchanged.
+- Set `APP_BASE_URL` to the new address at the switch: without it, emails still link to
+  `https://apexracers.gg`.
 
 ## Verify independently
 

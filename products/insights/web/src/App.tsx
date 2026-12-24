@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Outlet, Navigate } from 'react-router';
+import { BrowserRouter, Routes, Route, Outlet, Navigate, useLocation } from 'react-router';
 import { useAuth } from './context/AuthContext';
 import { useIracingSurface } from './context/FeatureFlagContext';
 import { AuthProvider } from './context/AuthProvider';
@@ -10,6 +10,7 @@ import Sidebar from './components/Sidebar';
 import TopNav from './components/TopNav';
 import DemoBanner from './components/DemoBanner';
 import Footer from './components/Footer';
+import { rememberDestination } from './utils/signInDestination';
 import DashboardPage from './features/driver/DashboardPage';
 import HomePage from './pages/HomePage';
 import SeriesPage from './features/series/SeriesPage';
@@ -60,11 +61,12 @@ function AppShell() {
 
 // Gate for routes that require any authenticated user. Renders nothing while the
 // session is still being restored (silent refresh on startup) so a logged-in user
-// is not bounced to /login on a hard refresh.
+// is not bounced to /login on a hard refresh. Signing in returns to the page asked for.
 export function RequireAuth() {
   const { user, loading } = useAuth();
+  const location = useLocation();
   if (loading) return null;
-  if (!user) return <Navigate to="/login" replace />;
+  if (!user) return <Navigate to="/login" replace state={rememberDestination(location)} />;
   return <Outlet />;
 }
 

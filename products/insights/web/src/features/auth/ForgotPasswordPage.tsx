@@ -72,6 +72,7 @@ export default function ForgotPasswordPage() {
 
         <div className="mt-8 text-center">
           <Link
+            reloadDocument
             to="/login"
             className="font-body-sm text-body-sm text-secondary-fixed-dim hover:text-secondary-fixed transition-colors"
           >

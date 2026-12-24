@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router';
 import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -20,6 +21,7 @@ export default function SettingsPage() {
 function SettingsForm() {
   const { user, logout, updateSession, alertsEnabled, setAlertsEnabled } = useAuth();
   const { theme, setTheme } = useTheme();
+  const navigate = useNavigate();
 
   const [displayName, setDisplayName] = useState(user?.displayName ?? '');
   const [email, setEmail] = useState(user?.email ?? '');
@@ -49,6 +51,13 @@ function SettingsForm() {
   const [pwError, setPwError] = useState<string | null>(null);
 
   const connected = !!user;
+
+  // Without the navigation, the route guard would remember this page and the next sign-in would
+  // return to it.
+  async function signOut() {
+    await logout();
+    void navigate('/login');
+  }
 
   async function changePassword(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -355,7 +364,7 @@ function SettingsForm() {
               </div>
               {connected && (
                 <button
-                  onClick={logout}
+                  onClick={signOut}
                   className="font-body-sm text-body-sm text-on-surface-variant hover:text-error transition-colors underline"
                 >
                   Disconnect
@@ -564,7 +573,7 @@ function SettingsForm() {
               )}
             </div>
           )}
-          {connected && <DeleteAccountSection accountEmail={user.email} onSignOut={logout} />}
+          {connected && <DeleteAccountSection accountEmail={user.email} onSignOut={signOut} />}
         </div>
       </div>
     </main>

@@ -14,7 +14,9 @@ namespace Fennec.Insights.Tests.Services;
 /// Account links an ApexRacers build emailed keep working until they always expired, and not after,
 /// to within ten minutes either way, through the actual API (fennec-racing#36). Links are made from literal
 /// ApexRacers names by <see cref="ApexRacersAccountLinks"/>, so these fail if a rename strands a
-/// link in someone's inbox. Each test keeps to the ten calls a minute the <c>auth</c> limiter allows.
+/// link in someone's inbox. Links the Fennec Insights build emails keep the same limits, including
+/// those sent from the old address before the domain switch, so the API here serves the new address
+/// (fennec-racing#52). Each test keeps to the ten calls a minute the <c>auth</c> limiter allows.
 /// </summary>
 [Collection(PostgreSqlCollection.Name)]
 public sealed class ApexRacersAccountLinkTests(PostgreSqlFixture postgres)
@@ -24,14 +26,17 @@ public sealed class ApexRacersAccountLinkTests(PostgreSqlFixture postgres)
     private static readonly TimeSpan Grace = TimeSpan.FromDays(7);
     private static readonly TimeSpan Margin = TimeSpan.FromMinutes(10);
     private const string NewPassword = "AnotherPass5678!";
+    private static readonly Dictionary<string, string> AfterTheSwitch = new() { ["APP_BASE_URL"] = "https://insights.fennecracing.com" };
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    [Fact]
-    public async Task Outstanding_links_work_for_every_account_state_until_just_before_they_expire()
+    [Theory]
+    [InlineData("ApexRacers")]
+    [InlineData("Fennec.Insights")]
+    public async Task Outstanding_links_work_for_every_account_state_until_just_before_they_expire(string sentBy)
     {
-        await using var host = await OrdinaryApiHost.StartAsync(postgres, "apexracers-links-valid", Ct);
-        using var links = new ApexRacersAccountLinks(host.Options);
+        await using var host = await OrdinaryApiHost.StartAsync(postgres, "account-links-valid", Ct, AfterTheSwitch);
+        using var links = new ApexRacersAccountLinks(host.Options, sentBy);
         var issuedAt = DateTimeOffset.UtcNow - Day + Margin;
 
         // Unverified: the confirmation link opens the account.
@@ -64,11 +69,13 @@ public sealed class ApexRacersAccountLinkTests(PostgreSqlFixture postgres)
         Assert.Equal(HttpStatusCode.OK, await SignInAsync(host, "leaving@example.com"));
     }
 
-    [Fact]
-    public async Task Expired_links_change_nothing()
+    [Theory]
+    [InlineData("ApexRacers")]
+    [InlineData("Fennec.Insights")]
+    public async Task Expired_links_change_nothing(string sentBy)
     {
-        await using var host = await OrdinaryApiHost.StartAsync(postgres, "apexracers-links-expired", Ct);
-        using var links = new ApexRacersAccountLinks(host.Options);
+        await using var host = await OrdinaryApiHost.StartAsync(postgres, "account-links-expired", Ct, AfterTheSwitch);
+        using var links = new ApexRacersAccountLinks(host.Options, sentBy);
         var issuedAt = DateTimeOffset.UtcNow - Day - Margin;
         var unverified = await SyntheticAccounts.CreateAsync(host.Options, "unverified@example.com", confirmed: false);
         var active = await SyntheticAccounts.CreateAsync(host.Options, "active@example.com");

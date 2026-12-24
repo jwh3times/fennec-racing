@@ -45,6 +45,7 @@ export default function ResetPasswordPage() {
               This password reset link is invalid or has expired. Request a new one to continue.
             </div>
             <Link
+              reloadDocument
               to="/forgot-password"
               className="block text-center w-full bg-primary-fixed-dim text-on-primary-fixed font-headline-sm text-headline-sm py-3 rounded-lg hover:bg-primary-fixed transition-all"
             >
@@ -57,6 +58,7 @@ export default function ResetPasswordPage() {
               Your password has been reset. You can now sign in with your new password.
             </div>
             <Link
+              reloadDocument
               to="/login"
               className="block text-center w-full bg-primary-fixed-dim text-on-primary-fixed font-headline-sm text-headline-sm py-3 rounded-lg hover:bg-primary-fixed transition-all"
             >
@@ -119,6 +121,7 @@ export default function ResetPasswordPage() {
             </form>
             <div className="mt-8 text-center">
               <Link
+                reloadDocument
                 to="/login"
                 className="font-body-sm text-body-sm text-secondary-fixed-dim hover:text-secondary-fixed transition-colors"
               >

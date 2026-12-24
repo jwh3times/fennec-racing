@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import LoginPage from './LoginPage';
 import { AccountPendingDeletionError, api, type AuthResult } from '../../services/api';
@@ -24,7 +25,7 @@ vi.mock('../../context/AuthContext', () => ({
 }));
 
 function renderPage() {
-  render(<LoginPage />);
+  render(<LoginPage />, { wrapper: MemoryRouter });
 }
 
 describe('LoginPage', () => {

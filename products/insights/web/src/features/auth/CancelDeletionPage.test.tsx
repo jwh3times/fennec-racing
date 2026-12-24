@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { describe, it, expect, vi, beforeEach, type MockInstance } from 'vitest';
 import CancelDeletionPage from './CancelDeletionPage';
-import { forgetFollowedLinks } from './followCancelLink';
+import { forgetFollowedLinks } from './followOnce';
 import { api, ApiError, type AccountDeletionLinkOutcome } from '../../services/api';
 
 vi.mock('../../services/api', async importOriginal => {

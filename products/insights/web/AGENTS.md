@@ -26,6 +26,15 @@ Two tiers. **Public** (no AppShell): `/`, `/login`, `/forgot-password`, `/reset-
 `/verify-email`, `/cancel-deletion` (the emailed account-deletion cancel link), `/terms`, `/privacy`. Every other route renders inside `AppShell` (Sidebar + TopNav +
 Footer); `web/src/App.tsx` is the route list.
 
+- **`RequireAuth`** (wraps the signed-in routes): unauthenticated → `/login`, with the page asked for
+  kept in the history entry (`utils/signInDestination`), never in the URL. Signing in, or cancelling
+  a pending deletion there, opens that page, or `/dashboard` without one. A deliberate sign-out
+  navigates to `/login` itself, or the guard would remember the page it was on.
+- **Emailed-link pages** (`/reset-password`, `/verify-email`, `/cancel-deletion`, and
+  `/forgot-password`): every `<Link>` out of them sets `reloadDocument`, so the server answers the
+  next page and an address change can redirect it without the link's token. A page that follows its
+  link on load goes through `features/auth/followOnce`, because the routes remount when the
+  signed-in User changes and a link works once.
 - **`AdminGuard`** (wraps `/admin`): unauthenticated → `/login`; authed non-admin → `/dashboard`.
 - **`RequireFlag`** (wraps iRacing-dependent routes): renders nothing while feature flags for the
   current guest/user/role owner are unresolved, then renders the child when the route's surface is

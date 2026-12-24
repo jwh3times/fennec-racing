@@ -111,9 +111,10 @@ password), `admin.spec.ts` (provisions an Admin, then axe-audits `/admin`, the o
 start-deletion form, the Pending Deletions tab and the Field Exclusions tab with its unsubmitted
 apply form), `gating.spec.ts` (feature-flag
 gating — gated routes render synthetic demo content when `iracing-demo` is on, ComingSoon when off),
-and `identity.spec.ts` (the names the session, preferences and device cookie are kept under: a
+`identity.spec.ts` (the names the session, preferences and device cookie are kept under: a
 browser still holding an ApexRacers session signs in again and has the old one cleared, and each
-address keeps its own session).
+address keeps its own session), and `address-change.spec.ts` (returning Users across the domain
+switch, with `localhost` and `127.0.0.1` as the two addresses and a stand-in for the redirect).
 
 **Content Security Policy:** `csp.spec.ts` checks the built SPA with enforcement enabled, including
 local font loading, theme initialization, authenticated navigation, blocked injections, and the
@@ -147,6 +148,7 @@ e2e/
   a11y.spec.ts        ← WCAG 2.1 A/AA audits: 8 public + 7 authed pages, account deletion (axe-core)
   a11y-gated.spec.ts  ← axe audits of every iRacing-gated route under iracing-demo (E2E_DEMO=1)
   account-reauth.spec.ts ← current-password re-authentication for iRacing identity and email changes
+  address-change.spec.ts ← sign-in, restrictions and emailed links across the domain switch
   admin.spec.ts       ← provisions an Admin and axe-audits /admin, its deletion form, Pending Deletions and Field Exclusions
   auth.spec.ts        ← logout, registration/confirm-email, and password-reset auth flows
   csp.spec.ts         ← built-SPA resource policy, Demo route groups (E2E_DEMO=1) and Development Scalar checks
@@ -188,6 +190,7 @@ src/
                           lapEvidenceLabel/lapEvidenceDescription/isUploadedEvidence (which evidence
                           produced a personal best), seriesWeekPath (a series' current-week link:
                           Week Detail on the Demo surface, the schedule otherwise),
+                          rememberDestination/signInDestination (the page to open after signing in),
                           deletionDateLabel/DELETION_GRACE_DAYS (an account's deletion due date)
                           + colocated *.test.ts siblings
   test/               ← setup.ts (Vitest global setup), apiMock.ts (shared api.ts mock factory for tests)

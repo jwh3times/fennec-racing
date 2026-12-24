@@ -10,11 +10,12 @@ namespace Fennec.Insights.Tests.Helpers;
 /// Issues the tokens in account links as an ApexRacers build issued them, at any moment in the past,
 /// from the key ring in the database under test. The application, protector and purpose names are
 /// literals, not the product's constants: a link in someone's inbox keeps the names it was made
-/// with, whatever the product renames later (fennec-racing#36).
+/// with, whatever the product renames later (fennec-racing#36). Another <paramref name="application"/>
+/// name issues them as a build under that name would.
 /// </summary>
-internal sealed class ApexRacersAccountLinks(DbContextOptions<AppDbContext> options) : IDisposable
+internal sealed class ApexRacersAccountLinks(DbContextOptions<AppDbContext> options, string application = "ApexRacers") : IDisposable
 {
-    private readonly ServiceProvider services = BuildProtection(options);
+    private readonly ServiceProvider services = BuildProtection(options, application);
 
     public string EmailConfirmation(ApplicationUser user, DateTimeOffset issuedAt) =>
         Issue("DataProtectorTokenProvider", "EmailConfirmation", user, issuedAt);

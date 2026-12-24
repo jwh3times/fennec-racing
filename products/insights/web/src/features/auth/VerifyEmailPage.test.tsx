@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import VerifyEmailPage from './VerifyEmailPage';
+import { forgetFollowedLinks } from './followOnce';
 import { api } from '../../services/api';
 
 vi.mock('../../services/api', async importOriginal => {
@@ -18,7 +19,10 @@ function renderAt(search: string) {
 }
 
 describe('VerifyEmailPage', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    forgetFollowedLinks();
+  });
 
   it('confirms the change and shows success', async () => {
     (api.confirmEmailChange as ReturnType<typeof vi.fn>).mockResolvedValue(undefined);
@@ -73,5 +77,42 @@ describe('VerifyEmailPage', () => {
     // Settings is behind the sign-in this person cannot complete yet.
     const back = screen.getByRole('link', { name: /back to sign in/i });
     expect(back).toHaveAttribute('href', '/login');
+  });
+
+  it.each([
+    ['a newer token', '?userId=u1&email=a@example.com&token=newer'],
+    ['another address', '?userId=u1&email=b@example.com&token=tok'],
+  ])('follows a second link with %s as its own', async (_, second) => {
+    const request = vi.spyOn(api, 'confirmEmailChange').mockReset().mockResolvedValue(undefined);
+
+    renderAt('?userId=u1&email=a@example.com&token=tok').unmount();
+    renderAt(second);
+
+    expect(await screen.findByText(/email.*updated/i)).toBeInTheDocument();
+    expect(request).toHaveBeenCalledTimes(2);
+  });
+
+  // The app remounts its routes when the signed-in User changes, which a browser that still holds a
+  // session does just after the page opens. The link is spent by then, so a second request would
+  // report a link that worked as invalid.
+  it.each([
+    ['confirmEmail', '?userId=u1&token=tok', /your account is active/i],
+    ['confirmEmailChange', '?userId=u1&email=new@example.com&token=tok', /email.*updated/i],
+  ] as const)('follows the link once when the page remounts: %s', async (call, search, done) => {
+    let succeed!: () => void;
+    const request = vi
+      .spyOn(api, call)
+      .mockReset()
+      .mockReturnValueOnce(new Promise<void>(resolve => (succeed = resolve)))
+      .mockRejectedValue(new Error('Invalid or expired link.'));
+
+    const first = renderAt(search);
+    await waitFor(() => expect(request).toHaveBeenCalled());
+    first.unmount();
+    renderAt(search);
+    succeed();
+
+    expect(await screen.findByText(done)).toBeInTheDocument();
+    expect(request).toHaveBeenCalledTimes(1);
   });
 });

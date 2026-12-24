@@ -37,7 +37,7 @@ vi.mock('../../context/ThemeContext', () => ({
 }));
 
 function renderPage() {
-  return render(<SettingsPage />);
+  return render(<SettingsPage />, { wrapper: MemoryRouter });
 }
 
 describe('SettingsPage', () => {

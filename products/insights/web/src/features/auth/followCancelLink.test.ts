@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, type MockInstance } from 'vitest';
 import { api, ApiError } from '../../services/api';
-import { followCancelLink, forgetFollowedLinks } from './followCancelLink';
+import { followCancelLink } from './followCancelLink';
+import { forgetFollowedLinks } from './followOnce';
 
 vi.mock('../../services/api', async importOriginal => {
   const { mockApiModule } = await import('../../test/apiMock');

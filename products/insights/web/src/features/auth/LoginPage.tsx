@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { AccountPendingDeletionError, api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { signInDestination } from '../../utils/signInDestination';
 import PendingDeletionPanel from './PendingDeletionPanel';
 
 type Tab = 'signin' | 'register';
@@ -17,6 +18,7 @@ export default function LoginPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [pendingDeletion, setPendingDeletion] = useState<AccountPendingDeletionError | null>(null);
   const navigate = useNavigate();
+  const destination = signInDestination(useLocation().state);
   const { login } = useAuth();
 
   function switchTab(next: Tab) {
@@ -53,7 +55,7 @@ export default function LoginPage() {
       }
       const result = await api.login(email, password);
       await login(result, email);
-      void navigate('/dashboard');
+      void navigate(destination);
     } catch (err) {
       // Only a correct password reaches this, so it is no hint to anyone else: the server answers
       // every other failure with the one generic refusal below.
@@ -70,7 +72,7 @@ export default function LoginPage() {
   async function cancelDeletion() {
     const result = await api.cancelAccountDeletion(email, password);
     await login(result, email);
-    void navigate('/dashboard');
+    void navigate(destination);
   }
 
   function leavePendingDeletion() {
