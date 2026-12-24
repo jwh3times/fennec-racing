@@ -8,6 +8,8 @@ import { useTheme } from './ThemeContext';
 import { AuthContext, type User } from './AuthContext';
 import { driverDisclosure } from '../services/driverDisclosure';
 
+const ALERTS_KEY = 'fennec_insights_alerts';
+
 /**
  * Builds the display-facing user from the token's own claims.
  *
@@ -65,7 +67,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
 
     let active = true;
-    Promise.all([session.restore(), dbGet<boolean>('ar_alerts')])
+    Promise.all([session.restore(), dbGet<boolean>(ALERTS_KEY)])
       .then(([snapshot, alerts]) => {
         if (!active) return;
         if (alerts !== undefined) setAlertsEnabledState(alerts);
@@ -125,7 +127,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function setAlertsEnabled(v: boolean) {
     setAlertsEnabledState(v);
-    await dbSet('ar_alerts', v);
+    await dbSet(ALERTS_KEY, v);
   }
 
   return (

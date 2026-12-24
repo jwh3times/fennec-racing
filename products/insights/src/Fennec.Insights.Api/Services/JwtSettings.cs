@@ -22,8 +22,8 @@ namespace Fennec.Insights.Api.Services;
 /// </summary>
 public sealed record JwtSettings(string SigningKey, string Issuer, string Audience)
 {
-    public const string DefaultIssuer = "ApexRacers.Api";
-    public const string DefaultAudience = "ApexRacers.Web";
+    public const string DefaultIssuer = "Fennec.Insights.Api";
+    public const string DefaultAudience = "Fennec.Insights.Web";
 
     /// <summary>
     /// The only algorithm this API issues with or accepts. Pinning it on the validating side is

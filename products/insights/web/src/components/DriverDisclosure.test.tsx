@@ -48,3 +48,34 @@ it('clears the own Driver before durable withdrawal resolves and reports no eras
   );
   expect(screen.queryByText('Authorized Driver')).not.toBeInTheDocument();
 });
+
+it('offers the withdrawal ApexRacers left once its own is confirmed', async () => {
+  const owner = 'aaaaaaaa-3760-4000-8000-000000000001';
+  const own = { operationId: 'aaaaaaaa-3760-4000-8000-000000000011', scope: 'personal' };
+  const left = { operationId: 'aaaaaaaa-3760-4000-8000-000000000012', scope: 'sharing' };
+  localStorage.setItem('fennec_insights_driver_withdrawal_' + owner, JSON.stringify(own));
+  localStorage.setItem('ar_driver_withdrawal_' + owner, JSON.stringify(left));
+  driverDisclosure.setOwner(owner);
+  vi.spyOn(api, 'getScopedDriverPersonal').mockRejectedValue(new Error('unavailable'));
+  const withdrawal = vi.spyOn(api, 'withdrawDriver').mockImplementation(operation =>
+    Promise.resolve({
+      ...operation,
+      withdrawalRecorded: true,
+      writersDrained: true,
+      originalLossAt: '2026-10-08T00:00:00Z',
+      liveErasureVerified: false,
+      backupExpiryVerified: false,
+    })
+  );
+  render(<PersonalDriverCard />);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Retry withdrawal' }));
+  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Withdrawal recorded'));
+  fireEvent.click(screen.getByRole('button', { name: 'Retry withdrawal' }));
+  await waitFor(() =>
+    expect(screen.queryByRole('button', { name: 'Retry withdrawal' })).not.toBeInTheDocument()
+  );
+
+  expect(withdrawal.mock.calls.map(([operation]) => operation)).toEqual([own, left]);
+  expect(driverDisclosure.canRead()).toBe(true);
+});

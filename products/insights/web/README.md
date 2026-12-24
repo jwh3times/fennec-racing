@@ -109,8 +109,11 @@ forged Demo namespace headers and unknown catalog IDs),
 `account-reauth.spec.ts` (changing the iRacing identity or verifying the email requires the current
 password), `admin.spec.ts` (provisions an Admin, then axe-audits `/admin`, the opened but unsubmitted
 start-deletion form, the Pending Deletions tab and the Field Exclusions tab with its unsubmitted
-apply form), and `gating.spec.ts` (feature-flag
-gating — gated routes render synthetic demo content when `iracing-demo` is on, ComingSoon when off).
+apply form), `gating.spec.ts` (feature-flag
+gating — gated routes render synthetic demo content when `iracing-demo` is on, ComingSoon when off),
+and `identity.spec.ts` (the names the session, preferences and device cookie are kept under: a
+browser still holding an ApexRacers session signs in again and has the old one cleared, and each
+address keeps its own session).
 
 **Content Security Policy:** `csp.spec.ts` checks the built SPA with enforcement enabled, including
 local font loading, theme initialization, authenticated navigation, blocked injections, and the
@@ -149,6 +152,7 @@ e2e/
   csp.spec.ts         ← built-SPA resource policy, Demo route groups (E2E_DEMO=1) and Development Scalar checks
   demo-provenance.spec.ts ← credential-free Demo evidence and server-selected namespace (E2E_DEMO=1)
   gating.spec.ts      ← feature-flag gating (demo content vs ComingSoon)
+  identity.spec.ts    ← Fennec session, storage and device-cookie names; one session per address
   smoke.spec.ts       ← register → dashboard smoke test
   telemetry.spec.ts   ← unavailable uploads/My Laps; forged namespace and unknown catalog IDs
   visual.spec.ts      ← CI-only visual regression (baselines in visual.spec.ts-snapshots/)
@@ -173,7 +177,8 @@ src/
   services/           ← api.ts (typed fetch client), http.ts (request core + error classes),
                           session.ts (signed-in session: tokens, claims, persistence, silent
                           refresh), driverDisclosure.ts (browser invalidation and pending
-                          withdrawal veto), db.ts (IndexedDB helpers) + colocated *.test.ts siblings
+                          withdrawal veto), db.ts (IndexedDB helpers), apexRacersLeftovers.ts (clears
+                          what ApexRacers left in the browser) + colocated *.test.ts siblings
   utils/              ← formatLapTime, topShareLabel/percentileLabel/expectedPercentileLabel,
                           deriveAlerts, breadcrumbs,
                           raceWeekNumber/raceWeekLabel (0-based Race Week Index → 1-based Race Week
@@ -246,15 +251,17 @@ monotonic clocks. Selection/owner replacement, withdrawal, offline and browser s
 the current display; resumption rechecks. Stale success/error cannot publish and failed reads cannot
 substitute cached Driver data. `driverDisclosure.ts` coordinates those events across tabs. Its
 User-keyed pending withdrawal contains only the original operation UUID and scope, and remains a
-display veto across reload until confirmed. A frozen browser cannot erase pixels while no code
-runs; resume clears state before redisplay. `features/rivals/useRivalComparison.ts` uses the same
-bounded hook while owning selection and successful-removal invalidation.
+display veto across reload until confirmed. It also reads and clears, but never writes, a withdrawal
+ApexRacers left under its old key; the app's own is retried first. A frozen browser cannot erase
+pixels while no code runs; resume clears state before redisplay.
+`features/rivals/useRivalComparison.ts` uses the same bounded hook while owning selection and
+successful-removal invalidation.
 
 ## Authentication
 
 The signed-in session — tokens, decoded claims, persistence, and the silent refresh — is owned by `src/services/session.ts`, not by a React context. `AuthContext` (`src/context/AuthContext.tsx` + `AuthProvider.tsx`) is a thin binding over it. Use the `useAuth()` hook — never read tokens or decode JWT claims outside `session.ts`.
 
-- **Access token** (15-min JWT) and **refresh token** (7-day, rotating) are both stored in IndexedDB via `src/services/db.ts` under keys `ar_token` and `ar_refresh_token`.
+- **Access token** (15-min JWT) and **refresh token** (7-day, rotating) are both stored in IndexedDB via `src/services/db.ts` under keys `fennec_insights_token` and `fennec_insights_refresh_token`.
 - On app load, `AuthProvider` awaits `session.restore()`, which checks whether the stored JWT is expired. If it is but a refresh token exists, it silently calls the refresh endpoint to restore the session without re-login.
 - `logout()` revokes the refresh token server-side (`POST /api/auth/logout`) before clearing local state via `session.clear()`.
 

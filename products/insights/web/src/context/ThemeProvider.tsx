@@ -3,6 +3,9 @@ import type { ReactNode } from 'react';
 import { api } from '../services/api';
 import { ThemeContext, type ThemePreference } from './ThemeContext';
 
+/** `public/theme-bootstrap.js` reads the same key before the application starts. */
+const STORAGE_KEY = 'fennec_insights_theme';
+
 const ALL: ThemePreference[] = ['auto', 'light', 'dark'];
 
 function applyTheme(t: ThemePreference) {
@@ -17,7 +20,7 @@ function parseTheme(v: string | null | undefined): ThemePreference {
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<ThemePreference>(() =>
-    parseTheme(localStorage.getItem('ar_theme'))
+    parseTheme(localStorage.getItem(STORAGE_KEY))
   );
 
   useEffect(() => {
@@ -26,7 +29,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const setTheme = useCallback((t: ThemePreference) => {
     setThemeState(t);
-    localStorage.setItem('ar_theme', t);
+    localStorage.setItem(STORAGE_KEY, t);
     applyTheme(t);
     api.updateTheme(t).catch(() => {});
   }, []);
@@ -34,7 +37,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const syncFromJwt = useCallback((themePreference: string) => {
     const t = parseTheme(themePreference);
     setThemeState(t);
-    localStorage.setItem('ar_theme', t);
+    localStorage.setItem(STORAGE_KEY, t);
     applyTheme(t);
   }, []);
 

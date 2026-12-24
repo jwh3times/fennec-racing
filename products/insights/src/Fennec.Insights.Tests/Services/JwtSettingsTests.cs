@@ -21,8 +21,8 @@ public class JwtSettingsTests
     {
         var settings = JwtSettings.FromConfiguration(Config(("JWT_SIGNING_KEY", Key)));
 
-        Assert.Equal("ApexRacers.Api", settings.Issuer);
-        Assert.Equal("ApexRacers.Web", settings.Audience);
+        Assert.Equal("Fennec.Insights.Api", settings.Issuer);
+        Assert.Equal("Fennec.Insights.Web", settings.Audience);
         Assert.Equal(JwtSettings.DefaultIssuer, settings.Issuer);
         Assert.Equal(JwtSettings.DefaultAudience, settings.Audience);
     }

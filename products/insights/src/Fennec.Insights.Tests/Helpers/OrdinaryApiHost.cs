@@ -18,6 +18,7 @@ namespace Fennec.Insights.Tests.Helpers;
 internal sealed class OrdinaryApiHost(Process child, HttpClient client, string connection,
     DbContextOptions<AppDbContext> options, string mailDrop, Task<string> output, Task<string> errors) : IAsyncDisposable
 {
+    public const string SigningKey = "synthetic-http-only-signing-key-at-least-32-bytes";
     public HttpClient Client => client;
     public string Connection => connection;
     public DbContextOptions<AppDbContext> Options => options;
@@ -53,8 +54,9 @@ internal sealed class OrdinaryApiHost(Process child, HttpClient client, string c
 
     /// <summary>Starts the API over a disposable database that already exists, for a test that
     /// restarts it over the same data. The API applies any pending migration.</summary>
-    public static Task<OrdinaryApiHost> StartOverAsync(string connection, CancellationToken ct) =>
-        StartAsync(connection, new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connection).Options, ct);
+    public static Task<OrdinaryApiHost> StartOverAsync(string connection, CancellationToken ct,
+        Dictionary<string, string>? environment = null) =>
+        StartAsync(connection, new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connection).Options, ct, environment);
 
     private static async Task<OrdinaryApiHost> StartAsync(string connection, DbContextOptions<AppDbContext> options, CancellationToken ct,
         Dictionary<string, string>? environment = null)
@@ -80,11 +82,10 @@ internal sealed class OrdinaryApiHost(Process child, HttpClient client, string c
         info.Environment["ASPNETCORE_URLS"] = $"http://127.0.0.1:{port}";
         info.Environment["ASPNETCORE_ENVIRONMENT"] = "Development";
         info.Environment["DATABASE_CONNECTION_STRING"] = connection;
-        info.Environment["JWT_SIGNING_KEY"] = "synthetic-http-only-signing-key-at-least-32-bytes";
-        info.Environment["JWT_ISSUER"] = "SyntheticAdmission";
-        info.Environment["JWT_AUDIENCE"] = "SyntheticAdmission";
+        info.Environment["JWT_SIGNING_KEY"] = SigningKey;
         info.Environment["DEV_MAIL_DROP_PATH"] = drop;
-        foreach (var name in new[] { "AZURE_KEY_VAULT_URL", "ACS_CONNECTION_STRING", "ADMIN_SEED_EMAILS",
+        // Issuer and audience stay unset, so a test sees the names a deployment gets by default.
+        foreach (var name in new[] { "JWT_ISSUER", "JWT_AUDIENCE", "APP_BASE_URL", "AZURE_KEY_VAULT_URL", "ACS_CONNECTION_STRING", "ADMIN_SEED_EMAILS",
             "ASPNETCORE_FORWARDEDHEADERS_ENABLED", "AUTH_RATE_LIMIT_PERMIT_PER_MINUTE",
             "GLOBAL_RATE_LIMIT_PERMIT_PER_MINUTE", "SIGNIN_MAX_FAILURES_PER_ADDRESS",
             "SIGNIN_MAX_FAILURES_PER_ADDRESS_UNDER_ATTACK", "SIGNIN_ACCOUNT_HIGH_WATER_FAILURES",

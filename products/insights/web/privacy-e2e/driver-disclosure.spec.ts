@@ -26,13 +26,13 @@ async function signIn(page: Page, actor = recipient, origin = '') {
   await page.goto(`${origin}/`);
   await page.evaluate(async token => {
     await new Promise<void>((resolve, reject) => {
-      const request = indexedDB.open('apexracers', 1);
+      const request = indexedDB.open('fennec-insights', 1);
       request.onupgradeneeded = () => request.result.createObjectStore('session');
       request.onerror = () => reject(request.error ?? new Error('Session database failed'));
       request.onsuccess = () => {
         const db = request.result;
         const transaction = db.transaction('session', 'readwrite');
-        transaction.objectStore('session').put(token, 'ar_token');
+        transaction.objectStore('session').put(token, 'fennec_insights_token');
         transaction.oncomplete = () => {
           db.close();
           resolve();
@@ -212,7 +212,7 @@ test('reload retains an unconfirmed withdrawal veto and retries the same operati
   await expect(page.getByRole('button', { name: 'Retry withdrawal' })).toBeVisible();
   await expect(page.getByText('Synthetic Reference Owner', { exact: true })).toHaveCount(0);
   const persisted = await page.evaluate(
-    owner => localStorage.getItem(`ar_driver_withdrawal_${owner}`),
+    owner => localStorage.getItem(`fennec_insights_driver_withdrawal_${owner}`),
     recipient
   );
   expect(JSON.parse(persisted!) as unknown).toEqual({ operationId: operation, scope: 'personal' });

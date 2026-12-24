@@ -106,7 +106,7 @@ describe('AuthContext', () => {
   it('decodes a valid JWT from db and sets user', async () => {
     const token = makeJwt({ sub: 'u1', email: 'a@b.com', name: 'Jerry' });
     mockDbGet.mockImplementation((key: string) =>
-      key === 'ar_token' ? Promise.resolve(token) : Promise.resolve(undefined)
+      key === 'fennec_insights_token' ? Promise.resolve(token) : Promise.resolve(undefined)
     );
     await act(async () => {
       render(
@@ -122,7 +122,9 @@ describe('AuthContext', () => {
 
   it('ignores a token with an invalid JWT payload', async () => {
     mockDbGet.mockImplementation((key: string) =>
-      key === 'ar_token' ? Promise.resolve('invalid-token') : Promise.resolve(undefined)
+      key === 'fennec_insights_token'
+        ? Promise.resolve('invalid-token')
+        : Promise.resolve(undefined)
     );
     await act(async () => {
       render(
@@ -136,7 +138,7 @@ describe('AuthContext', () => {
 
   it('sets alertsEnabled to false when db stores false', async () => {
     mockDbGet.mockImplementation((key: string) =>
-      key === 'ar_alerts' ? Promise.resolve(false) : Promise.resolve(undefined)
+      key === 'fennec_insights_alerts' ? Promise.resolve(false) : Promise.resolve(undefined)
     );
     await act(async () => {
       render(
@@ -172,13 +174,13 @@ describe('AuthContext', () => {
     await waitFor(() => expect(screen.getByTestId('user')).toHaveTextContent('New'));
     expect(screen.getByTestId('email')).toHaveTextContent('a@b.com');
     expect(session.accessToken).toBe('tok');
-    expect(mockDbSet).toHaveBeenCalledWith('ar_token', 'tok');
+    expect(mockDbSet).toHaveBeenCalledWith('fennec_insights_token', 'tok');
   });
 
   it('logout clears user and removes token from db', async () => {
     const token = makeJwt({ sub: 'u1', email: 'a@b.com', name: 'Jerry' });
     mockDbGet.mockImplementation((key: string) =>
-      key === 'ar_token' ? Promise.resolve(token) : Promise.resolve(undefined)
+      key === 'fennec_insights_token' ? Promise.resolve(token) : Promise.resolve(undefined)
     );
     const user = userEvent.setup();
     await act(async () => {
@@ -191,13 +193,13 @@ describe('AuthContext', () => {
     await user.click(screen.getByText('logout'));
     await waitFor(() => expect(screen.getByTestId('user')).toHaveTextContent('null'));
     expect(session.accessToken).toBeNull();
-    expect(mockDbRemove).toHaveBeenCalledWith('ar_token');
+    expect(mockDbRemove).toHaveBeenCalledWith('fennec_insights_token');
   });
 
   it('updateSession updates display name and saves new token', async () => {
     const token = makeJwt({ sub: 'u1', email: 'a@b.com', name: 'Jerry' });
     mockDbGet.mockImplementation((key: string) =>
-      key === 'ar_token' ? Promise.resolve(token) : Promise.resolve(undefined)
+      key === 'fennec_insights_token' ? Promise.resolve(token) : Promise.resolve(undefined)
     );
     const user = userEvent.setup();
     await act(async () => {
@@ -210,13 +212,13 @@ describe('AuthContext', () => {
     await user.click(screen.getByText('update'));
     await waitFor(() => expect(screen.getByTestId('user')).toHaveTextContent('Updated'));
     expect(session.accessToken).toBe('tok2');
-    expect(mockDbSet).toHaveBeenCalledWith('ar_token', 'tok2');
+    expect(mockDbSet).toHaveBeenCalledWith('fennec_insights_token', 'tok2');
   });
 
   it('updateSession updates email when new JWT contains a different email', async () => {
     const oldToken = makeJwt({ sub: 'u1', email: 'old@example.com', name: 'Jerry' });
     mockDbGet.mockImplementation((key: string) =>
-      key === 'ar_token' ? Promise.resolve(oldToken) : Promise.resolve(undefined)
+      key === 'fennec_insights_token' ? Promise.resolve(oldToken) : Promise.resolve(undefined)
     );
     const newToken = makeJwt({ sub: 'u1', email: 'new@example.com', name: 'Jerry' });
 
@@ -264,7 +266,7 @@ describe('AuthContext', () => {
     });
     await user.click(screen.getByText('disableAlerts'));
     await waitFor(() => expect(screen.getByTestId('alerts')).toHaveTextContent('false'));
-    expect(mockDbSet).toHaveBeenCalledWith('ar_alerts', false);
+    expect(mockDbSet).toHaveBeenCalledWith('fennec_insights_alerts', false);
   });
 
   it('handles db errors on mount without crashing', async () => {
@@ -320,14 +322,14 @@ describe('AuthContext', () => {
     await user.click(screen.getByText('loginWithRefresh'));
     await waitFor(() => expect(screen.getByTestId('user')).toHaveTextContent('N'));
     expect(session.refreshToken).toBe('rt1');
-    expect(mockDbSet).toHaveBeenCalledWith('ar_refresh_token', 'rt1');
+    expect(mockDbSet).toHaveBeenCalledWith('fennec_insights_refresh_token', 'rt1');
   });
 
   it('logout calls revokeToken and removes refresh token from db when session has a refresh token', async () => {
     const token = makeJwt({ sub: 'u1', email: 'a@b.com', name: 'Jerry' });
     mockDbGet.mockImplementation((key: string) => {
-      if (key === 'ar_token') return Promise.resolve(token);
-      if (key === 'ar_refresh_token') return Promise.resolve('stored-rt');
+      if (key === 'fennec_insights_token') return Promise.resolve(token);
+      if (key === 'fennec_insights_refresh_token') return Promise.resolve('stored-rt');
       return Promise.resolve(undefined);
     });
     const user = userEvent.setup();
@@ -341,15 +343,15 @@ describe('AuthContext', () => {
     await user.click(screen.getByText('logout'));
     await waitFor(() => expect(screen.getByTestId('user')).toHaveTextContent('null'));
     expect(mockRevokeToken).toHaveBeenCalledWith('stored-rt');
-    expect(mockDbRemove).toHaveBeenCalledWith('ar_refresh_token');
+    expect(mockDbRemove).toHaveBeenCalledWith('fennec_insights_refresh_token');
   });
 
   it('silently refreshes on mount when stored token is expired', async () => {
     const expiredToken = makeExpiredJwt({ sub: 'u1', email: 'a@b.com', name: 'Jerry' });
     const newToken = makeJwt({ sub: 'u1', email: 'a@b.com', name: 'Jerry' });
     mockDbGet.mockImplementation((key: string) => {
-      if (key === 'ar_token') return Promise.resolve(expiredToken);
-      if (key === 'ar_refresh_token') return Promise.resolve('old-rt');
+      if (key === 'fennec_insights_token') return Promise.resolve(expiredToken);
+      if (key === 'fennec_insights_refresh_token') return Promise.resolve('old-rt');
       return Promise.resolve(undefined);
     });
     // The session exchanges the token over its own transport (raw fetch, deliberately not the
@@ -375,13 +377,13 @@ describe('AuthContext', () => {
       expect.objectContaining({ body: JSON.stringify({ refreshToken: 'old-rt' }) })
     );
     expect(session.accessToken).toBe(newToken);
-    expect(mockDbSet).toHaveBeenCalledWith('ar_refresh_token', 'new-rt');
+    expect(mockDbSet).toHaveBeenCalledWith('fennec_insights_refresh_token', 'new-rt');
   });
 
   it('user stays null on mount when expired token has no refresh token', async () => {
     const expiredToken = makeExpiredJwt({ sub: 'u1', email: 'a@b.com', name: 'Jerry' });
     mockDbGet.mockImplementation((key: string) => {
-      if (key === 'ar_token') return Promise.resolve(expiredToken);
+      if (key === 'fennec_insights_token') return Promise.resolve(expiredToken);
       return Promise.resolve(undefined);
     });
     const fetchMock =
@@ -401,8 +403,8 @@ describe('AuthContext', () => {
   it('user stays null when silent refresh fails and cleans up db', async () => {
     const expiredToken = makeExpiredJwt({ sub: 'u1', email: 'a@b.com', name: 'Jerry' });
     mockDbGet.mockImplementation((key: string) => {
-      if (key === 'ar_token') return Promise.resolve(expiredToken);
-      if (key === 'ar_refresh_token') return Promise.resolve('bad-rt');
+      if (key === 'fennec_insights_token') return Promise.resolve(expiredToken);
+      if (key === 'fennec_insights_refresh_token') return Promise.resolve('bad-rt');
       return Promise.resolve(undefined);
     });
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 401 }));
@@ -414,8 +416,8 @@ describe('AuthContext', () => {
       );
     });
     expect(screen.getByTestId('user')).toHaveTextContent('null');
-    expect(mockDbRemove).toHaveBeenCalledWith('ar_token');
-    expect(mockDbRemove).toHaveBeenCalledWith('ar_refresh_token');
+    expect(mockDbRemove).toHaveBeenCalledWith('fennec_insights_token');
+    expect(mockDbRemove).toHaveBeenCalledWith('fennec_insights_refresh_token');
   });
 
   // ── Reacting to the session ─────────────────────────────────────────────────
@@ -428,7 +430,7 @@ describe('AuthContext', () => {
       JSON.stringify({ sub: 'u1', email: 'a@b.com', name: 'Jerry', theme_preference: 'dark' })
     )}.signature`;
     mockDbGet.mockImplementation((key: string) =>
-      key === 'ar_token' ? Promise.resolve(token) : Promise.resolve(undefined)
+      key === 'fennec_insights_token' ? Promise.resolve(token) : Promise.resolve(undefined)
     );
 
     await act(async () => {
@@ -445,7 +447,7 @@ describe('AuthContext', () => {
   it('does not sync the theme when the token carries no preference', async () => {
     const token = makeJwt({ sub: 'u1', email: 'a@b.com', name: 'Jerry' });
     mockDbGet.mockImplementation((key: string) =>
-      key === 'ar_token' ? Promise.resolve(token) : Promise.resolve(undefined)
+      key === 'fennec_insights_token' ? Promise.resolve(token) : Promise.resolve(undefined)
     );
 
     await act(async () => {
@@ -464,7 +466,7 @@ describe('AuthContext', () => {
       JSON.stringify({ sub: 'u1', email: 'a@b.com', name: 'Jerry', theme_preference: 'dark' })
     )}.signature`;
     mockDbGet.mockImplementation((key: string) =>
-      key === 'ar_token' ? Promise.resolve(token) : Promise.resolve(undefined)
+      key === 'fennec_insights_token' ? Promise.resolve(token) : Promise.resolve(undefined)
     );
     const user = userEvent.setup();
     await act(async () => {
@@ -485,7 +487,7 @@ describe('AuthContext', () => {
   it('drops the user when the session clears itself', async () => {
     const token = makeJwt({ sub: 'u1', email: 'a@b.com', name: 'Jerry' });
     mockDbGet.mockImplementation((key: string) =>
-      key === 'ar_token' ? Promise.resolve(token) : Promise.resolve(undefined)
+      key === 'fennec_insights_token' ? Promise.resolve(token) : Promise.resolve(undefined)
     );
     await act(async () => {
       render(
@@ -507,7 +509,7 @@ describe('AuthContext', () => {
     const token = makeJwt({ sub: 'u1', email: 'a@b.com', name: 'Jerry' });
     const newToken = makeJwt({ sub: 'u1', email: 'a@b.com', name: 'Renamed' });
     mockDbGet.mockImplementation((key: string) =>
-      key === 'ar_token' ? Promise.resolve(token) : Promise.resolve(undefined)
+      key === 'fennec_insights_token' ? Promise.resolve(token) : Promise.resolve(undefined)
     );
     await act(async () => {
       render(
@@ -522,8 +524,8 @@ describe('AuthContext', () => {
     });
 
     await waitFor(() => expect(screen.getByTestId('user')).toHaveTextContent('Renamed'));
-    expect(mockDbSet).toHaveBeenCalledWith('ar_token', newToken);
-    expect(mockDbSet).toHaveBeenCalledWith('ar_refresh_token', 'new-rt');
+    expect(mockDbSet).toHaveBeenCalledWith('fennec_insights_token', newToken);
+    expect(mockDbSet).toHaveBeenCalledWith('fennec_insights_refresh_token', 'new-rt');
   });
 
   it('unsubscribes on unmount, so a later session change cannot update a dead provider', async () => {

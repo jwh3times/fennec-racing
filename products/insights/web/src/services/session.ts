@@ -70,8 +70,8 @@ export interface Session {
   subscribe(listener: (snapshot: SessionSnapshot) => void): () => void;
 }
 
-export const ACCESS_TOKEN_KEY = 'ar_token';
-export const REFRESH_TOKEN_KEY = 'ar_refresh_token';
+export const ACCESS_TOKEN_KEY = 'fennec_insights_token';
+export const REFRESH_TOKEN_KEY = 'fennec_insights_refresh_token';
 
 /** Decodes a JWT payload without verifying it — the server is the authority; this is for display. */
 export function decodeJwt(token: string): JwtClaims | null {

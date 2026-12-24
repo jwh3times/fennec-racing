@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Fennec.Insights.Data;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
@@ -32,6 +33,18 @@ internal sealed class ApexRacersAccountLinks(DbContextOptions<AppDbContext> opti
     {
         using var foreign = BuildProtection(options, "SomeoneElse");
         return Issue(foreign, "DataProtectorTokenProvider", "EmailConfirmation", user, issuedAt);
+    }
+
+    /// <summary>Whether <paramref name="application"/> alone can open a token the API sent.</summary>
+    public static bool Opens(DbContextOptions<AppDbContext> options, string application, string protector, string token)
+    {
+        using var services = BuildProtection(options, application);
+        try
+        {
+            services.GetRequiredService<IDataProtectionProvider>().CreateProtector(protector).Unprotect(Convert.FromBase64String(token));
+            return true;
+        }
+        catch (CryptographicException) { return false; }
     }
 
     public void Dispose() => services.Dispose();

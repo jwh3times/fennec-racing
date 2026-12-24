@@ -27,7 +27,8 @@ export function PersonalDriverCard() {
       if (!result.withdrawalRecorded || result.operationId !== operation.operationId)
         throw new Error('Uncertain withdrawal');
       driverDisclosure.finishWithdrawal(operation.operationId);
-      setPending(null);
+      // Another may be waiting: one ApexRacers left in this browser.
+      setPending(driverDisclosure.pendingWithdrawal());
       setMessage(
         `Withdrawal recorded. ${result.writersDrained ? 'Active writers have drained.' : 'Active writers are still draining.'} Live erasure and backup expiry have not been verified. Already delivered or exported bytes cannot be recalled.`
       );

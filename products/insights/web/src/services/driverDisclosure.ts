@@ -3,7 +3,29 @@ import { flushSync } from 'react-dom';
 type DisplayEvent = 'pause' | 'revalidate';
 export type WithdrawalScope = 'personal' | 'sharing';
 export type PendingWithdrawal = { operationId: string; scope: WithdrawalScope };
-const InvalidationKey = 'ar_driver_invalidation';
+const InvalidationKey = 'fennec_insights_driver_invalidation';
+const WithdrawalKey = 'fennec_insights_driver_withdrawal_';
+/** Where ApexRacers kept the same record. The new build first runs at the address ApexRacers used,
+ * so a withdrawal it left unconfirmed there must still hide Driver data and be retried with its
+ * original operation ID (fennec-racing#38). Read and cleared, never written. */
+const ApexRacersWithdrawalKey = 'ar_driver_withdrawal_';
+
+function readWithdrawal(key: string): PendingWithdrawal | null | 'uncertain' {
+  try {
+    const value = localStorage.getItem(key);
+    if (!value) return null;
+    const parsed: unknown = JSON.parse(value);
+    if (typeof parsed !== 'object' || parsed === null) return 'uncertain';
+    const record = parsed as Record<string, unknown>;
+    return typeof record.operationId === 'string' &&
+      /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(record.operationId) &&
+      (record.scope === 'personal' || record.scope === 'sharing')
+      ? { operationId: record.operationId, scope: record.scope }
+      : 'uncertain';
+  } catch {
+    return 'uncertain';
+  }
+}
 
 /** Browser lifecycle signals can only discard display and ask the protected endpoint again.
  * Neither another tab nor a local event grants authorization or carries Driver data. */
@@ -13,24 +35,12 @@ export function createDriverDisclosure() {
   let owner: string | null = null;
   let memoryPending: { owner: string; pending: PendingWithdrawal } | undefined;
   let channel: BroadcastChannel | undefined;
-  const key = () => `ar_driver_withdrawal_${owner}`;
+  const keys = () => [WithdrawalKey + owner, ApexRacersWithdrawalKey + owner];
   const pending = (): PendingWithdrawal | null | 'uncertain' => {
     if (!owner) return null;
     if (memoryPending?.owner === owner) return memoryPending.pending;
-    try {
-      const value = localStorage.getItem(key());
-      if (!value) return null;
-      const parsed: unknown = JSON.parse(value);
-      if (typeof parsed !== 'object' || parsed === null) return 'uncertain';
-      const record = parsed as Record<string, unknown>;
-      return typeof record.operationId === 'string' &&
-        /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(record.operationId) &&
-        (record.scope === 'personal' || record.scope === 'sharing')
-        ? { operationId: record.operationId, scope: record.scope }
-        : 'uncertain';
-    } catch {
-      return 'uncertain';
-    }
+    const [current, apexRacers] = keys().map(readWithdrawal);
+    return current ?? apexRacers;
   };
   const connected = () =>
     !offline && navigator.onLine && document.visibilityState !== 'hidden' && pending() === null;
@@ -57,7 +67,8 @@ export function createDriverDisclosure() {
     if (
       changed === null ||
       changed === InvalidationKey ||
-      changed?.startsWith('ar_driver_withdrawal_')
+      changed?.startsWith(WithdrawalKey) ||
+      changed?.startsWith(ApexRacersWithdrawalKey)
     )
       revalidate();
   };
@@ -98,14 +109,18 @@ export function createDriverDisclosure() {
       memoryPending = { owner, pending: { operationId, scope } };
       pause();
       broadcast();
-      localStorage.setItem(key(), JSON.stringify(memoryPending.pending));
+      localStorage.setItem(WithdrawalKey + owner, JSON.stringify(memoryPending.pending));
       broadcast();
     },
     finishWithdrawal(operationId: string) {
       const value = pending();
       if (!owner || value === null || value === 'uncertain' || value.operationId !== operationId)
         return;
-      localStorage.removeItem(key());
+      for (const key of keys()) {
+        const stored = readWithdrawal(key);
+        if (stored === 'uncertain' || stored?.operationId === operationId)
+          localStorage.removeItem(key);
+      }
       memoryPending = undefined;
       revalidate();
       broadcast();
@@ -114,7 +129,7 @@ export function createDriverDisclosure() {
       if (!listeners.size) {
         for (const [target, event, handler] of events) target.addEventListener(event, handler);
         if (typeof window.BroadcastChannel !== 'undefined') {
-          channel = new window.BroadcastChannel('apexracers-driver-disclosure');
+          channel = new window.BroadcastChannel('fennec-insights-driver-disclosure');
           channel.onmessage = event => {
             if (event.data === 'invalidate') revalidate();
           };

@@ -47,13 +47,13 @@ describe('ThemeContext', () => {
   });
 
   it('reads initial theme from localStorage', () => {
-    localStorage.setItem('ar_theme', 'dark');
+    localStorage.setItem('fennec_insights_theme', 'dark');
     renderWithProvider();
     expect(screen.getByTestId('theme')).toHaveTextContent('dark');
   });
 
   it('falls back to auto for an unrecognised localStorage value', () => {
-    localStorage.setItem('ar_theme', 'solarized');
+    localStorage.setItem('fennec_insights_theme', 'solarized');
     renderWithProvider();
     expect(screen.getByTestId('theme')).toHaveTextContent('auto');
   });
@@ -67,7 +67,7 @@ describe('ThemeContext', () => {
     renderWithProvider();
     await userEvent.click(screen.getByText('set light'));
     expect(screen.getByTestId('theme')).toHaveTextContent('light');
-    expect(localStorage.getItem('ar_theme')).toBe('light');
+    expect(localStorage.getItem('fennec_insights_theme')).toBe('light');
     expect(document.documentElement.classList.contains('theme-light')).toBe(true);
     expect(document.documentElement.classList.contains('theme-auto')).toBe(false);
   });
@@ -88,7 +88,7 @@ describe('ThemeContext', () => {
   });
 
   it('setTheme removes old theme classes before adding new one', async () => {
-    localStorage.setItem('ar_theme', 'dark');
+    localStorage.setItem('fennec_insights_theme', 'dark');
     renderWithProvider();
     await userEvent.click(screen.getByText('set light'));
     expect(document.documentElement.classList.contains('theme-dark')).toBe(false);
@@ -99,7 +99,7 @@ describe('ThemeContext', () => {
     renderWithProvider();
     await userEvent.click(screen.getByText('sync light'));
     expect(screen.getByTestId('theme')).toHaveTextContent('light');
-    expect(localStorage.getItem('ar_theme')).toBe('light');
+    expect(localStorage.getItem('fennec_insights_theme')).toBe('light');
     expect(document.documentElement.classList.contains('theme-light')).toBe(true);
   });
 
@@ -113,7 +113,7 @@ describe('ThemeContext', () => {
     renderWithProvider();
     await userEvent.click(screen.getByText('sync unknown'));
     expect(screen.getByTestId('theme')).toHaveTextContent('auto');
-    expect(localStorage.getItem('ar_theme')).toBe('auto');
+    expect(localStorage.getItem('fennec_insights_theme')).toBe('auto');
   });
 
   it('useTheme throws when used outside ThemeProvider', () => {

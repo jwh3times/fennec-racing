@@ -2,7 +2,7 @@
 (function () {
   var theme = 'auto';
   try {
-    var stored = localStorage.getItem('ar_theme');
+    var stored = localStorage.getItem('fennec_insights_theme');
     if (stored === 'light' || stored === 'dark') theme = stored;
   } catch {
     // Storage may be unavailable; the system theme still works.

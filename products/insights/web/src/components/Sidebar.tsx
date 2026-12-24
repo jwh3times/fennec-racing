@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { GUEST_NAV, AUTH_NAV, visibleNav } from './navItems';
 import { useIracingSurface } from '../context/FeatureFlagContext';
 
-const STORAGE_KEY = 'ar_sidebar_collapsed';
+const STORAGE_KEY = 'fennec_insights_sidebar_collapsed';
 
 export default function Sidebar() {
   const { user } = useAuth();

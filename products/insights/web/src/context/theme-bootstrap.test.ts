@@ -15,7 +15,7 @@ describe('pre-render theme bootstrap', () => {
   ])('applies %s before the application starts', (stored, expected) => {
     const add = vi.fn<(value: string) => void>();
     runInNewContext(bootstrap, {
-      localStorage: { getItem: () => stored },
+      localStorage: { getItem: (key: string) => (key === 'fennec_insights_theme' ? stored : null) },
       document: { documentElement: { classList: { add } } },
     });
     expect(add).toHaveBeenCalledExactlyOnceWith(expected);
