@@ -134,13 +134,19 @@ Dependency updates are not listed.
   page a signed-out User asked for (`signInDestination.ts`, `App.tsx`, `LoginPage.tsx` and
   `SettingsPage.tsx`), and links out of the emailed-link pages load from the server. The redirect
   planned in [suite issue #61](https://github.com/jwh3times/fennec-racing/issues/61) relies on that
-  to move a User to the new address without the link's token. It must leave the emailed-link pages
-  and the API at the old address alone, and keep the path and query of everything else.
+  to move a User to the new address without the link's token. It must redirect only page loads,
+  leave the emailed-link pages alone and keep the path and query of the rest. The old address keeps
+  serving the API and the static files: the content security policy blocks scripts and styles that
+  redirect to another address, which would leave the emailed-link pages blank.
+- The same issue sends the web app's page with `Cache-Control: no-cache` (`Program.cs`,
+  `WebAppPageCachingTests`), so a browser asks the server for each page load and meets the redirect.
+  ApexRacers sent no such header. Serve this build at the old address for a while before the
+  switch, or a browser may go on reusing the sign-in page it cached there.
 - The same issue makes `VerifyEmailPage.tsx` follow its link once per page load through
   `followOnce.ts`, which `followCancelLink.ts` now shares. A browser that still held a session
-  could follow it twice and report a link that worked as invalid. It adds
+  could send two overlapping requests and report a link that worked as invalid. It adds
   `web/e2e/address-change.spec.ts` and extends the two account link test classes to both
-  addresses. The API is unchanged.
+  addresses.
 - Set `APP_BASE_URL` to the new address at the switch: without it, emails still link to
   `https://apexracers.gg`.
 

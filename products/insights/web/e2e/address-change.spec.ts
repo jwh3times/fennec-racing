@@ -6,7 +6,8 @@ import { registerNewUser, TEST_PASSWORD, uniqueEmail } from './helpers/users';
  * Returning Users across the domain switch (fennec-racing#52). One server answers at two addresses:
  * the suite's own stands for the old one and its twin for the new one. The routing planned in
  * fennec-racing#61 is stood in for below: at the old address, a page an email opens and the API are
- * served as they are, and every other page is redirected with its path and query.
+ * served as they are, and every other page is redirected with its path and query. Only page loads
+ * are redirected: the pages left at the old address still need their scripts and styles from it.
  */
 const EMAILED_PAGES = ['/reset-password', '/verify-email', '/cancel-deletion', '/forgot-password'];
 

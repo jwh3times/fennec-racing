@@ -69,7 +69,7 @@ internal sealed class ApexRacersAccountLinks(DbContextOptions<AppDbContext> opti
             .CreateProtector(protector).Protect(contents.ToArray()));
     }
 
-    private static ServiceProvider BuildProtection(DbContextOptions<AppDbContext> options, string application = "ApexRacers")
+    private static ServiceProvider BuildProtection(DbContextOptions<AppDbContext> options, string application)
     {
         var services = new ServiceCollection();
         services.AddLogging();

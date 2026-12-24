@@ -93,8 +93,8 @@ describe('VerifyEmailPage', () => {
   });
 
   // The app remounts its routes when the signed-in User changes, which a browser that still holds a
-  // session does just after the page opens. The link is spent by then, so a second request would
-  // report a link that worked as invalid.
+  // session does just after the page opens. The API refuses a request that overlaps the first, so a
+  // second one would report a link that worked as invalid.
   it.each([
     ['confirmEmail', '?userId=u1&token=tok', /your account is active/i],
     ['confirmEmailChange', '?userId=u1&email=new@example.com&token=tok', /email.*updated/i],

@@ -2,7 +2,7 @@
  * Each emailed link is followed once per page load, however often its page mounts. The app remounts
  * its routes when the signed-in User changes, which a browser still holding a session does when that
  * session is restored or dropped. Should that land while the link's request is in flight, a second
- * request would find the link already spent and report a link that worked as invalid or used.
+ * request would race the first, be refused, and report a link that worked as invalid or used.
  */
 const followed = new Map<string, Promise<unknown>>();
 

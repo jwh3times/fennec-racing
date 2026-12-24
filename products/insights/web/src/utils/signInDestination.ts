@@ -2,8 +2,8 @@ import type { Location } from 'react-router';
 
 const DEFAULT_DESTINATION = '/dashboard';
 
-/** What the sign-in guards leave in the history entry for the sign-in page. */
-export interface SignInState {
+/** What `RequireAuth` leaves in the history entry for the sign-in page. */
+interface SignInState {
   destination: string;
 }
 
