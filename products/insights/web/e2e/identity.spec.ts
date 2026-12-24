@@ -66,19 +66,24 @@ test('a browser still holding an ApexRacers session signs in again with the same
     const visit = await returning.newPage();
     await visit.goto('/');
     await leaveApexRacersSession(visit, left);
+    await visit.evaluate(() => localStorage.setItem('ar_theme', 'light'));
 
     await visit.goto('/dashboard');
     await expect(visit).toHaveURL(/\/login/);
     await login(visit, email, TEST_PASSWORD);
 
-    // The new session is under the new names, and what ApexRacers left was neither used nor changed.
+    // The new session is under the new names, and nothing ApexRacers left is still here.
     const current = await readDatabase(visit, 'fennec-insights');
     expect(Object.keys(current ?? {}).sort()).toEqual([
       'fennec_insights_refresh_token',
       'fennec_insights_token',
     ]);
     expect(Object.values(current ?? {})).not.toContain(refreshToken);
-    expect(await readDatabase(visit, 'apexracers')).toEqual(left);
+    await expect
+      .poll(() =>
+        visit.evaluate(async () => (await indexedDB.databases()).map(database => database.name))
+      )
+      .toEqual(['fennec-insights']);
     const stored = await visit.evaluate(() => Object.keys(localStorage));
     expect(stored.length).toBeGreaterThan(0);
     expect(stored.filter(key => !key.startsWith('fennec_insights_'))).toEqual([]);
@@ -86,6 +91,9 @@ test('a browser still holding an ApexRacers session signs in again with the same
     expect((await returning.cookies()).map(cookie => cookie.name)).toEqual([
       'fennec_insights_device',
     ]);
+    // A refresh token can be spent only once, so this one was cleared without being used.
+    const unspent = await visit.request.post('/api/auth/refresh', { data: { refreshToken } });
+    expect(unspent.ok()).toBe(true);
   } finally {
     await returning.close();
   }

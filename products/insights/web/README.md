@@ -112,7 +112,8 @@ start-deletion form, the Pending Deletions tab and the Field Exclusions tab with
 apply form), `gating.spec.ts` (feature-flag
 gating — gated routes render synthetic demo content when `iracing-demo` is on, ComingSoon when off),
 and `identity.spec.ts` (the names the session, preferences and device cookie are kept under: a
-browser still holding an ApexRacers session signs in again, and each address keeps its own session).
+browser still holding an ApexRacers session signs in again and has the old one cleared, and each
+address keeps its own session).
 
 **Content Security Policy:** `csp.spec.ts` checks the built SPA with enforcement enabled, including
 local font loading, theme initialization, authenticated navigation, blocked injections, and the
@@ -176,7 +177,8 @@ src/
   services/           ← api.ts (typed fetch client), http.ts (request core + error classes),
                           session.ts (signed-in session: tokens, claims, persistence, silent
                           refresh), driverDisclosure.ts (browser invalidation and pending
-                          withdrawal veto), db.ts (IndexedDB helpers) + colocated *.test.ts siblings
+                          withdrawal veto), db.ts (IndexedDB helpers), apexRacersLeftovers.ts (clears
+                          what ApexRacers left in the browser) + colocated *.test.ts siblings
   utils/              ← formatLapTime, topShareLabel/percentileLabel/expectedPercentileLabel,
                           deriveAlerts, breadcrumbs,
                           raceWeekNumber/raceWeekLabel (0-based Race Week Index → 1-based Race Week

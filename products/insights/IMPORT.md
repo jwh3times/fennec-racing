@@ -109,20 +109,26 @@ Dependency updates are not listed.
   change them with the build. Nothing the browser kept is carried over: everyone signs in again
   with the password they have, and the sidebar and alert choices start at their defaults. The theme
   comes back with the account.
-- The database doesn't tell the two builds' refresh tokens apart. This app never reads the one
-  ApexRacers left in a browser, but the API still accepts it until it expires or is revoked, so an
-  ApexRacers tab left open can carry on. If the cutover must end those sessions, revoke every
-  refresh token as part of it.
-- Two readers keep the old names on purpose. `AccountLinkProtection.cs` opens links an ApexRacers
-  build emailed, and `driverDisclosure.ts` honours a consent withdrawal ApexRacers left
-  unconfirmed in the browser. Keep the literal names in their tests too: `ApexRacersAccountLinks.cs`,
+- Each page load deletes what ApexRacers kept in the browser at that address: its session database
+  and its preferences, but not an unconfirmed consent withdrawal. An ApexRacers tab still open
+  holds the database's deletion back until it closes. The old device cookie expires by itself.
+- The database doesn't tell the two builds' refresh tokens apart, so the API still accepts the one an
+  open ApexRacers tab holds, and renews it. The production handover ends those sessions
+  ([suite issue #69](https://github.com/jwh3times/fennec-racing/issues/69)). Delete the rows of
+  `RefreshTokens` rather than revoking them: a revoked token presented again counts as reuse and
+  ends that User's new sessions too, while a deleted one is only refused.
+- Three places keep the old names on purpose. `AccountLinkProtection.cs` opens links an ApexRacers
+  build emailed, `driverDisclosure.ts` honours a consent withdrawal ApexRacers left unconfirmed in
+  the browser, and `apexRacersLeftovers.ts` clears the rest. Keep the literal names in their tests
+  too: `apexRacersLeftovers.test.ts`, `ApexRacersAccountLinks.cs`,
   `AccountLinkProtectionTests.cs`, `InsightsAccountLinkTests.cs`, `InsightsSignInIdentityTests.cs`,
   `driverDisclosure.test.ts`, `DriverDisclosure.test.tsx` and `web/e2e/identity.spec.ts`.
 - Sending traffic back to the old address while this build serves it keeps accounts, everything
   written and the emailed links. What a browser keeps belongs to one address, so Users sign in
   again there, and a withdrawal left unconfirmed at the new address isn't retried from the old one.
 - Going back to an ApexRacers build loses more: it can't open links this build emailed, so those
-  Users ask for a new one or, for a pending deletion, cancel by signing in. Its pages, an open tab
+  Users ask for a new one or, for a pending deletion, cancel by signing in. Everyone signs in again
+  there, since this build cleared what that one kept in the browser. Its pages, an open tab
   included, also don't see a withdrawal started in this build until the server has recorded it.
 
 ## Verify independently

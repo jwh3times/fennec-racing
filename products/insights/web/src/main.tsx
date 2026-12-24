@@ -11,6 +11,9 @@ import '@fontsource/sora/800.css';
 import '@fontsource-variable/material-symbols-outlined/full.css';
 import './index.css';
 import App from './App.tsx';
+import { clearApexRacersLeftovers } from './services/apexRacersLeftovers';
+
+clearApexRacersLeftovers();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
