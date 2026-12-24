@@ -164,6 +164,7 @@ public/
                           links live in index.html)
   licenses/           ← bundled font licenses and provenance
 src/
+  __tests__/          ← tests that need the routes in App.tsx: App, its guards, signInDestination
   features/           ← feature-grouped pages, each with a colocated *.test.tsx sibling
     auth/ series/ racing/ driver/ rivals/ catalog/ telemetry/ profile/ admin/
   pages/              ← public/static pages only (Home, Terms, Privacy, ComingSoon)

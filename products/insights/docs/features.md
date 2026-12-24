@@ -189,6 +189,8 @@ an Alpha preview is open to anyone who opts in, rather than an invitation-only t
 Admin remains separately controlled.
 
 Most account, telemetry, recommendation, and personal analytics views require sign-in.
+Opening one while signed out leads to the sign-in page, and signing in, or cancelling a pending
+deletion there, opens the page asked for. Otherwise sign-in opens the Dashboard.
 Selected series, schedule, standings, catalog, strategy, and race-detail views are
 public or partially public.
 

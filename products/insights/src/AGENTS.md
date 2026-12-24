@@ -155,7 +155,9 @@ level scales with status; skips the health probe paths `HealthProbePaths` names)
 → `SecurityHeadersMiddleware` (baseline headers on every API + SPA response: nosniff, frame-deny,
 referrer/permissions policy, full same-origin SPA CSP, HSTS over HTTPS). For asset or API-reference
 changes, read `docs/content-security-policy.md` for the built-bundle audit and Development-only Scalar
-exceptions; verify with `web/e2e/csp.spec.ts` against the built SPA, not Vite. Rate limiting: a
+exceptions; verify with `web/e2e/csp.spec.ts` against the built SPA, not Vite. A route no controller
+matches gets the SPA's `index.html` with `Cache-Control: no-cache`, so the browser checks every page
+load with the server and a redirect applies at once (`WebAppPageCachingTests`). Rate limiting: a
 global per-IP safety net, configurable via `GLOBAL_RATE_LIMIT_PERMIT_PER_MINUTE` (**default 300**; CI/E2E
 raises it), plus a stricter per-IP `auth` policy on `AuthController` whose limit is configurable via
 `AUTH_RATE_LIMIT_PERMIT_PER_MINUTE` (**default 10**; CI/E2E raises it since the serial suite shares one

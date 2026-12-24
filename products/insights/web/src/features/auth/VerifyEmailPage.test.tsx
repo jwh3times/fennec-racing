@@ -82,6 +82,7 @@ describe('VerifyEmailPage', () => {
   it.each([
     ['a newer token', '?userId=u1&email=a@example.com&token=newer'],
     ['another address', '?userId=u1&email=b@example.com&token=tok'],
+    ['another User', '?userId=u2&email=a@example.com&token=tok'],
   ])('follows a second link with %s as its own', async (_, second) => {
     const request = vi.spyOn(api, 'confirmEmailChange').mockReset().mockResolvedValue(undefined);
 
