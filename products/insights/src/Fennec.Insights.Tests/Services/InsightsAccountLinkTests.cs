@@ -15,7 +15,9 @@ namespace Fennec.Insights.Tests.Services;
 /// <summary>
 /// Links the API emails under its new names, and the recovery case: the app has been serving from
 /// its new address and routing goes back to the old one (fennec-racing#38). The database stays, the
-/// API restarts for the old address, and nothing a User was promised in between is lost.
+/// API restarts for the old address, and nothing a User was promised in between is lost. Nor is any
+/// restriction on an account loosened, or its deadline moved, by either change of address or by
+/// signing in again (fennec-racing#52).
 /// <see cref="ApexRacersAccountLinkTests"/> covers links from before the change.
 /// </summary>
 [Collection(PostgreSqlCollection.Name)]
@@ -96,6 +98,113 @@ public sealed partial class InsightsAccountLinkTests(PostgreSqlFixture postgres)
         await SignInAsync(reverted, "waiting@example.com");
         await PostAsync(reverted, "forgot-password", new ForgotPasswordRequest("waiting@example.com"));
         Assert.Equal(OldAddress, (await SentAsync(reverted, "waiting@example.com", "/reset-password")).Address);
+    }
+
+    [Fact]
+    public async Task Restrictions_and_deadlines_hold_through_the_move_to_the_new_address_and_back()
+    {
+        string connection;
+        Link confirm, notice, keep;
+        AuthResultDto ended;
+        DateTimeOffset dueAt;
+        await using (var host = await OrdinaryApiHost.StartAsync(postgres, "insights-move-old", Ct, Serving(OldAddress)))
+        {
+            connection = host.Connection;
+            foreach (var email in new[] { "guessed@example.com", "leaving@example.com", "staying@example.com", "gone@example.com" })
+                await SyntheticAccounts.CreateAsync(host.Options, email);
+            await PostAsync(host, "register", new RegisterRequest("joining@example.com", SyntheticAccounts.Password));
+            confirm = await SentAsync(host, "joining@example.com", "/verify-email");
+
+            for (var attempt = 0; attempt < 5; attempt++)
+                Assert.Equal(HttpStatusCode.Unauthorized, await TryAsync(host, "guessed@example.com", "WrongPass1234!"));
+            notice = await SentAsync(host, "guessed@example.com", "/forgot-password");
+
+            ended = await RequestDeletionAsync(host, "leaving@example.com");
+            dueAt = await PendingUntilAsync(host, "leaving@example.com");
+            Assert.InRange(dueAt - DateTimeOffset.UtcNow, TimeSpan.FromDays(7) - TimeSpan.FromMinutes(5), TimeSpan.FromDays(7));
+            await RequestDeletionAsync(host, "staying@example.com");
+            keep = await SentAsync(host, "staying@example.com", "/cancel-deletion");
+            await RequestDeletionAsync(host, "gone@example.com");
+        }
+
+        await using (var moved = await OrdinaryApiHost.StartOverAsync(connection, Ct, Serving(NewAddress)))
+        {
+            // Unverified: refused until the link sent from the old address is followed.
+            Assert.Equal(HttpStatusCode.Unauthorized, await TryAsync(moved, "joining@example.com"));
+            await PostAsync(moved, "confirm-email", new ConfirmEmailRequest(Guid.Parse(confirm["userId"]), confirm["token"]));
+            await SignInAsync(moved, "joining@example.com");
+
+            // Locked: the right password is still refused. The notice carries no token, only the way
+            // to ask for a reset, which now arrives from the new address.
+            Assert.Equal(HttpStatusCode.Unauthorized, await TryAsync(moved, "guessed@example.com"));
+            Assert.Equal((OldAddress, ""), (notice.Address, notice.Uri.Query));
+            await PostAsync(moved, "forgot-password", new ForgotPasswordRequest("guessed@example.com"));
+            var reset = await SentAsync(moved, "guessed@example.com", "/reset-password");
+            Assert.Equal(NewAddress, reset.Address);
+            await PostAsync(moved, "reset-password", new ResetPasswordRequest("guessed@example.com", reset["token"], NewPassword));
+            Assert.Equal(HttpStatusCode.Unauthorized, await TryAsync(moved, "guessed@example.com", NewPassword));
+
+            // Pending deletion: signing in again, and asking again, leave the one deadline alone.
+            await AssertStillLeavingAsync(moved, ended, dueAt);
+
+            using var kept = await moved.Client.PostAsJsonAsync("/api/auth/cancel-deletion-link",
+                new CancelDeletionLinkRequest(Guid.Parse(keep["request"]), keep["token"]), Ct);
+            Assert.Equal("cancelled", (await kept.Content.ReadFromJsonAsync<AccountDeletionLinkResultDto>(Ct))!.Outcome);
+        }
+
+        // One deletion falls due while the address changes back.
+        await using (var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connection).Options))
+        {
+            var gone = await db.Users.Where(u => u.Email == "gone@example.com").Select(u => u.Id).SingleAsync(Ct);
+            Assert.Equal(1, await db.AccountDeletionRequests.Where(r => r.UserId == gone).ExecuteUpdateAsync(
+                u => u.SetProperty(r => r.RequestedAt, r => r.RequestedAt.AddDays(-7)).SetProperty(r => r.DueAt, r => r.DueAt.AddDays(-7)), Ct));
+        }
+
+        await using var reverted = await OrdinaryApiHost.StartOverAsync(connection, Ct, Serving(OldAddress));
+
+        await AssertStillLeavingAsync(reverted, ended, dueAt);
+        await SignInAsync(reverted, "staying@example.com");
+        await SignInAsync(reverted, "joining@example.com");
+        await OrdinaryApiHost.WaitAsync(async () => await TryAsync(reverted, "gone@example.com") == HttpStatusCode.Unauthorized, Ct);
+
+        // The lockout outlasts both moves, then ends when its fifteen minutes are up.
+        Assert.Equal(HttpStatusCode.Unauthorized, await TryAsync(reverted, "guessed@example.com", NewPassword));
+        await using (var db = new AppDbContext(reverted.Options))
+            Assert.Equal(1, await db.SignInAddressFailures.Where(f => f.FailureCount >= 5).ExecuteUpdateAsync(
+                u => u.SetProperty(f => f.WindowStartedAt, f => f.WindowStartedAt.AddMinutes(-15)), Ct));
+        await SignInAsync(reverted, "guessed@example.com", NewPassword);
+    }
+
+    private static async Task<HttpStatusCode> TryAsync(OrdinaryApiHost host, string email, string password = SyntheticAccounts.Password)
+    {
+        using var response = await host.LoginAsync(email, password, null, Ct);
+        return response.StatusCode;
+    }
+
+    /// <summary>Signs in and asks for the account's deletion, returning the session that ends.</summary>
+    private static async Task<AuthResultDto> RequestDeletionAsync(OrdinaryApiHost host, string email)
+    {
+        using var response = await host.LoginAsync(email, SyntheticAccounts.Password, null, Ct);
+        var session = (await response.Content.ReadFromJsonAsync<AuthResultDto>(Ct))!;
+        await PostAsync(host, "request-deletion", new RequestAccountDeletionRequest(SyntheticAccounts.Password, email), session.Token);
+        return session;
+    }
+
+    /// <summary>The deadline a correct sign-in to a pending account is told, instead of a session.</summary>
+    private static async Task<DateTimeOffset> PendingUntilAsync(OrdinaryApiHost host, string email)
+    {
+        using var response = await host.LoginAsync(email, SyntheticAccounts.Password, null, Ct);
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<PendingDeletionDto>(Ct))!.DeletionDueAt;
+    }
+
+    private static async Task AssertStillLeavingAsync(OrdinaryApiHost host, AuthResultDto ended, DateTimeOffset dueAt)
+    {
+        Assert.Equal(dueAt, await PendingUntilAsync(host, "leaving@example.com"));
+        await PostAsync(host, "request-deletion", new RequestAccountDeletionRequest(SyntheticAccounts.Password, "leaving@example.com"), ended.Token);
+        Assert.Equal(dueAt, await PendingUntilAsync(host, "leaving@example.com"));
+        using var refresh = await host.Client.PostAsJsonAsync("/api/auth/refresh", new RefreshRequest(ended.RefreshToken!), Ct);
+        Assert.Equal(HttpStatusCode.Unauthorized, refresh.StatusCode);
     }
 
     // The default limit, ten calls a minute, is far below what this conversation makes.

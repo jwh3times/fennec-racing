@@ -170,10 +170,12 @@
     },
     {
       "files": [
+        "src/__tests__/signInDestination.test.tsx",
         "src/components/NotificationsBell.test.tsx",
         "src/context/FeatureFlagContext.test.tsx",
         "src/features/admin/AdminPage.test.tsx",
         "src/features/auth/ForgotPasswordPage.test.tsx",
+        "src/features/auth/accountPageLinks.test.tsx",
         "src/features/auth/LoginPage.test.tsx",
         "src/features/auth/ResetPasswordPage.test.tsx",
         "src/features/auth/VerifyEmailPage.test.tsx",

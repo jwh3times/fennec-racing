@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { api } from '../../services/api';
+import { followOnce } from './followOnce';
 
 export default function VerifyEmailPage() {
   const [params] = useSearchParams();
@@ -26,8 +27,11 @@ export default function VerifyEmailPage() {
     const stale = new AbortController();
     void (async () => {
       try {
-        if (mode === 'change') await api.confirmEmailChange(userId, email, token);
-        else await api.confirmEmail(userId, token);
+        await followOnce(`verify\n${userId}\n${email}\n${token}`, () =>
+          mode === 'change'
+            ? api.confirmEmailChange(userId, email, token)
+            : api.confirmEmail(userId, token)
+        );
         if (!stale.signal.aborted) setStatus('done');
       } catch (err) {
         if (!stale.signal.aborted) {
@@ -64,6 +68,7 @@ export default function VerifyEmailPage() {
               )}
             </div>
             <Link
+              reloadDocument
               to="/login"
               className="block text-center w-full bg-primary-fixed-dim text-on-primary-fixed font-headline-sm text-headline-sm py-3 rounded-lg hover:bg-primary-fixed transition-all"
             >
@@ -76,6 +81,7 @@ export default function VerifyEmailPage() {
               {error}
             </div>
             <Link
+              reloadDocument
               to={mode === 'change' ? '/settings' : '/login'}
               className="block text-center w-full bg-primary-fixed-dim text-on-primary-fixed font-headline-sm text-headline-sm py-3 rounded-lg hover:bg-primary-fixed transition-all"
             >

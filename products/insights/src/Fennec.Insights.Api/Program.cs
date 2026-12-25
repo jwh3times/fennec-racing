@@ -493,8 +493,12 @@ app.MapHealthChecks("/ready")
     .DisableRateLimiting();
 
 // Return index.html for any route not matched by a controller so React Router
-// can handle client-side navigation (e.g. /series/1/weeks/2).
-app.MapFallbackToFile("index.html");
+// can handle client-side navigation (e.g. /series/1/weeks/2). The browser checks each page load with
+// the server, so a redirect takes effect at once instead of after its cached copy goes stale.
+app.MapFallbackToFile("index.html", new StaticFileOptions
+{
+    OnPrepareResponse = page => page.Context.Response.Headers.CacheControl = "no-cache",
+});
 
 app.Run();
 

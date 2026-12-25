@@ -137,6 +137,7 @@ export default function CancelDeletionPage() {
             </button>
           ) : (
             <Link
+              reloadDocument
               to={ending.to}
               className="block text-center w-full bg-primary-fixed-dim text-on-primary-fixed font-headline-sm text-headline-sm py-3 rounded-lg hover:bg-primary-fixed transition-all"
             >
