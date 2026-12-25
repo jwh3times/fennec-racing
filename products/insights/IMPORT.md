@@ -149,6 +149,14 @@ Dependency updates are not listed.
   addresses.
 - Set `APP_BASE_URL` to the new address at the switch: without it, emails still link to
   `https://apexracers.gg`.
+- For [suite issue #53](https://github.com/jwh3times/fennec-racing/issues/53), a consent withdrawal
+  the browser kept but can't read is settled only by a personal withdrawal, which the Dashboard now
+  offers. A withdrawal the browser can't store is still sent, retrying an older one no longer
+  replaces a newer one from another tab, and each User on a shared page keeps their own unconfirmed
+  one (`driverDisclosure.ts`, `DriverDisclosure.tsx`). It adds `DriverWithdrawalRecoveryHttpTests` and three browser privacy
+  cases, one of which shows the limit: a withdrawal that never left the old address is unknown at the
+  new one. See
+  [finishing an interrupted withdrawal](docs/research/driver-browser-validity.md#finishing-an-interrupted-withdrawal).
 
 ## Verify independently
 

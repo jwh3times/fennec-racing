@@ -33,12 +33,14 @@ export function createDriverDisclosure() {
   const listeners = new Set<(event: DisplayEvent) => void>();
   let offline = false;
   let owner: string | null = null;
-  let memoryPending: { owner: string; pending: PendingWithdrawal } | undefined;
+  // One per User: several can use the same page, and storage may have refused to keep theirs.
+  const memoryPending = new Map<string, PendingWithdrawal>();
   let channel: BroadcastChannel | undefined;
   const keys = () => [WithdrawalKey + owner, ApexRacersWithdrawalKey + owner];
   const pending = (): PendingWithdrawal | null | 'uncertain' => {
     if (!owner) return null;
-    if (memoryPending?.owner === owner) return memoryPending.pending;
+    const remembered = memoryPending.get(owner);
+    if (remembered) return remembered;
     const [current, apexRacers] = keys().map(readWithdrawal);
     return current ?? apexRacers;
   };
@@ -104,13 +106,32 @@ export function createDriverDisclosure() {
       const value = pending();
       return value === 'uncertain' ? null : value;
     },
-    beginWithdrawal(operationId: string, scope: WithdrawalScope) {
+    /** Whether a withdrawal was left here that can't be read, so neither its operation ID nor its
+     * scope is known. It may have been a personal one, so only a personal one settles it. */
+    hasUnreadableWithdrawal: () => pending() === 'uncertain',
+    /** Closes display for a withdrawal about to be sent. Returns whether this browser would still
+     * know of it after a reload. If not, it is known only to this page, and must still be sent. */
+    beginWithdrawal(operationId: string, scope: WithdrawalScope): boolean {
       if (!owner) throw new Error('Sign in before withdrawing Driver consent.');
-      memoryPending = { owner, pending: { operationId, scope } };
+      if (scope !== 'personal' && pending() === 'uncertain')
+        throw new Error('Only a personal withdrawal settles one that cannot be read.');
+      const operation = { operationId, scope };
+      memoryPending.set(owner, operation);
       pause();
       broadcast();
-      localStorage.setItem(WithdrawalKey + owner, JSON.stringify(memoryPending.pending));
-      broadcast();
+      const stored = readWithdrawal(WithdrawalKey + owner);
+      // Another tab may have left a different one since this page last looked. It stays.
+      if (stored === null || stored === 'uncertain') {
+        try {
+          localStorage.setItem(WithdrawalKey + owner, JSON.stringify(operation));
+          broadcast();
+        } catch {
+          /* The page's own record keeps display closed, and the server can still be told. */
+        }
+      }
+      return keys()
+        .map(readWithdrawal)
+        .some(kept => kept !== null && kept !== 'uncertain' && kept.operationId === operationId);
     },
     finishWithdrawal(operationId: string) {
       const value = pending();
@@ -118,10 +139,12 @@ export function createDriverDisclosure() {
         return;
       for (const key of keys()) {
         const stored = readWithdrawal(key);
-        if (stored === 'uncertain' || stored?.operationId === operationId)
+        if (
+          stored === 'uncertain' ? value.scope === 'personal' : stored?.operationId === operationId
+        )
           localStorage.removeItem(key);
       }
-      memoryPending = undefined;
+      memoryPending.delete(owner);
       revalidate();
       broadcast();
     },

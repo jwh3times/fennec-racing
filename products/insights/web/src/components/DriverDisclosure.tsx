@@ -8,39 +8,48 @@ import {
 import { useDriverResource } from '../hooks/useDriverResource';
 import { formatLapTime } from '../utils/lapTime';
 
+const UNREADABLE_WITHDRAWAL_MESSAGE =
+  'A withdrawal started in this browser could not be read, so Driver data stays hidden here. Withdrawing personal consent settles it, and ends sharing too.';
+
 export function PersonalDriverCard() {
   const personal = useDriverResource(signal => api.getScopedDriverPersonal(signal), []);
   const [pending, setPending] = useState<PendingWithdrawal | null>(() =>
     driverDisclosure.pendingWithdrawal()
   );
+  const [unreadable, setUnreadable] = useState(() => driverDisclosure.hasUnreadableWithdrawal());
   const [working, setWorking] = useState(false);
   const [message, setMessage] = useState('');
   const data = personal.status === 'ok' ? personal.data : undefined;
   async function withdraw(scope: WithdrawalScope) {
     const operation = pending ?? { operationId: crypto.randomUUID(), scope };
     setPending(operation);
+    setUnreadable(false);
     setWorking(true);
     setMessage('Recording withdrawal. Affected display stays closed.');
+    let stored = true;
     try {
-      driverDisclosure.beginWithdrawal(operation.operationId, operation.scope);
+      stored = driverDisclosure.beginWithdrawal(operation.operationId, operation.scope);
       const result = await api.withdrawDriver(operation);
       if (!result.withdrawalRecorded || result.operationId !== operation.operationId)
         throw new Error('Uncertain withdrawal');
       driverDisclosure.finishWithdrawal(operation.operationId);
-      // Another may be waiting: one ApexRacers left in this browser.
+      // Another may be waiting: one ApexRacers left in this browser, or one from another tab.
       setPending(driverDisclosure.pendingWithdrawal());
+      setUnreadable(driverDisclosure.hasUnreadableWithdrawal());
       setMessage(
         `Withdrawal recorded. ${result.writersDrained ? 'Active writers have drained.' : 'Active writers are still draining.'} Live erasure and backup expiry have not been verified. Already delivered or exported bytes cannot be recalled.`
       );
     } catch {
       setMessage(
-        'Withdrawal has not been confirmed. Affected display stays closed; retry the same operation.'
+        stored
+          ? 'Withdrawal has not been confirmed. Affected display stays closed; retry the same operation.'
+          : 'Withdrawal has not been confirmed. This browser could not store it, so retry the same operation before you close or reload this page.'
       );
     } finally {
       setWorking(false);
     }
   }
-  if (!data && !pending && !message) return null;
+  if (!data && !pending && !unreadable && !message) return null;
   return (
     <section
       aria-label="Personal Driver data"
@@ -69,7 +78,7 @@ export function PersonalDriverCard() {
             Retry withdrawal
           </button>
         ) : (
-          data && (
+          (data || unreadable) && (
             <>
               <button
                 type="button"
@@ -79,20 +88,24 @@ export function PersonalDriverCard() {
               >
                 Withdraw personal consent
               </button>
-              <button
-                type="button"
-                disabled={working}
-                className="btn-fluid-sm border border-line-2 text-on-surface"
-                onClick={() => void withdraw('sharing')}
-              >
-                Withdraw sharing consent
-              </button>
+              {!unreadable && (
+                <button
+                  type="button"
+                  disabled={working}
+                  className="btn-fluid-sm border border-line-2 text-on-surface"
+                  onClick={() => void withdraw('sharing')}
+                >
+                  Withdraw sharing consent
+                </button>
+              )}
             </>
           )
         )}
       </div>
-      {message && (
-        <output className="text-small-fluid text-on-surface-variant mt-3">{message}</output>
+      {(message || unreadable) && (
+        <output className="text-small-fluid text-on-surface-variant mt-3">
+          {[message, unreadable && UNREADABLE_WITHDRAWAL_MESSAGE].filter(Boolean).join(' ')}
+        </output>
       )}
     </section>
   );

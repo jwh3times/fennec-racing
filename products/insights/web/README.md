@@ -255,7 +255,9 @@ monotonic clocks. Selection/owner replacement, withdrawal, offline and browser s
 the current display; resumption rechecks. Stale success/error cannot publish and failed reads cannot
 substitute cached Driver data. `driverDisclosure.ts` coordinates those events across tabs. Its
 User-keyed pending withdrawal contains only the original operation UUID and scope, and remains a
-display veto across reload until confirmed. It also reads and clears, but never writes, a withdrawal
+display veto across reload until confirmed;
+[finishing an interrupted withdrawal](../docs/research/driver-browser-validity.md#finishing-an-interrupted-withdrawal)
+covers records that can't be read or stored. It also reads and clears, but never writes, a withdrawal
 ApexRacers left under its old key; the app's own is retried first. A frozen browser cannot erase
 pixels while no code runs; resume clears state before redisplay.
 `features/rivals/useRivalComparison.ts` uses the same bounded hook while owning selection and

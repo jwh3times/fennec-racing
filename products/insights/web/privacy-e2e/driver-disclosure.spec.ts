@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Response } from '@playwright/test';
+import { expect, test, type Page, type Request, type Response } from '@playwright/test';
 import type { CarAnalytics } from '../src/services/api';
 import { formatLapTime } from '../src/utils/lapTime';
 import { lapEvidenceLabel } from '../src/utils/lapEvidence';
@@ -19,7 +19,8 @@ async function pauseClock(page: Page) {
   await page.clock.pauseAt(now + 1_000);
 }
 
-async function signIn(page: Page, actor = recipient, origin = '') {
+/** Leaves the browser signed in as this User at this address, replacing whoever was. */
+async function startSession(page: Page, actor: string, origin = '') {
   const response = await page.request.get(`/control/session/${actor}`);
   expect(response.ok()).toBeTruthy();
   const { token } = (await response.json()) as { token: string };
@@ -41,6 +42,11 @@ async function signIn(page: Page, actor = recipient, origin = '') {
       };
     });
   }, token);
+  return token;
+}
+
+async function signIn(page: Page, actor = recipient, origin = '') {
+  const token = await startSession(page, actor, origin);
   await page.goto(`${origin}${origin ? '/profile' : '/dashboard'}`);
   if (origin) await expect(page.getByText('Class A · 3.50 SR', { exact: true })).toBeVisible();
   else
@@ -439,4 +445,114 @@ test('sharing withdrawal clears the recipient while preserving the withdrawing D
   } finally {
     await ownerContext.close();
   }
+});
+
+// The same server at a second address, as the domain switch gives it (fennec-racing#53). What a
+// browser keeps belongs to one address, so the new one never sees a record left at the old one.
+const newAddress = 'http://localhost:8185';
+const withdrawalRoute = '**/api/drivers/privacy/withdrawal';
+const ownName = (page: Page) => page.getByText('Synthetic Reference Owner', { exact: true });
+const retryButton = (page: Page) => page.getByRole('button', { name: 'Retry withdrawal' });
+const operationOf = (request: Request) =>
+  request.postDataJSON() as { operationId: string; scope: string };
+
+async function openDashboard(page: Page, origin = '') {
+  await page.goto(`${origin}/dashboard`);
+  await expect(page.getByRole('heading', { name: /Welcome back/ })).toBeVisible();
+}
+
+/** Withdraws personal consent while the server can't be reached, and returns what was asked. */
+async function loseWithdrawal(page: Page) {
+  await page.route(withdrawalRoute, route => route.abort('failed'));
+  const lost = page.waitForRequest(withdrawalRoute);
+  await page.getByRole('button', { name: 'Withdraw personal consent' }).click();
+  const original = operationOf(await lost);
+  await expect(page.getByText(/Withdrawal has not been confirmed/)).toBeVisible();
+  await page.unroute(withdrawalRoute);
+  return original;
+}
+
+test('a withdrawal whose answer was lost stays in force at the new address', async ({ page }) => {
+  await signIn(page);
+  const sent: { operationId: string; scope: string }[] = [];
+  // The server records it, and the connection drops before the browser hears.
+  await page.route(withdrawalRoute, async route => {
+    sent.push(operationOf(route.request()));
+    expect((await route.fetch()).ok()).toBe(true);
+    await route.abort('failed');
+  });
+  await page.getByRole('button', { name: 'Withdraw personal consent' }).click();
+  await expect(page.getByText(/Withdrawal has not been confirmed/)).toBeVisible();
+  await page.unroute(withdrawalRoute);
+
+  await startSession(page, recipient, newAddress);
+  const denied = page.waitForResponse(
+    response => response.url() === `${newAddress}/api/drivers/scoped/personal`
+  );
+  await openDashboard(page, newAddress);
+  expect((await denied).status()).toBe(503);
+  await expect(ownName(page)).toHaveCount(0);
+  await expect(retryButton(page)).toHaveCount(0);
+
+  // Going back to the old address, the browser still has the original operation to finish.
+  await openDashboard(page);
+  const retried = page.waitForRequest(withdrawalRoute);
+  await retryButton(page).click();
+  sent.push(operationOf(await retried));
+  await expect(page.getByText(/Withdrawal recorded/)).toBeVisible();
+  expect(sent[1]).toEqual(sent[0]);
+  expect(sent[0].scope).toBe('personal');
+});
+
+test('a withdrawal that never left the old address must be made again at the new one', async ({
+  page,
+}) => {
+  await signIn(page);
+  const original = await loseWithdrawal(page);
+
+  // No server record exists, so the new address can't know. This is why the cutover check looks
+  // beyond the database before it rules out a recovery path between the addresses.
+  await startSession(page, recipient, newAddress);
+  await openDashboard(page, newAddress);
+  await expect(ownName(page)).toBeVisible();
+  await expect(retryButton(page)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Withdraw personal consent' }).click();
+  await expect(page.getByText(/Withdrawal recorded/)).toBeVisible();
+  await expect(ownName(page)).toHaveCount(0);
+
+  // The first request can still be finished at the old address, and changes nothing by then.
+  await openDashboard(page);
+  await expect(ownName(page)).toHaveCount(0);
+  const retried = page.waitForRequest(withdrawalRoute);
+  await retryButton(page).click();
+  expect(operationOf(await retried)).toEqual(original);
+  await expect(page.getByText(/Withdrawal recorded/)).toBeVisible();
+  await expect(ownName(page)).toHaveCount(0);
+});
+
+test('an unconfirmed withdrawal by one User neither hides nor withdraws for the next User', async ({
+  page,
+}) => {
+  await signIn(page);
+  const original = await loseWithdrawal(page);
+
+  const sent: Request[] = [];
+  page.on('request', request => {
+    if (request.url().endsWith('/api/drivers/privacy/withdrawal')) sent.push(request);
+  });
+  await signIn(page, target);
+  await expect(retryButton(page)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Withdraw personal consent' })).toBeVisible();
+
+  await startSession(page, recipient);
+  await openDashboard(page);
+  await expect(ownName(page)).toHaveCount(0);
+  await expect(retryButton(page)).toBeVisible();
+  // Signing in, as either User, sends nothing by itself.
+  expect(sent).toHaveLength(0);
+  await retryButton(page).click();
+  await expect(page.getByText(/Withdrawal recorded/)).toBeVisible();
+  expect(sent.map(operationOf)).toEqual([original]);
+  // The next User still sees their own Driver, which signing in here waits for.
+  await signIn(page, target);
 });
