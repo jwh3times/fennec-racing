@@ -92,8 +92,10 @@ Built-browser cases cover two actual pages, a held before-journal withdrawal (im
 clearing while a direct API probe still succeeds), delayed first and replacement reads, obsolete
 success, exact deadline expiry, offline/reconnect, focus/pagehide/pageshow, source uncertainty,
 reload/pending retry, current shared references and private Follows, sharing-only loss preserving
-personal access, real no-store headers and useful Demo profile/progression. Resource/rendered tests
-add stale error, selection replacement, clock rollback and a missed-online-event recovery.
+personal access, real no-store headers, useful Demo profile/progression and
+[interrupted withdrawals](#finishing-an-interrupted-withdrawal) across two addresses and two Users.
+Resource/rendered tests add stale error, selection replacement, clock rollback, a
+missed-online-event recovery and withdrawal records the browser can't read or store.
 The E2E workflow runs this separate configuration after ordinary E2E; this does not promote E2E
 to a required privacy gate or complete #380.
 
