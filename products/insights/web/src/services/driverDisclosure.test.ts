@@ -88,20 +88,6 @@ describe('Driver display withdrawal veto', () => {
     expect(localStorage.getItem('ar_driver_withdrawal_synthetic-user')).toBeNull();
   });
 
-  it('withholds display when what ApexRacers left cannot be read', () => {
-    localStorage.setItem('ar_driver_withdrawal_synthetic-user', '{');
-    const disclosure = createDriverDisclosure();
-    disclosure.setOwner('synthetic-user');
-    expect(disclosure.canRead()).toBe(false);
-    expect(disclosure.pendingWithdrawal()).toBeNull();
-
-    // A withdrawal confirmed since then settles it, or display would never come back.
-    const operationId = 'aaaaaaaa-3760-4000-8000-000000000007';
-    disclosure.beginWithdrawal(operationId, 'personal');
-    disclosure.finishWithdrawal(operationId);
-    expect(disclosure.canRead()).toBe(true);
-  });
-
   it.each([
     'fennec_insights_driver_withdrawal_synthetic-user',
     'ar_driver_withdrawal_synthetic-user',
@@ -167,11 +153,105 @@ describe('Driver display withdrawal veto', () => {
       throw new Error('Storage is full');
     });
     const operationId = 'aaaaaaaa-3760-4000-8000-000000000013';
-    expect(() => disclosure.beginWithdrawal(operationId, 'personal')).toThrow('Storage is full');
+    expect(disclosure.beginWithdrawal(operationId, 'personal')).toBe(false);
+    expect(disclosure.canRead()).toBe(false);
+    expect(disclosure.pendingWithdrawal()).toEqual({ operationId, scope: 'personal' });
 
     disclosure.finishWithdrawal('aaaaaaaa-3760-4000-8000-000000000014');
     expect(disclosure.canRead()).toBe(false);
     disclosure.finishWithdrawal(operationId);
     expect(disclosure.canRead()).toBe(true);
+  });
+
+  it.each([
+    'fennec_insights_driver_withdrawal_synthetic-user',
+    'ar_driver_withdrawal_synthetic-user',
+  ])('settles an unreadable %s only with a personal withdrawal, which covers both scopes', key => {
+    localStorage.setItem(key, '{');
+    const disclosure = createDriverDisclosure();
+    disclosure.setOwner('synthetic-user');
+    expect(disclosure.hasUnreadableWithdrawal()).toBe(true);
+    expect(disclosure.pendingWithdrawal()).toBeNull();
+
+    // It may have been a personal withdrawal, so a sharing one can't stand in for it.
+    expect(() =>
+      disclosure.beginWithdrawal('aaaaaaaa-3760-4000-8000-000000000015', 'sharing')
+    ).toThrow('Only a personal withdrawal');
+    expect(localStorage.getItem(key)).toBe('{');
+    expect(disclosure.canRead()).toBe(false);
+
+    const operationId = 'aaaaaaaa-3760-4000-8000-000000000016';
+    // Its own ID is stored in place of the unreadable one, so a reload can still retry it.
+    expect(disclosure.beginWithdrawal(operationId, 'personal')).toBe(true);
+    disclosure.finishWithdrawal(operationId);
+    expect(disclosure.hasUnreadableWithdrawal()).toBe(false);
+    expect(disclosure.canRead()).toBe(true);
+  });
+
+  it('leaves a newer withdrawal from another tab in place when an older one is retried', () => {
+    const older = {
+      operationId: 'aaaaaaaa-3760-4000-8000-000000000022',
+      scope: 'sharing' as const,
+    };
+    const newer = {
+      operationId: 'aaaaaaaa-3760-4000-8000-000000000023',
+      scope: 'personal' as const,
+    };
+    const [first, second] = [createDriverDisclosure(), createDriverDisclosure()];
+    first.setOwner('synthetic-user');
+    second.setOwner('synthetic-user');
+    expect(first.beginWithdrawal(older.operationId, older.scope)).toBe(true);
+    expect(second.pendingWithdrawal()).toEqual(older);
+    first.finishWithdrawal(older.operationId);
+    expect(first.beginWithdrawal(newer.operationId, newer.scope)).toBe(true);
+
+    // The second tab still offers the older one, which the server confirms again.
+    expect(second.beginWithdrawal(older.operationId, older.scope)).toBe(false);
+    second.finishWithdrawal(older.operationId);
+    expect(second.canRead()).toBe(false);
+    expect(second.pendingWithdrawal()).toEqual(newer);
+    const reloaded = createDriverDisclosure();
+    reloaded.setOwner('synthetic-user');
+    expect(reloaded.pendingWithdrawal()).toEqual(newer);
+  });
+
+  it('keeps an unreadable ApexRacers record after its own sharing withdrawal is confirmed', () => {
+    const own = { operationId: 'aaaaaaaa-3760-4000-8000-000000000017', scope: 'sharing' as const };
+    localStorage.setItem('fennec_insights_driver_withdrawal_synthetic-user', JSON.stringify(own));
+    localStorage.setItem('ar_driver_withdrawal_synthetic-user', '{');
+    const disclosure = createDriverDisclosure();
+    disclosure.setOwner('synthetic-user');
+    disclosure.beginWithdrawal(own.operationId, own.scope);
+    disclosure.finishWithdrawal(own.operationId);
+    expect(disclosure.canRead()).toBe(false);
+    expect(disclosure.hasUnreadableWithdrawal()).toBe(true);
+  });
+
+  it('keeps an unstored withdrawal for each User when several use one page', () => {
+    const disclosure = createDriverDisclosure();
+    vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw new Error('Storage is full');
+    });
+    const first = {
+      operationId: 'aaaaaaaa-3760-4000-8000-000000000018',
+      scope: 'personal' as const,
+    };
+    const second = {
+      operationId: 'aaaaaaaa-3760-4000-8000-000000000019',
+      scope: 'sharing' as const,
+    };
+    disclosure.setOwner('synthetic-user');
+    expect(disclosure.beginWithdrawal(first.operationId, first.scope)).toBe(false);
+    disclosure.setOwner('another-user');
+    expect(disclosure.canRead()).toBe(true);
+    expect(disclosure.beginWithdrawal(second.operationId, second.scope)).toBe(false);
+    // A late acknowledgement of the first User's withdrawal settles nothing for the second.
+    disclosure.finishWithdrawal(first.operationId);
+    expect(disclosure.pendingWithdrawal()).toEqual(second);
+    disclosure.finishWithdrawal(second.operationId);
+
+    disclosure.setOwner('synthetic-user');
+    expect(disclosure.canRead()).toBe(false);
+    expect(disclosure.pendingWithdrawal()).toEqual(first);
   });
 });
