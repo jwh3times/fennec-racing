@@ -72,10 +72,10 @@ consistent with the runs above.
 This protects against a damaged, replaced or withdrawn package. It can't protect against a program
 already running as the driver, which could change the installed app directly.
 
-`tough` forgets the newest metadata it has seen, on every refresh, once a signing key has changed
-since the root it starts from. That would let a withdrawn approval come back. `crates/update` starts
-from the newest root it has kept instead of always from the shipped one. Two gaps are left for #49,
-below.
+`tough` forgets the newest metadata it has seen, on every refresh, once the timestamp or snapshot key
+has changed since the root it starts from. That would let a withdrawn approval come back.
+`crates/update` starts from the newest root it has kept instead of always from the shipped one. The
+gaps left for #49 are listed below.
 
 ## For later tickets
 
@@ -84,7 +84,7 @@ below.
   manifest. The client believes the signed fields and doesn't read the manifest.
 - **The app's updates ([#48](https://github.com/jwh3times/fennec-racing/issues/48)):**
   - Make a release that installs updates by itself require a pass of `check-update.mjs`. Until then
-    only this document says so, and nothing uses the crate.
+    only the docs say so, and nothing uses the crate.
   - Exit promptly after the hand-off, because of the 60 seconds.
   - `crates/update` reads only `file:` feeds until `tough`'s `http` feature is on.
   - A failed clean-up of the staging folder fails that check, and the next one tries again.

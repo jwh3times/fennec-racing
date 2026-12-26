@@ -97,8 +97,9 @@ tests with `node --test scripts/check-cargo-version.test.mjs`. Use the
   surface presents and shows (`frames`). Depends on `crates/ui`, never on a sim.
 - `crates/update`: trusted updates: downloads the package approved in signed (TUF) metadata, checks
   it again and hands it, locked, to Velopack's `Update.exe`, which checks nothing itself. Full
-  packages only, staged outside Velopack's `packages` folder. Not connected to the app yet. Its
-  public `testing` module and `update-rehearsal` program are for tests and `check-update.mjs`.
+  packages only. The caller chooses the staging folder: never use Velopack's `packages`. Not
+  connected to the app yet. Its public `testing` module and `update-rehearsal` program are for tests
+  and `check-update.mjs`.
 - `apps/fennec-overlays`: the end-user app (`fennec-overlays`): wires the adapter (or a tape, for
   development), the service, the overlay runtime and the widgets together, and reads the driver's
   layout and theme files from `%APPDATA%\Fennec Racing\Overlays\`, again whenever one is saved. On
