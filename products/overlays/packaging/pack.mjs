@@ -14,8 +14,9 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSyn
 import path from "node:path";
 
 import {
-  APP, CLI, DOCUMENTS, ID, INSTALLER, PORTABLE, SUMS, TITLE, packaging, release, root, sha256,
+  APP, CLI, DOCUMENTS, ID, INSTALLER, PORTABLE, SUMS, packaging, release, root, sha256,
 } from "./packages.mjs";
+import { vpkPack } from "./vpk.mjs";
 
 const app = path.join(packaging, "app");
 
@@ -57,22 +58,8 @@ function pack() {
   }
   for (const [name, file] of Object.entries(DOCUMENTS)) copyFileSync(file, path.join(app, name));
 
-  const vpk = { cwd: import.meta.dirname, stdio: "inherit" };
-  run("dotnet", ["tool", "restore"], vpk);
-  run("dotnet", [
-    "vpk", "--yes", "--skip-updates", "--legacyConsole", "pack",
-    "--packId", ID,
-    "--packVersion", version,
-    "--packTitle", TITLE,
-    "--packAuthors", "Fennec Racing",
-    "--packDir", app,
-    "--mainExe", APP,
-    "--icon", path.join(root, "assets", "brand", "favicon.ico"),
-    "--runtime", "win-x64",
-    // Updates use full packages only.
-    "--delta", "None",
-    "--outputDir", release,
-  ], vpk);
+  run("dotnet", ["tool", "restore"], { cwd: import.meta.dirname, stdio: "inherit" });
+  run("dotnet", vpkPack(app, version, release), { cwd: import.meta.dirname, stdio: "inherit" });
 
   const sums = [INSTALLER, PORTABLE, `${ID}-${version}-full.nupkg`]
     .map(file => `${sha256(path.join(release, file))}  ${file}\n`)
