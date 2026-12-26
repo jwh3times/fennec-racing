@@ -25,15 +25,16 @@ fn pc(name: &str) -> Pc {
 }
 
 /// Runs an app that hands 0.2.0 to the stand-in updater and exits. Answers the
-/// app's process ID.
+/// app's process ID. The app is given its folders from where it runs, and the
+/// updater runs elsewhere, so it only finds them if it is given them in full.
 fn hand_over(pc: &Pc, options: &[&str]) -> u32 {
     fs::copy(REHEARSAL, pc.install().join("Update.exe")).unwrap();
     let app = Command::new(REHEARSAL)
         .arg("install")
         .arg(pc.folder.join("feed"))
-        .args([&pc.folder, &pc.install()])
-        .arg("0.1.0")
+        .args([".", "install", "0.1.0"])
         .args(options)
+        .current_dir(&pc.folder)
         .stdout(Stdio::piped())
         .spawn()
         .unwrap();
@@ -150,5 +151,5 @@ fn a_missing_updater_is_reported() {
 
     let result = pc.updater().install_on_exit(Then::Stop);
 
-    assert!(matches!(result, Err(Error::Updater(_))), "{result:.200?}");
+    assert!(matches!(result, Err(Error::UpdateExe(_))), "{result:.200?}");
 }

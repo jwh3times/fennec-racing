@@ -230,7 +230,7 @@ map (2026-11-27 to 2026-12-07), which holds the decision behind each step.
 - **One update channel** carries every install from alpha through beta to 1.0:
   - Every merge to `main` mints a tagged prerelease, which the updater ignores.
   - The maintainer promotes a release, after `fennec-cli measure` passes, when users should have it.
-  - Velopack offers only promoted releases.
+  - Only promoted releases are offered as updates.
 - **Release notes:** every promoted 0.x release's notes and the README's install section say three
   things:
   - Fennec Overlays is unsigned until 1.0, so SmartScreen asks for "More info → Run anyway";

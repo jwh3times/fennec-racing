@@ -121,7 +121,7 @@ fn a_kept_root_that_was_edited_falls_back_to_the_root_the_app_shipped() {
 }
 
 /// How an install recovers when the old root can't sign a new one: reinstalling
-/// ships the replacement, with a higher version.
+/// ships the replacement, whose version has to be higher than any kept.
 #[test]
 fn a_newer_root_the_app_ships_replaces_the_one_kept() {
     let mut pc = pc("replaced");

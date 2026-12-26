@@ -5,7 +5,7 @@ import path from "node:path";
 import { APP, ID, TITLE, root } from "./packages.mjs";
 
 /** The `dotnet` arguments that pack `folder` as `version`. Run them from this folder. */
-export function vpkPack(folder, version, output, ...options) {
+export function vpkPack(folder, version, output) {
   return [
     "vpk", "--yes", "--skip-updates", "--legacyConsole", "pack",
     "--packId", ID,
@@ -19,6 +19,5 @@ export function vpkPack(folder, version, output, ...options) {
     // Updates use full packages only.
     "--delta", "None",
     "--outputDir", output,
-    ...options,
   ];
 }

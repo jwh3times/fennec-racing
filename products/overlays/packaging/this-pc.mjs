@@ -56,7 +56,7 @@ export function registered(hive) {
 }
 
 /** What each Fennec Overlays shortcut on the driver's desktop and Start menu starts. */
-export function shortcuts() {
+function shortcuts() {
   return powershell(`
     $shell = New-Object -ComObject WScript.Shell
     foreach ($folder in 'Desktop', 'Programs') {
@@ -65,7 +65,7 @@ export function shortcuts() {
     }`);
 }
 
-/** Checks the real install, which `env` keeps away from the driver's settings. */
+/** Checks that the real install is where Windows and the shortcuts say. */
 export function checkInstalled() {
   assert.ok(existsSync(app));
   assert.ok(registered("HKCU"), "Windows' list of installed apps doesn't have it");
@@ -74,6 +74,7 @@ export function checkInstalled() {
   for (const target of targets) assert.equal(target.toLowerCase(), app.toLowerCase());
 }
 
+/** Runs Setup, which `env` keeps away from the driver's settings. */
 export function install(env) {
   succeed(path.join(release, INSTALLER), ["--silent"], { env });
   checkInstalled();

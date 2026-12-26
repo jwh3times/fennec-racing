@@ -192,6 +192,11 @@ _Avoid_: live widget, realtime widget
 A release the maintainer marks as full, so the updater offers it to users.
 _Avoid_: stable, production
 
+**Approval**:
+The maintainer's signed statement that one exact package is a promoted release. An installed copy
+updates only to a package with a current one, and withdrawing it stops further installs.
+_Avoid_: signature (for the approval as a whole), authorization
+
 **Alpha**:
 Fennec Overlays' first public stage, unsigned, which ends once a driver can install, update and
 race with Relative and Standings.

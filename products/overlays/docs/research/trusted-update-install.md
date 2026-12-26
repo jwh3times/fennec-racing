@@ -18,7 +18,8 @@ being released. Run it again when `crates/update`, the app's start-up, the packa
 ## Observed results
 
 `check-update.mjs` packs the same build twice as 0.2.0, with one file that differs: one package to
-approve and one to swap in. Every row used the real `Update.exe`.
+approve and one to swap in. The rows that install used the real `Update.exe`. In the others it was
+there and ready, and the check confirms that it never ran.
 
 | Case | Copy | Result |
 |---|---|---|
@@ -40,15 +41,18 @@ approve and one to swap in. Every row used the real `Update.exe`.
   folder renamed.
 
 Not tried: a feed over HTTP, a power cut during installation, antivirus software holding the package,
-and Windows versions other than the one above.
+an install folder the driver can't write to, and Windows versions other than the one above.
 
 ## What the updater does
 
 Read from [Velopack 1.2.161's source](https://github.com/velopack/velopack/tree/1.2.161), and
 consistent with the runs above.
 
-- `Update.exe apply` checks no signature, digest or version. It opens the package once, by path,
-  after the app exits.
+- `Update.exe apply` checks no signature, digest or version. It opens the package by path,
+  after the app exits, and unpacks it through that one handle.
+- If it can't write to the install folder, it starts itself again as administrator and opens the
+  package a second time. The first one waits up to 10 minutes, holding the lock. An install for one user
+  doesn't need this.
 - It waits **60 seconds** for the app, then carries on and stops every process running from the
   install folder.
 - Without a package path it can parse, it installs the newest package in the install's `packages`
@@ -61,8 +65,8 @@ consistent with the runs above.
 1. Fetch the approval again. Stop if it can't be confirmed, or no longer names the staged package.
 2. Open the staged package, sharing it for reading only, and check its length and SHA-256 through
    that handle.
-3. Start `Update.exe` with the app's process ID and the package's path, and copy the handle into its
-   process. If the copy fails, stop the updater, which is still waiting.
+3. Create the `Update.exe` process suspended, with the app's process ID and the package's path. Copy
+   the handle into it, and only then let it run. If either step fails, end it.
 4. The app exits. The updater's copy of the handle keeps the file unchanged until the updater ends.
 
 This protects against a damaged, replaced or withdrawn package. It can't protect against a program
@@ -70,7 +74,8 @@ already running as the driver, which could change the installed app directly.
 
 `tough` forgets the newest metadata it has seen, on every refresh, once a signing key has changed
 since the root it starts from. That would let a withdrawn approval come back. `crates/update` starts
-from the newest root it has kept instead of always from the shipped one.
+from the newest root it has kept instead of always from the shipped one. Two gaps are left for #49,
+below.
 
 ## For later tickets
 
@@ -78,10 +83,19 @@ from the newest root it has kept instead of always from the shipped one.
   `fennec_update::Release` fields with each package, and check that they match the package's own
   manifest. The client believes the signed fields and doesn't read the manifest.
 - **The app's updates ([#48](https://github.com/jwh3times/fennec-racing/issues/48)):**
+  - Make a release that installs updates by itself require a pass of `check-update.mjs`. Until then
+    only this document says so, and nothing uses the crate.
   - Exit promptly after the hand-off, because of the 60 seconds.
   - `crates/update` reads only `file:` feeds until `tough`'s `http` feature is on.
   - A failed clean-up of the staging folder fails that check, and the next one tries again.
   - An update doesn't replace `Update.exe`, so a fix to the updater needs a new install, or a step
     of its own.
-- **Recovery ([#49](https://github.com/jwh3times/fennec-racing/issues/49)):** a PC whose clock was once
-  far ahead refuses updates until that time passes, because `tough` remembers the latest time it saw.
+- **Recovery ([#49](https://github.com/jwh3times/fennec-racing/issues/49)):**
+  - **Interrupted refresh:** `tough` rewrites its files in place. If the PC stops during that, the
+    newest root or timestamp seen can be lost, and an older approval that hasn't expired would be
+    believed again. Short expiry limits this.
+  - **Lost or stolen root key:** the kept root wins while its version is higher than the shipped
+    one's. A reinstall only recovers if the new root's version is higher than any the old key signed,
+    or if it clears the trust folder.
+  - **Clock:** a PC whose clock was once far ahead refuses updates until that time passes, because
+    `tough` remembers the latest time it saw.

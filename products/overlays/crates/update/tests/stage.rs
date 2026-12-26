@@ -26,6 +26,7 @@ fn only_a_higher_version_is_an_update() {
     let mut pc = Pc::new("higher");
     pc.promote("0.0.9", b"older");
     pc.promote("0.1.0", b"the same");
+    pc.promote("0.1.0+1", b"the same, built again");
     pc.feed.publish();
 
     assert_eq!(pc.updater().stage().unwrap(), None);
@@ -117,6 +118,17 @@ fn a_package_that_differs_on_the_server_is_not_staged() {
         );
         assert!(pc.staged().is_empty(), "{what}: {:?}", pc.staged());
     }
+}
+
+#[test]
+fn a_folder_left_in_staging_is_cleared_out() {
+    let mut pc = Pc::new("folder");
+    pc.promote("0.2.0", b"two");
+    pc.feed.publish();
+    fs::create_dir_all(pc.staging().join("left").join("behind")).unwrap();
+
+    assert_eq!(pc.updater().stage().unwrap(), Some(version("0.2.0")));
+    assert_eq!(pc.staged(), [package("0.2.0")]);
 }
 
 #[test]

@@ -23,9 +23,11 @@ mod install;
 mod release;
 pub mod testing;
 
+#[cfg(windows)]
+use install::LockedPackage;
 pub use release::Release;
 
-/// What an updater works with.
+/// What an [`Updater`] works with.
 pub struct Config {
     /// The trusted root metadata the app ships.
     pub root: Vec<u8>,
@@ -42,11 +44,11 @@ pub struct Config {
     pub staging: PathBuf,
     /// Where the app is installed, with Velopack's `Update.exe` in it.
     pub install: PathBuf,
-    /// Where the updater writes its log.
+    /// Where Velopack's updater writes its log.
     pub log: PathBuf,
 }
 
-/// What the updater does once it has installed the package.
+/// What Velopack's updater does once it has installed the package.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Then {
     /// Starts the new version.
@@ -70,8 +72,8 @@ pub enum Error {
     #[error("{} changed after it was downloaded", .0.display())]
     Changed(PathBuf),
     /// Velopack's updater couldn't be started.
-    #[error("the updater couldn't be started")]
-    Updater(#[source] io::Error),
+    #[error("Velopack's updater couldn't be started")]
+    UpdateExe(#[source] io::Error),
     #[error(transparent)]
     Io(#[from] io::Error),
 }
@@ -129,21 +131,17 @@ impl Updater {
             return Ok(None);
         };
         let path = self.path(&approved);
-        let package = match install::open(&path) {
+        let package = match LockedPackage::open(&path) {
             Ok(package) => package,
             Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
             Err(e) => return Err(e.into()),
         };
-        if !approved.matches(&package)? {
+        if !approved.matches(package.file())? {
             return Err(Error::Changed(path));
         }
-        install::start(
-            &self.config.install,
-            (&path, package),
-            &self.config.log,
-            then,
-        )
-        .map_err(Error::Updater)?;
+        package
+            .install_on_exit(&self.config.install, &self.config.log, then)
+            .map_err(Error::UpdateExe)?;
         Ok(Some(approved.version))
     }
 
@@ -186,6 +184,9 @@ impl Updater {
                 let release = Release::of(target)?;
                 let ours = release == Release::full(release.version.clone())
                     && name.raw() == release.file_name()
+                    // Build metadata doesn't make a version newer, though
+                    // comparing them says it does.
+                    && release.version.build.is_empty()
                     && release.version > self.config.installed;
                 ours.then(|| Approved {
                     name: name.clone(),
@@ -203,7 +204,11 @@ impl Updater {
         for entry in fs::read_dir(&self.config.staging)? {
             let entry = entry?;
             if approved.is_none_or(|a| entry.file_name() != OsStr::new(a.name.raw())) {
-                fs::remove_file(entry.path())?;
+                if entry.file_type()?.is_dir() {
+                    fs::remove_dir_all(entry.path())?;
+                } else {
+                    fs::remove_file(entry.path())?;
+                }
             }
         }
         Ok(())

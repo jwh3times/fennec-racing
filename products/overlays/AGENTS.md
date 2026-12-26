@@ -52,7 +52,9 @@ target/release/fennec-cli watch
 target/release/fennec-cli record            # record to tapes/; Ctrl+C or the sim exiting stops it
 target/release/fennec-overlays              # waits for iRacing and draws over it; Ctrl+C or Quit stops it
 
-# Pack the release build into the installer and the portable ZIP, in target/packaging/release/
+# Build everything the packaging scripts use, then pack the installer and the portable ZIP, in
+# target/packaging/release/
+cargo build --workspace --release --locked
 node packaging/pack.mjs
 # Install, uninstall and reinstall them on this PC, then clean up. Not in CI. It won't start where
 # Fennec Overlays is installed.
