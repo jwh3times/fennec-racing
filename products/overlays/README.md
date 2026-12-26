@@ -158,6 +158,7 @@ This also needs Node 26 and the .NET SDK, which fetches the pinned version of Ve
 cargo build --workspace --release --locked
 node packaging/pack.mjs               # the installer, the ZIP and SHA256SUMS.txt, in target/packaging/release
 node packaging/check-installer.mjs    # installs, uninstalls and reinstalls it on this PC, then cleans up
+node packaging/check-update.mjs       # updates copies of it and a real install, then cleans up
 ```
 
 ## Contributing
