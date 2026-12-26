@@ -165,3 +165,46 @@ fn quoted(path: &Path) -> OsString {
     argument.push("\"");
     argument
 }
+
+#[cfg(test)]
+mod tests {
+    use std::os::windows::io::AsHandle as _;
+
+    use windows::Win32::Foundation::{WAIT_OBJECT_0, WAIT_TIMEOUT};
+    use windows::Win32::System::Threading::WaitForSingleObject;
+
+    use super::*;
+
+    /// The updater must not run before it holds the package.
+    #[test]
+    fn a_suspended_process_runs_only_once_resumed() {
+        let folder =
+            std::env::temp_dir().join(format!("fennec-update-suspended-{}", std::process::id()));
+        fs::create_dir_all(&folder).unwrap();
+        let mark = folder.join("ran");
+        let cmd = Path::new(&std::env::var_os("SystemRoot").unwrap()).join(r"System32\cmd.exe");
+        let start = || {
+            let line = OsStr::new("cmd.exe /d /c echo ran> ran");
+            let suspended = Suspended::start(&cmd, line, &folder).unwrap();
+            let process = suspended.process.as_handle().try_clone_to_owned().unwrap();
+            (suspended, process)
+        };
+        let wait = |process: &OwnedHandle, milliseconds| {
+            // SAFETY: the handle is open.
+            unsafe { WaitForSingleObject(HANDLE(process.as_raw_handle()), milliseconds) }
+        };
+
+        let (dropped, process) = start();
+        assert_eq!(wait(&process, 1_000), WAIT_TIMEOUT, "ran before it was let");
+        drop(dropped);
+        assert_eq!(wait(&process, 30_000), WAIT_OBJECT_0, "still there");
+        assert!(!mark.exists(), "ran though it was dropped");
+
+        let (resumed, process) = start();
+        resumed.resume().unwrap();
+        assert_eq!(wait(&process, 30_000), WAIT_OBJECT_0, "never ended");
+        assert!(mark.exists(), "didn't run once resumed");
+
+        fs::remove_dir_all(&folder).unwrap();
+    }
+}

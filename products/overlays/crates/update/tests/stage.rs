@@ -60,6 +60,17 @@ fn a_package_for_something_else_is_not_an_update() {
             ours.clone(),
         ),
         ("another version's file", &package("0.3.0"), ours.clone()),
+        // Here the file's name agrees with the approval.
+        (
+            "another product",
+            &"FennecRacing.Insights-0.2.0-full.nupkg".into(),
+            other(|r| r.package = "FennecRacing.Insights".into()),
+        ),
+        (
+            "an approved delta",
+            &"FennecRacing.Overlays-0.2.0-delta.nupkg".into(),
+            other(|r| r.kind = "delta".into()),
+        ),
     ] {
         let mut pc = Pc::new("other");
         pc.promote_as(name, b"not ours", &release);
