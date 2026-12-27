@@ -239,6 +239,9 @@ pub struct CarClass {
 pub enum Poll {
     /// The sim isn't running or isn't in a session.
     Disconnected,
+    /// A sim is there, but what it shares can't be read, as when it is a version
+    /// this build doesn't know. It may be in a session.
+    Unreadable,
     /// No new tick arrived before the timeout.
     Unchanged,
     /// The telemetry buffer holds a new tick. `session_changed` is set on the

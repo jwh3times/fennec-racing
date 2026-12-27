@@ -108,6 +108,21 @@ fn a_staged_package_that_changed_is_downloaded_again() {
 }
 
 #[test]
+fn a_staged_package_that_changed_is_discarded_even_if_it_cannot_be_replaced() {
+    let mut pc = Pc::new("discarded");
+    pc.promote("0.2.0", b"two");
+    pc.feed.publish();
+    pc.updater().stage().unwrap();
+    fs::write(pc.staging().join(package("0.2.0")), b"bad").unwrap();
+    fs::remove_dir_all(pc.feed.targets()).unwrap();
+
+    let result = pc.updater().stage();
+
+    assert!(matches!(result, Err(Error::Download(_))), "{result:?}");
+    assert!(pc.staged().is_empty(), "{:?}", pc.staged());
+}
+
+#[test]
 fn a_package_that_differs_on_the_server_is_not_staged() {
     for (what, bytes) in [
         ("changed", &b"bad"[..]),
@@ -129,6 +144,25 @@ fn a_package_that_differs_on_the_server_is_not_staged() {
         );
         assert!(pc.staged().is_empty(), "{what}: {:?}", pc.staged());
     }
+}
+
+/// What is waiting is known without asking the feed.
+#[test]
+fn a_staged_version_is_known_offline_until_it_is_installed() {
+    let mut pc = Pc::new("waiting");
+    assert_eq!(pc.updater().staged(), None);
+    pc.promote("0.2.0", b"two");
+    pc.feed.publish();
+    pc.updater().stage().unwrap();
+    fs::remove_dir_all(pc.feed.metadata()).unwrap();
+    // Half a download, and what an earlier update leaves.
+    fs::write(pc.staging().join(".tmp1234"), b"half").unwrap();
+    fs::write(pc.staging().join(package("0.1.0")), b"one").unwrap();
+
+    assert_eq!(pc.updater().staged(), Some(version("0.2.0")));
+
+    fs::remove_file(pc.staging().join(package("0.2.0"))).unwrap();
+    assert_eq!(pc.updater().staged(), None);
 }
 
 #[test]

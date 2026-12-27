@@ -8,6 +8,7 @@ mod common;
 
 use std::fs::{self, OpenOptions};
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use common::{Pc, package, version};
@@ -52,6 +53,18 @@ fn let_it_install(pc: &Pc) -> (String, String) {
     let report = pc.wait_for_log();
     let (arguments, bytes) = report.split_once('\n').unwrap();
     (arguments.to_owned(), bytes.to_owned())
+}
+
+/// Waits for the updater to end, which is when it lets go of the package.
+fn wait_for_the_updater(pc: &Pc) {
+    let staged = pc.staging().join(package("0.2.0"));
+    for _ in 0..600 {
+        if OpenOptions::new().write(true).open(&staged).is_ok() {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    panic!("the updater still holds the package");
 }
 
 /// After the app has exited and before the updater opens the package, nothing
@@ -152,4 +165,95 @@ fn a_missing_updater_is_reported() {
     let result = pc.updater().install_on_exit(Then::Stop);
 
     assert!(matches!(result, Err(Error::UpdateExe(_))), "{result:.200?}");
+}
+
+/// The updater starts the old version again when it fails, which would hand the
+/// same package over again, for ever.
+#[test]
+fn a_version_that_did_not_install_is_not_restarted_into_again() {
+    let mut pc = pc("again");
+    hand_over(&pc, &["--restart"]);
+    let_it_install(&pc);
+
+    let result = pc.updater().install_on_exit(Then::Restart);
+    assert!(
+        matches!(&result, Err(Error::TriedBefore(v)) if *v == version("0.2.0")),
+        "{result:.200?}"
+    );
+
+    pc.updater().try_again().unwrap();
+    hand_over(&pc, &["--restart"]);
+    wait_for_the_updater(&pc);
+
+    pc.promote("0.3.0", b"three");
+    pc.feed.publish();
+    pc.updater().stage().unwrap();
+    // Reaches the next check, having no updater to start.
+    fs::rename(pc.install(), pc.folder.join("moved")).unwrap();
+    fs::create_dir(pc.install()).unwrap();
+    let result = pc.updater().install_on_exit(Then::Restart);
+    assert!(matches!(result, Err(Error::UpdateExe(_))), "{result:.200?}");
+}
+
+/// As an installed copy and an unpacked ZIP, which keep their state together.
+#[test]
+fn a_version_that_did_not_install_in_one_folder_is_tried_in_another() {
+    let pc = pc("two-copies");
+    hand_over(&pc, &["--restart"]);
+    let_it_install(&pc);
+    wait_for_the_updater(&pc);
+    let other = pc.folder.join("other-copy");
+    fs::create_dir(&other).unwrap();
+
+    let result = pc.updater_of(other).install_on_exit(Then::Restart);
+
+    // Reaches the next check, having no updater to start.
+    assert!(matches!(result, Err(Error::UpdateExe(_))), "{result:.200?}");
+}
+
+/// As when a live session starts while the approval is being fetched.
+#[test]
+fn nothing_is_handed_over_once_told_to_stop() {
+    let pc = pc("told");
+    fs::copy(REHEARSAL, pc.install().join("Update.exe")).unwrap();
+    let asked = AtomicBool::new(false);
+    let updater = pc
+        .updater()
+        .stopping_when(move || asked.swap(true, Ordering::Relaxed));
+
+    let result = updater.install_on_exit(Then::Restart);
+
+    assert!(matches!(result, Err(Error::Stopped)), "{result:.200?}");
+    // A held package can't be deleted.
+    fs::remove_file(pc.staging().join(package("0.2.0"))).unwrap();
+}
+
+#[test]
+fn an_updater_that_did_not_start_can_be_tried_again() {
+    let pc = pc("not-started");
+    for _ in 0..2 {
+        let result = pc.updater().install_on_exit(Then::Restart);
+        assert!(matches!(result, Err(Error::UpdateExe(_))), "{result:.200?}");
+    }
+}
+
+/// Velopack's updater would ask for administrator rights.
+#[test]
+fn a_folder_the_driver_cannot_write_to_is_left_alone() {
+    let pc = pc("read-only");
+    let icacls = |change: &[&str]| {
+        let done = Command::new("icacls")
+            .arg(pc.install())
+            .args(change)
+            .output()
+            .unwrap();
+        assert!(done.status.success(), "{done:?}");
+    };
+    // "WD" is creating files, for everyone.
+    icacls(&["/deny", "*S-1-1-0:(WD)"]);
+    let result = pc.updater().install_on_exit(Then::Restart);
+    icacls(&["/remove:d", "*S-1-1-0"]);
+
+    assert!(matches!(result, Err(Error::ReadOnly(..))), "{result:.200?}");
+    assert_eq!(fs::read_dir(pc.install()).unwrap().count(), 0);
 }

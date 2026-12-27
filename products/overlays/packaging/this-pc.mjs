@@ -21,9 +21,9 @@ export function sleep(milliseconds) {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, milliseconds);
 }
 
-/** Waits up to ten seconds for `done`, and returns whether it came. */
-export function wait(done) {
-  for (let tries = 0; tries < 40 && !done(); tries++) sleep(250);
+/** Waits up to `seconds` for `done`, and returns whether it came. */
+export function wait(done, seconds = 10) {
+  for (let tries = 0; tries < seconds * 5 && !done(); tries++) sleep(200);
   return done();
 }
 
@@ -47,6 +47,16 @@ export function powershell(script) {
 /** Unpacks a ZIP, or a package, into a folder that exists. */
 export function unzip(file, folder) {
   succeed(path.join(system, "tar.exe"), ["-xf", file, "-C", folder]);
+}
+
+/** The names of the files in a ZIP. */
+export function listed(file) {
+  return succeed(path.join(system, "tar.exe"), ["-tf", file]).split(/\r?\n/).filter(Boolean);
+}
+
+/** The names of the programs running on this PC. `tasklist` can take a minute on a busy one. */
+export function programs() {
+  return powershell("(Get-Process).Name");
 }
 
 /** What Windows' list of installed apps says about Fennec Overlays, or null. */
@@ -95,8 +105,10 @@ export function cleanUp(env) {
 }
 
 export function refuseUnlessClear() {
-  const tasks = succeed(path.join(system, "tasklist.exe"), ["/fo", "csv", "/nh"]);
-  assert.doesNotMatch(tasks, /"(fennec-overlays|reo-app)\.exe"/i, "Quit the running overlay first.");
+  assert.ok(
+    !programs().some(name => /^(fennec-overlays|reo-app)$/i.test(name)),
+    "Quit the running overlay first.",
+  );
   assert.ok(
     !existsSync(installed) && !registered("HKCU") && shortcuts().length === 0,
     "Fennec Overlays is installed on this PC. Uninstall it first.",

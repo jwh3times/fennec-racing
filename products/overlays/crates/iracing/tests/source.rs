@@ -1,3 +1,4 @@
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -519,6 +520,38 @@ fn reports_disconnected_then_recovers() {
         Poll::Updated { .. }
     ));
     assert_eq!(src.poll(Duration::ZERO, &mut t), Poll::Unchanged);
+}
+
+/// As when iRacing changes what it shares: it may well be in a session.
+#[test]
+fn a_sim_it_cannot_read_is_not_taken_for_none() {
+    let mem = Shared(Arc::new(Mutex::new(image())));
+    mem.edit(|img| img.bytes[0..4].copy_from_slice(&99i32.to_le_bytes()));
+    let running = Arc::new(AtomicBool::new(true));
+    let still = running.clone();
+    let mut src = IRacingSource::with_opener(move || {
+        still.load(Ordering::Relaxed).then(|| Connection {
+            client: Client::new(mem.clone()),
+            waiter: None,
+        })
+    });
+    let mut t = Telemetry::default();
+    assert_eq!(src.poll(Duration::ZERO, &mut t), Poll::Unreadable);
+    assert_eq!(
+        src.poll(Duration::ZERO, &mut t),
+        Poll::Unreadable,
+        "nor while it waits to try again"
+    );
+
+    running.store(false, Ordering::Relaxed);
+    let mut poll = Poll::Unreadable;
+    for _ in 0..100 {
+        if poll != Poll::Unreadable {
+            break;
+        }
+        poll = src.poll(Duration::from_millis(50), &mut t);
+    }
+    assert_eq!(poll, Poll::Disconnected, "it was closed");
 }
 
 #[test]

@@ -23,10 +23,16 @@ fennec-overlay.workspace = true
 fennec-service.workspace = true
 fennec-tape.workspace = true
 fennec-ui.workspace = true
+fennec-update.workspace = true
 fennec-widgets.workspace = true
 serde.workspace = true
+serde_json.workspace = true
 thiserror.workspace = true
 toml.workspace = true
+url = { workspace = true, features = ["serde"] }
+
+[dev-dependencies]
+tempfile.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 windows = { workspace = true, features = [

@@ -12,6 +12,26 @@ use fennec_service::{ConnectionState, Service, Step};
 const NO_WAIT: Duration = Duration::ZERO;
 
 #[test]
+fn a_sim_that_cannot_be_read_any_more_is_not_connected() {
+    let s = session(1, "Spa", &[(0, Some(120.0))]);
+    let (mut svc, mut reader) = Service::new(Script::new([
+        Event::Revision(tick(1, 0, 1.0, Some(0), &[car(0, 1, 0.1)]), s),
+        Event::Unreadable,
+    ]));
+    svc.step(NO_WAIT);
+    assert_eq!(
+        reader.read().snapshot.connection,
+        ConnectionState::Live(SimId::IRacing)
+    );
+
+    assert_eq!(svc.step(NO_WAIT), Step::ConnectionChanged);
+    assert_eq!(
+        reader.read().snapshot.connection,
+        ConnectionState::NotConnected
+    );
+}
+
+#[test]
 fn connection_moves_from_not_connected_to_waiting_to_live_and_back() {
     let s = session(1, "Spa", &[(0, Some(120.0))]);
     let (mut svc, mut reader) = Service::new(Script::new([

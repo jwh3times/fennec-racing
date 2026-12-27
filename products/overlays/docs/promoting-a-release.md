@@ -52,7 +52,8 @@ Once, for the feed's whole life. Do the root's steps on a PC that is offline.
 3. Store the two drives in different places. Take away `feed/`, `release-key.txt` and a copy of
    `feed/metadata/1.root.json` named `root.json`.
 4. Publish `release-key.txt` in the places [Verifying a download](verifying-a-download.md) names.
-   The app ships `root.json`.
+   Commit `root.json` as `products/overlays/data/root.json`: `packaging/pack.mjs` ships it with the
+   app. A build without it can't update itself, so it can't be promoted.
 
 Replacing a root or a key isn't supported yet:
 [#49](https://github.com/jwh3times/fennec-racing/issues/49) adds it. The first root has to be
@@ -62,7 +63,13 @@ replaced within its 365 days.
 
 1. Download the prerelease's installer, ZIP, `.nupkg` and `SHA256SUMS.txt` into one folder, and test
    those files. On the PC you tested on, compare `Get-FileHash *` with `SHA256SUMS.txt`, then note the
-   digest of `SHA256SUMS.txt` itself. It stands for all three files. `fennec-promote` doesn't check
+   digest of `SHA256SUMS.txt` itself. It stands for all three files.
+
+   Part of the test is `node packaging/check-update.mjs`, with the four files in
+   `target/packaging/release/` of a checkout whose `VERSION` is the release's. It needs
+   `update-rehearsal` from a release build, and the .NET SDK with `dotnet tool restore` run in
+   `packaging/`. It won't start while Fennec Overlays is installed or iRacing runs. When it passes it
+   leaves `UPDATE-CHECK.txt`, which has to stay with the files. `fennec-promote` doesn't check
    the [performance budget](ARCHITECTURE.md#performance-budget), which a release has to meet too.
 2. Get the feed's current folder from the server. An old copy could bring back a withdrawn release,
    so the key refuses one.
@@ -76,6 +83,8 @@ replaced within its 365 days.
    It refuses unless:
 
    - the checksums match these three files and list no others;
+   - `UPDATE-CHECK.txt` says that updating passed with these files;
+   - the app in them reads the real feed and believes `root.json`, so that it can be updated later;
    - the package's own manifest gives this product, version, channel, system and architecture;
    - the installer and the ZIP hold this same build;
    - the version is higher than every one ever approved, withdrawn ones included;

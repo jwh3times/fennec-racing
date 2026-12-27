@@ -13,8 +13,9 @@ import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
+import { notices } from "./notices.mjs";
 import {
-  APP, CLI, DOCUMENTS, ID, INSTALLER, PORTABLE, SUMS, packaging, release, root, sha256,
+  APP, CLI, DOCUMENTS, FEED, NOTICES, ROOT, SOURCE, packaging, release, root, writeSums,
 } from "./packages.mjs";
 import { vpkPack } from "./vpk.mjs";
 
@@ -57,14 +58,19 @@ function pack() {
     copyFileSync(built, path.join(app, program));
   }
   for (const [name, file] of Object.entries(DOCUMENTS)) copyFileSync(file, path.join(app, name));
+  writeFileSync(path.join(app, NOTICES), notices());
+
+  if (existsSync(ROOT)) {
+    const source = { feed: FEED, root: readFileSync(ROOT, "utf8") };
+    writeFileSync(path.join(app, SOURCE), JSON.stringify(source));
+  } else {
+    console.warn(`${ROOT} doesn't exist, so this build can't update itself or be promoted.`);
+  }
 
   run("dotnet", ["tool", "restore"], { cwd: import.meta.dirname, stdio: "inherit" });
   run("dotnet", vpkPack(app, version, release), { cwd: import.meta.dirname, stdio: "inherit" });
 
-  const sums = [INSTALLER, PORTABLE, `${ID}-${version}-full.nupkg`]
-    .map(file => `${sha256(path.join(release, file))}  ${file}\n`)
-    .join("");
-  writeFileSync(path.join(release, SUMS), sums);
+  const sums = writeSums(release, version);
   console.log(`\nPacked ${version} in ${release}:\n${sums}`);
 }
 

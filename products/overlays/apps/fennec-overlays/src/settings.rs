@@ -1,5 +1,6 @@
 //! The driver's settings folder, `%APPDATA%\Fennec Racing\Overlays\`, and the
-//! files in it: the layout and the theme, each read again when it changes.
+//! files in it: the layout, the theme and the updates' settings, each read
+//! again when it changes.
 
 use std::fs;
 use std::io::ErrorKind;
@@ -12,6 +13,7 @@ use crate::changes::{self, Stamp};
 use crate::import;
 use crate::layout::{self, Layout};
 use crate::theme;
+use crate::updates;
 
 /// Fennec Overlays' folder in `profile`, a Windows user's `%APPDATA%` for its
 /// settings or `%LOCALAPPDATA%` for its logs.
@@ -60,11 +62,12 @@ pub fn file(folder: &Path, name: &str, default: &str) -> Result<PathBuf> {
     Ok(path)
 }
 
-/// The layout and the theme files in the driver's settings folder.
+/// The files in the driver's settings folder.
 pub struct Files {
     /// `None` when it can't be had, which leaves its default in use.
     pub layout: Option<PathBuf>,
     pub theme: Option<PathBuf>,
+    pub updates: Option<PathBuf>,
 }
 
 impl Files {
@@ -93,10 +96,11 @@ impl Files {
         Self {
             layout: find(layout::FILE, layout::DEFAULT),
             theme: find(theme::FILE, theme::DEFAULT),
+            updates: find(updates::FILE, updates::DEFAULT),
         }
     }
 
-    /// The files that could be had.
+    /// The files the overlay draws from that could be had.
     pub fn paths(&self) -> impl Iterator<Item = PathBuf> {
         [&self.layout, &self.theme].into_iter().flatten().cloned()
     }
@@ -193,6 +197,18 @@ pub fn theme(path: Option<PathBuf>) -> Setting<Style> {
         |text| Ok(theme::parse(text)?),
         Style::default,
     )
+}
+
+/// Whether the updates file at `path` turns automatic checks on. Whenever it
+/// can't be read they are off, because the driver may have been turning them
+/// off.
+pub fn automatic_updates(path: Option<&Path>) -> bool {
+    let Some(path) = path else { return false };
+    read(path, |text| Ok(updates::parse(text)?)).unwrap_or_else(|e| {
+        eprintln!("fennec-overlays: {e:#}");
+        eprintln!("fennec-overlays: not checking for updates automatically until it is fixed");
+        false
+    })
 }
 
 #[cfg(test)]
@@ -487,6 +503,17 @@ mod tests {
             );
             assert_unchanged(&dir, broken[0], broken[1]);
         }
+    }
+
+    #[test]
+    fn automatic_updates_are_off_whenever_their_file_cannot_be_read() {
+        let dir = scratch("updates");
+        let path = file(&dir, updates::FILE, updates::DEFAULT).unwrap();
+        assert!(automatic_updates(Some(&path)));
+        // As when the driver mistypes "false" while the app runs.
+        fs::write(&path, "version = 1\nautomatic = flase\n").unwrap();
+        assert!(!automatic_updates(Some(&path)));
+        assert!(!automatic_updates(None));
     }
 
     #[test]

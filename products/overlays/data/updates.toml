@@ -1,0 +1,14 @@
+# Fennec Overlays' updates.
+#
+# Fennec Overlays copies this file to your settings folder
+# (%APPDATA%\Fennec Racing\Overlays\updates.toml) the first time it runs, and
+# reads that copy from then on. "Check automatically" in the tray icon's menu
+# changes it too, and writes the whole file again. If it can't read the file, it
+# doesn't check by itself, and its log says why.
+
+version = 1
+
+# Look for an update at start and every four hours, but never during a session.
+# What it finds installs the next time Fennec Overlays starts. When this is
+# false, it looks only when you choose "Check for updates".
+automatic = true

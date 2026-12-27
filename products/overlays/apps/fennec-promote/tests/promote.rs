@@ -6,13 +6,13 @@ mod common;
 use std::fs;
 use std::path::Path;
 
-use common::release::{Files, INSTALLER, PORTABLE, Release, SUMS};
+use common::release::{CHECKED, Files, INSTALLER, PORTABLE, Release, SUMS};
 use common::{Desk, names};
 
 #[test]
 fn a_promoted_release_reaches_installed_copies_once_published() {
     let desk = Desk::with_feed();
-    let release = Release::new("0.2.0");
+    let release = desk.release("0.2.0");
     release.write(&desk.path("release"));
 
     // As Windows prints it.
@@ -53,7 +53,7 @@ fn assert_refused(desk: &Desk, args: &[&str], what: &str, expected: &str) {
 #[test]
 fn nothing_is_signed_unless_the_tested_files_are_named() {
     let desk = Desk::with_feed();
-    let release = Release::new("0.2.0");
+    let release = desk.release("0.2.0");
     release.write(&desk.path("release"));
 
     // The digest is printed, to compare with the one that was tested.
@@ -66,12 +66,68 @@ fn nothing_is_signed_unless_the_tested_files_are_named() {
     }
 }
 
+/// Every copy that installs it relies on it to install the next one.
+#[test]
+fn a_release_with_the_update_check_of_another_is_refused() {
+    let desk = Desk::with_feed();
+    let release = |version| desk.release(version).write(&desk.path("release"));
+    release("0.3.0");
+    let other = fs::read(desk.path("release").join(CHECKED)).unwrap();
+    fs::remove_dir_all(desk.path("release")).unwrap();
+    release("0.2.0");
+    let approval = desk.approval();
+    let args = desk.promote("0.2.0", &[("--approve", &approval)]);
+
+    fs::write(desk.path("release").join(CHECKED), other).unwrap();
+
+    assert_refused(&desk, &args, "a pass for other files", "check-update.mjs");
+}
+
+/// Copies that installed it would refuse every later update, or never look.
+#[test]
+fn a_release_that_would_not_get_the_next_one_is_refused() {
+    let desk = Desk::with_feed();
+    let other = fs::read_to_string(Desk::with_feed().path("root.json")).unwrap();
+    let ours = fs::read_to_string(desk.path("root.json")).unwrap();
+    let real = "https://updates.fennecracing.com/overlays/";
+    for (what, feed, root) in [
+        ("another root", real, &other),
+        ("another feed", "http://127.0.0.1:8080/", &ours),
+        ("a feed inside it", &format!("{real}beta/"), &ours),
+    ] {
+        let mut release = desk.release("0.2.0");
+        release.update_from(feed, root);
+        release.write(&desk.path("release"));
+        let approval = desk.approval();
+        let args = desk.promote("0.2.0", &[("--approve", &approval)]);
+        assert_refused(&desk, &args, what, "update-feed.json");
+    }
+
+    let mut release = desk.release("0.2.0");
+    release.app.remove("update-feed.json");
+    release.write(&desk.path("release"));
+    let approval = desk.approval();
+    let args = desk.promote("0.2.0", &[("--approve", &approval)]);
+    assert_refused(&desk, &args, "no feed", "update-feed.json");
+}
+
+#[test]
+fn a_release_without_an_update_check_is_refused() {
+    let desk = Desk::with_feed();
+    desk.release("0.2.0").write(&desk.path("release"));
+    let approval = desk.approval();
+    let args = desk.promote("0.2.0", &[("--approve", &approval)]);
+    fs::remove_file(desk.path("release").join(CHECKED)).unwrap();
+
+    assert_refused(&desk, &args, "no pass", "check-update.mjs");
+}
+
 /// The checksums agree with whatever is in the folder, and an installer that
 /// still holds the package can do anything else as well.
 #[test]
 fn an_installer_changed_after_it_was_tested_is_refused() {
     let desk = Desk::with_feed();
-    let mut release = Release::new("0.2.0");
+    let mut release = desk.release("0.2.0");
     release.write(&desk.path("release"));
     // What the command says to approve, whatever that covers.
     let why = desk.refuse(&desk.promote("0.2.0", &[]));
@@ -147,7 +203,7 @@ fn a_package_whose_manifest_says_something_else_is_refused() {
         ("not XML", "</package>", ""),
     ] {
         let desk = Desk::with_feed();
-        let mut release = Release::new("0.2.0");
+        let mut release = desk.release("0.2.0");
         assert!(release.manifest.contains(from), "{what}");
         release.manifest = release.manifest.replacen(from, to, 1);
         release.write(&desk.path("release"));

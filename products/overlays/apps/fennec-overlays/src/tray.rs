@@ -1,5 +1,5 @@
-//! The notification-area icon, with **Open settings folder** and **Quit**,
-//! and the main thread's message loop.
+//! The notification-area icon, with its menu and its notifications, and the
+//! main thread's message loop.
 
 use std::cell::RefCell;
 use std::time::Duration;
@@ -8,21 +8,22 @@ use anyhow::{Context, Result};
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Shell::{
-    NIF_ICON, NIF_MESSAGE, NIF_SHOWTIP, NIF_TIP, NIM_ADD, NIM_DELETE, NIM_SETVERSION, NIN_SELECT,
-    NINF_KEY, NOTIFYICON_VERSION_4, NOTIFYICONDATAW, NOTIFYICONDATAW_0, Shell_NotifyIconW,
-    ShellExecuteW,
+    NIF_ICON, NIF_INFO, NIF_MESSAGE, NIF_SHOWTIP, NIF_TIP, NIIF_RESPECT_QUIET_TIME, NIM_ADD,
+    NIM_DELETE, NIM_MODIFY, NIM_SETVERSION, NIN_SELECT, NINF_KEY, NOTIFYICON_VERSION_4,
+    NOTIFYICONDATAW, NOTIFYICONDATAW_0, Shell_NotifyIconW, ShellExecuteW,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     AppendMenuW, CreateIconFromResourceEx, CreatePopupMenu, CreateWindowExW, DefWindowProcW,
     DestroyIcon, DestroyMenu, DestroyWindow, DispatchMessageW, GetMessageW, GetSystemMetrics,
-    HICON, KillTimer, LR_DEFAULTCOLOR, MF_SEPARATOR, MF_STRING, MSG, PostMessageW, PostQuitMessage,
-    RegisterClassW, RegisterWindowMessageW, SM_CXSMICON, SM_MENUDROPALIGNMENT, SW_SHOWNORMAL,
-    SetForegroundWindow, SetTimer, TPM_LEFTALIGN, TPM_RIGHTALIGN, TPM_RIGHTBUTTON,
-    TrackPopupMenuEx, TranslateMessage, WINDOW_EX_STYLE, WM_APP, WM_COMMAND, WM_CONTEXTMENU,
-    WM_NULL, WM_TIMER, WNDCLASSW, WS_OVERLAPPED,
+    HICON, KillTimer, LR_DEFAULTCOLOR, MF_CHECKED, MF_GRAYED, MF_SEPARATOR, MF_STRING, MSG,
+    PostMessageW, PostQuitMessage, RegisterClassW, RegisterWindowMessageW, SM_CXSMICON,
+    SM_MENUDROPALIGNMENT, SW_SHOWNORMAL, SetForegroundWindow, SetTimer, TPM_LEFTALIGN,
+    TPM_RIGHTALIGN, TPM_RIGHTBUTTON, TrackPopupMenuEx, TranslateMessage, WINDOW_EX_STYLE, WM_APP,
+    WM_COMMAND, WM_CONTEXTMENU, WM_NULL, WM_TIMER, WNDCLASSW, WS_OVERLAPPED,
 };
 use windows::core::{HSTRING, w};
 
+use crate::updates::Status;
 use crate::{ico, settings};
 
 /// The icon: the brand's mark, with a frame for each tray size (the optical
@@ -32,24 +33,34 @@ const ICON: &[u8] = include_bytes!("../../../assets/brand/favicon.ico");
 /// The message the icon sends its window.
 const CALLBACK: u32 = WM_APP + 1;
 
+/// The message that brings a menu command to the message loop, in `wparam`.
+const CHOSEN: u32 = WM_APP + 2;
+
 /// A keyboard selection of the icon: `NIN_KEYSELECT`.
 const NIN_KEYSELECT: u32 = NIN_SELECT | NINF_KEY;
 
 /// The menu's commands.
 const OPEN_FOLDER: usize = 1;
 const QUIT: usize = 2;
+const CHECK_FOR_UPDATES: usize = 3;
+const AUTOMATIC: usize = 4;
 
 /// The loop's timers, by id.
 const CHECK_TIMER: usize = 1;
 const COUNTERS_TIMER: usize = 2;
 
-/// What the message loop asks its caller at each timer.
+/// What the message loop asks its caller at each timer, and passes on from the
+/// menu.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Tick {
+pub enum Request {
     /// Time to check whether to stop.
     Check,
     /// Time for a counters line.
     Counters,
+    /// The driver chose **Check for updates**.
+    CheckForUpdates,
+    /// The driver chose **Check automatically**, which switches it.
+    SwitchAutomatic,
 }
 
 /// The icon's state, for its window procedure on this thread.
@@ -58,6 +69,8 @@ struct State {
     /// The message Explorer sends when the taskbar is made again, after it
     /// restarts: the icon must be added again.
     taskbar_created: u32,
+    /// What the menu says about updates, and whether checks are automatic.
+    updates: (Status, bool),
 }
 
 thread_local! {
@@ -122,8 +135,7 @@ impl Tray {
             },
             ..Default::default()
         };
-        let tip: Vec<u16> = "Fennec Overlays".encode_utf16().collect();
-        data.szTip[..tip.len()].copy_from_slice(&tip);
+        copy(&mut data.szTip, "Fennec Overlays");
         // SAFETY: registers a message name; the string is a static literal.
         let taskbar_created = unsafe { RegisterWindowMessageW(w!("TaskbarCreated")) };
         add(&data);
@@ -131,6 +143,7 @@ impl Tray {
             *s = Some(State {
                 data,
                 taskbar_created,
+                updates: (Status::Unavailable, false),
             });
         });
         // SAFETY: timers on this thread's own window, killed on drop.
@@ -141,17 +154,53 @@ impl Tray {
         Ok(Tray { window, icon })
     }
 
+    /// Has the menu show what the updates are doing, and whether checks are
+    /// automatic.
+    pub fn show_updates(&self, status: Status, automatic: bool) {
+        STATE.with_borrow_mut(|s| {
+            if let Some(state) = s {
+                state.updates = (status, automatic);
+            }
+        });
+    }
+
+    /// Shows `text` as a notification, unless Windows is keeping them quiet.
+    pub fn notify(&self, text: &str) {
+        STATE.with_borrow(|s| {
+            let Some(state) = s else { return };
+            let mut data = state.data;
+            data.uFlags = NIF_INFO;
+            data.dwInfoFlags = NIIF_RESPECT_QUIET_TIME;
+            copy(&mut data.szInfoTitle, "Fennec Overlays");
+            copy(&mut data.szInfo, text);
+            // SAFETY: passes a filled-in structure that outlives the call.
+            if !unsafe { Shell_NotifyIconW(NIM_MODIFY, &data) }.as_bool() {
+                eprintln!("fennec-overlays: a notification couldn't be shown");
+            }
+        });
+    }
+
     /// Runs the message loop until **Quit** is chosen or `on` returns
     /// `false` at a tick.
-    pub fn run(&self, mut on: impl FnMut(Tick) -> bool) {
+    pub fn run(&self, mut on: impl FnMut(Request) -> bool) {
         let mut msg = MSG::default();
         // SAFETY: the standard message loop for this thread's windows.
         unsafe {
             while GetMessageW(&mut msg, None, 0, 0).as_bool() {
                 if msg.message == WM_TIMER && msg.hwnd == self.window {
                     let tick = match msg.wParam.0 {
-                        CHECK_TIMER => Tick::Check,
-                        _ => Tick::Counters,
+                        CHECK_TIMER => Request::Check,
+                        _ => Request::Counters,
+                    };
+                    if !on(tick) {
+                        return;
+                    }
+                    continue;
+                }
+                if msg.message == CHOSEN && msg.hwnd == self.window {
+                    let tick = match msg.wParam.0 {
+                        CHECK_FOR_UPDATES => Request::CheckForUpdates,
+                        _ => Request::SwitchAutomatic,
                     };
                     if !on(tick) {
                         return;
@@ -179,6 +228,15 @@ impl Drop for Tray {
             let _ = DestroyWindow(self.window);
             let _ = DestroyIcon(self.icon);
         }
+    }
+}
+
+/// Puts `text` in `field`, cut to fit, with the NUL that ends it.
+fn copy(field: &mut [u16], text: &str) {
+    field.fill(0);
+    let fits = field.len() - 1;
+    for (to, from) in field[..fits].iter_mut().zip(text.encode_utf16()) {
+        *to = from;
     }
 }
 
@@ -224,6 +282,11 @@ extern "system" fn window_proc(window: HWND, msg: u32, wparam: WPARAM, lparam: L
                 OPEN_FOLDER => open_settings_folder(),
                 // SAFETY: ends this thread's message loop.
                 QUIT => unsafe { PostQuitMessage(0) },
+                command @ (CHECK_FOR_UPDATES | AUTOMATIC) => {
+                    // SAFETY: posts to this thread's own window.
+                    let _ =
+                        unsafe { PostMessageW(Some(window), CHOSEN, WPARAM(command), LPARAM(0)) };
+                }
                 _ => {}
             }
             LRESULT(0)
@@ -248,6 +311,14 @@ extern "system" fn window_proc(window: HWND, msg: u32, wparam: WPARAM, lparam: L
 
 /// The icon's menu, at `x`, `y`. The command chosen arrives as `WM_COMMAND`.
 fn show_menu(window: HWND, x: i32, y: i32) {
+    let updates = STATE.with_borrow(|s| s.as_ref().map(|state| state.updates));
+    let (status, automatic) = updates.unwrap_or((Status::Unavailable, false));
+    let (check, check_flags) = match status {
+        Status::Unavailable => (w!("This copy can't update itself"), MF_GRAYED),
+        Status::Idle => (w!("Check for updates"), MF_STRING),
+        Status::Checking => (w!("Checking for updates"), MF_GRAYED),
+        Status::Waiting => (w!("Checking for updates after this session"), MF_GRAYED),
+    };
     // SAFETY: a popup menu made, shown and destroyed here, owned by this
     // thread's window. The foreground switch and the null message are what
     // let the menu close when the driver clicks elsewhere.
@@ -256,6 +327,17 @@ fn show_menu(window: HWND, x: i32, y: i32) {
             return;
         };
         let _ = AppendMenuW(menu, MF_STRING, OPEN_FOLDER, w!("Open settings folder"));
+        let _ = AppendMenuW(menu, MF_SEPARATOR, 0, None);
+        let _ = AppendMenuW(menu, MF_STRING | check_flags, CHECK_FOR_UPDATES, check);
+        if status != Status::Unavailable {
+            let ticked = if automatic { MF_CHECKED } else { MF_STRING };
+            let _ = AppendMenuW(
+                menu,
+                MF_STRING | ticked,
+                AUTOMATIC,
+                w!("Check automatically"),
+            );
+        }
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, None);
         let _ = AppendMenuW(menu, MF_STRING, QUIT, w!("Quit"));
         let align = if GetSystemMetrics(SM_MENUDROPALIGNMENT) != 0 {

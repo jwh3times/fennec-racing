@@ -58,11 +58,27 @@ The alpha isn't signed (signing starts with 1.0), so Windows treats the download
   `SHA256SUMS.txt`. Once there are published downloads, you can also
   [check who approved one](docs/verifying-a-download.md).
 
-There are no automatic updates yet: to move to a newer version, quit the app, then run the new
-installer or replace the ZIP's folder.
+### Updates
+
+Fennec Overlays looks for a newer version when it starts and every four hours. It downloads one in the
+background, and installs it the next time you start the app: the app opens, closes and comes back a
+few seconds later as the new version. Only versions Fennec Racing has approved are installed.
+
+- **Never while you race.** It does nothing while iRacing is in a session. If you start Fennec Overlays
+  during one, the update waits for another start.
+- **When you like.** The icon's menu has **Check for updates**, and **Check automatically**, which turns
+  the rest off. An update you asked for still installs at the next start.
+- **Offline is fine.** Everything works without a connection. An update waits until it can be checked.
+- **If an update fails,** the version you have keeps working. The log says why. The updater's own log is
+  `update.log` beside it.
+
+There is no update feed before the launch, so the menu says **This copy can't update itself**. To move
+to a newer version, quit the app, then run the new installer or replace the ZIP's folder. That also
+works if an update can't be installed, as in a folder you can't write to.
 
 To uninstall, quit the app and remove **Fennec Overlays** in Windows' **Installed apps**, or delete
-the ZIP's folder. Your settings and logs stay, and installing again uses them.
+the ZIP's folder. Your settings and logs stay, as does a downloaded update, and installing again uses
+them.
 
 ### Coming from Race Engineer Overlays
 
@@ -84,16 +100,18 @@ the Race Engineer Overlays program. Its old settings folder is yours to keep or 
 
 Start `fennec-overlays.exe` before or after iRacing, and leave it running: it waits for the sim, and
 shows its widgets only while you're in a session. It has no window. Its icon in the notification
-area has **Open settings folder**, which opens `%APPDATA%\Fennec Racing\Overlays\`, and **Quit**,
-which stops it. Only one runs at a time: starting it again leaves the first one running.
+area has **Open settings folder**, which opens `%APPDATA%\Fennec Racing\Overlays\`, the
+[updates](#updates) and **Quit**, which stops it. Only one runs at a time: starting it again leaves
+the first one running.
 
 Run iRacing in **borderless** or **windowed** mode. Exclusive fullscreen draws over every other
 window, overlays included, so Fennec Overlays can't show over it.
 
 `fennec-overlays` logs to `%LOCALAPPDATA%\Fennec Racing\Overlays\logs\fennec-overlays.log`, and
-keeps the previous run's log beside it as `fennec-overlays.1.log`. Don't attach either to a public
-bug report ([getting help](../../SUPPORT.md)). About once a minute the log gets a counters line:
-frames presented and shown on each monitor, the CPU each thread used, and private memory.
+keeps the previous run's log beside it as `fennec-overlays.1.log`. Don't attach either, or the
+updater's `update.log`, to a public bug report ([getting help](../../SUPPORT.md)). About once a minute
+the log gets a counters line: frames presented and shown on each monitor, the CPU each thread used,
+and private memory.
 
 `fennec-overlays` places its widgets from a layout file, `layout.toml` in its settings folder, which
 it copies from Race Engineer Overlays or writes from the shipped default on its first run. The file
@@ -107,11 +125,14 @@ present, and its comments describe each one. A colour is `"#RRGGBB"`, or
 `{ rgb = "#RRGGBB", alpha = 0.94 }` to see through it. If the font isn't installed, the widgets are
 drawn in Segoe UI.
 
-`fennec-overlays` reads both files at start, whenever a monitor is added or removed or changes
+`fennec-overlays` reads these two files at start, whenever a monitor is added or removed or changes
 resolution or scaling, and whenever you save one while it runs: the change shows within about half a
 second. A file it can't read, that doesn't parse, or of a version it doesn't know keeps the last
 layout or theme it could read (the shipped default, until it has read one), and the log says why.
 Both formats will change when edit mode arrives.
+
+`updates.toml`, in the same folder, holds whether it checks for updates by itself. The menu changes it,
+and so can you. If the file can't be read, it doesn't check by itself, and the log says why.
 
 ## The developer CLI, `fennec-cli`
 

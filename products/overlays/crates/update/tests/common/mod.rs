@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::Duration;
 
-use fennec_update::testing::Feed;
+use fennec_update::testing::{Feed, Server};
 use fennec_update::{Config, Release, Updater};
 use semver::Version;
 
@@ -25,6 +25,8 @@ pub struct Pc {
     pub feed: Feed,
     /// The root the app ships.
     pub trusted_root: Vec<u8>,
+    /// Serves the feed, when it isn't read from disk.
+    pub server: Option<Server>,
 }
 
 impl Pc {
@@ -44,20 +46,34 @@ impl Pc {
             folder,
             feed,
             trusted_root,
+            server: None,
         }
     }
 
     /// An updater as the installed app would make one, each time it starts.
     pub fn updater(&self) -> Updater {
+        self.updater_of(self.install())
+    }
+
+    /// The same, for a copy of the app installed in `install`.
+    pub fn updater_of(&self, install: PathBuf) -> Updater {
+        let (metadata, targets) = match &self.server {
+            Some(server) => (
+                server.url().join("metadata/").unwrap(),
+                server.url().join("targets/").unwrap(),
+            ),
+            None => (self.feed.metadata_url(), self.feed.targets_url()),
+        };
         Updater::new(Config {
             root: self.trusted_root.clone(),
-            metadata: self.feed.metadata_url(),
-            targets: self.feed.targets_url(),
+            metadata,
+            targets,
             installed: version("0.1.0"),
             trust: self.trust(),
             staging: self.staging(),
-            install: self.install(),
+            install,
             log: self.folder.join("update.log"),
+            attempt: self.folder.join("attempt"),
         })
     }
 

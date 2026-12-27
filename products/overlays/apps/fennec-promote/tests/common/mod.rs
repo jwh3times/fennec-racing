@@ -96,6 +96,14 @@ impl Desk {
         desk
     }
 
+    /// A release that updates from the real feed, trusting this desk's root.
+    pub fn release(&self, version: &str) -> release::Release {
+        let root = std::fs::read_to_string(self.path("root.json")).unwrap_or_default();
+        let mut release = release::Release::new(version);
+        release.update_from("https://updates.fennecracing.com/overlays/", &root);
+        release
+    }
+
     /// The arguments that promote what is in `release`, with some changed.
     pub fn promote<'a>(&self, version: &'a str, changes: &[(&'a str, &'a str)]) -> Vec<&'a str> {
         let usual = [&[("--release", "release")], &PROMOTION[..]].concat();
@@ -147,6 +155,7 @@ impl Desk {
             staging: pc.path().join("staged"),
             install: pc.path().join("install"),
             log: pc.path().join("update.log"),
+            attempt: pc.path().join("attempt"),
         });
         let version = match updater.stage() {
             Ok(version) => version?.to_string(),

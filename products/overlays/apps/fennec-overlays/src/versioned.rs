@@ -1,4 +1,4 @@
-//! What the layout and the theme files share: TOML with a `version` field,
+//! What the settings files share: TOML with a `version` field,
 //! read before anything else, so a file from another build is reported as that
 //! rather than as whatever its fields would fail on.
 

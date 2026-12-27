@@ -13,6 +13,16 @@ use zip::ZipArchive;
 
 pub const SUMS: &str = "SHA256SUMS.txt";
 
+/// What `packaging/check-update.mjs` leaves beside the files it passed.
+pub const CHECKED: &str = "UPDATE-CHECK.txt";
+
+/// The feed that installed copies read, as `packaging/packages.mjs` has it.
+const FEED: &str = "https://updates.fennecracing.com/overlays/";
+
+/// The file beside the app that says which feed it reads and whose approvals it
+/// believes.
+const SOURCE: &str = "update-feed.json";
+
 /// The files in an archive, by their path there.
 type Files = BTreeMap<String, Vec<u8>>;
 
@@ -78,6 +88,34 @@ impl Packed {
             name.ends_with(".exe") || name.ends_with(".dll")
         });
         Ok(files.into_iter().collect())
+    }
+
+    /// Checks that a copy of it can be updated later: that it reads the real
+    /// feed, and believes `root`.
+    pub fn check_source(&self, root: &[u8]) -> Result<()> {
+        #[derive(serde::Deserialize)]
+        struct Source {
+            feed: String,
+            root: String,
+        }
+        let wrong = || format!("its {SOURCE} would keep it from updating again");
+        let source = unzip(&self.package)?
+            .remove(&format!("lib/app/{SOURCE}"))
+            .context("it has none. Commit the root as data/root.json, then pack it again")
+            .with_context(wrong)?;
+        let source: Source = serde_json::from_slice(&source).with_context(wrong)?;
+        ensure!(
+            source.feed == FEED,
+            "{}: it reads {}, not {FEED}",
+            wrong(),
+            source.feed
+        );
+        ensure!(
+            source.root.as_bytes() == root,
+            "{}: it doesn't believe the root given with --root",
+            wrong()
+        );
+        Ok(())
     }
 
     /// Checks that the checksums are for these three files, and no others.

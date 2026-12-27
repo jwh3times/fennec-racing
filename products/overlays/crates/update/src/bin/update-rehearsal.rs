@@ -5,9 +5,14 @@
 //! update-rehearsal promote <feed> <package> <version>
 //! update-rehearsal withdraw <feed> <package name>
 //! update-rehearsal publish <feed> [<seconds until it expires>]
+//! update-rehearsal serve <feed> <port> [--cut]
 //! update-rehearsal stage <feed> <pc> <install> <installed version>
 //! update-rehearsal install <feed> <pc> <install> <installed version> [--linger] [--restart]
 //! ```
+//!
+//! `serve` is the feed's web server, until its standard input ends. It prints its
+//! address, then each path it is asked for. Port 0 is any free one. `--cut` hangs
+//! up half-way through each package.
 //!
 //! `stage` and `install` are the installed app: they print the version they
 //! staged or handed over, or `none`. `--linger` keeps the app running until its
@@ -18,7 +23,7 @@ use std::error::Error;
 use std::path::Path;
 use std::time::Duration;
 
-use fennec_update::testing::Feed;
+use fennec_update::testing::{Feed, Manner, Server};
 use fennec_update::{Config, Release, Updater};
 use url::Url;
 
@@ -34,6 +39,24 @@ fn main() -> Result<(), Box<dyn Error>> {
         ["publish", feed] => Feed::open(Path::new(feed)).publish(),
         ["publish", feed, seconds] => {
             Feed::open(Path::new(feed)).publish_for(Duration::from_secs(seconds.parse()?));
+        }
+        ["serve", feed, port, ref options @ ..] => {
+            let server = Server::start(Path::new(feed), port.parse()?)?;
+            if options.contains(&"--cut") {
+                server.now(Manner::CutsPackagesShort);
+            }
+            println!("{}", server.url());
+            std::thread::spawn(move || {
+                let mut printed = 0;
+                loop {
+                    for path in &server.requests()[printed..] {
+                        println!("{path}");
+                        printed += 1;
+                    }
+                    std::thread::sleep(Duration::from_millis(50));
+                }
+            });
+            std::io::copy(&mut std::io::stdin(), &mut std::io::sink())?;
         }
         ["stage", feed, pc, install, installed] => {
             print(updater(feed, pc, install, installed)?.stage()?);
@@ -74,6 +97,7 @@ fn updater(
         staging: pc.join("staged"),
         install: install.into(),
         log: pc.join("update.log"),
+        attempt: pc.join("attempt"),
     }))
 }
 

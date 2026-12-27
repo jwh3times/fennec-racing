@@ -4,14 +4,16 @@
 //!
 //! The driver starts it and leaves it running, before or after iRacing. It
 //! has no window and no console: it shows an icon in the notification area,
-//! with **Open settings folder** and **Quit**, and only one runs at a time.
+//! whose menu opens the settings folder, checks for updates and quits, and only
+//! one runs at a time.
 //! It logs to `%LOCALAPPDATA%\Fennec Racing\Overlays\logs\`, with a counters
 //! line about once a minute. Widgets are placed from the driver's layout file
 //! and drawn in their theme file (`layout.toml` and `theme.toml` in
 //! `%APPDATA%\Fennec Racing\Overlays\`), each copied on first run from Race
 //! Engineer Overlays' settings or else the shipped default, and read again
 //! within a second of being saved. Started from a terminal, it writes its log
-//! there too and Ctrl+C stops it.
+//! there too and Ctrl+C stops it. An installed copy updates itself, never during
+//! a session.
 
 // No console window: fennec-overlays is a tray app. Tests keep the console.
 #![cfg_attr(all(windows, not(test)), windows_subsystem = "windows")]
@@ -39,11 +41,15 @@ mod logs;
 #[cfg(windows)]
 mod settings;
 #[cfg(windows)]
+mod sim;
+#[cfg(windows)]
 mod tape;
 #[cfg(windows)]
 mod threads;
 #[cfg(windows)]
 mod tray;
+#[cfg(windows)]
+mod updates;
 
 #[cfg(windows)]
 fn main() -> std::process::ExitCode {
@@ -60,6 +66,7 @@ fn main() {
 mod app {
     use std::path::PathBuf;
     use std::process::ExitCode;
+    use std::sync::Arc;
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::time::{Duration, Instant};
 
@@ -90,9 +97,11 @@ mod app {
     use crate::layout::{Kind, Layout};
     use crate::logs::{self, Logger};
     use crate::settings::{self, Files};
+    use crate::sim::{Sim, Watched};
     use crate::tape::TapeSource;
-    use crate::tray::{Tick, Tray};
-    use crate::{os, threads};
+    use crate::tray::{Request, Tray};
+    use crate::updates::{Event, Updates};
+    use crate::{os, threads, updates};
 
     /// How often the main thread checks whether to stop.
     const CHECK: Duration = Duration::from_millis(250);
@@ -106,8 +115,8 @@ mod app {
     /// What Velopack starts the app with, followed by a version, as it installs,
     /// updates and uninstalls it. It waits for the app to finish, and there is
     /// nothing to do: it makes and removes the shortcuts itself. The `velopack`
-    /// crate answers these too, but the rest of it is for updates (#48), and by
-    /// default it applies one as the app starts.
+    /// crate answers these too, but by default it also installs whatever package
+    /// it finds as the app starts, unchecked. `updates` does that part instead.
     const VELOPACK_HOOKS: [&str; 4] = [
         "--veloapp-install",
         "--veloapp-updated",
@@ -129,6 +138,13 @@ mod app {
         /// How fast to play the tape: 2 is twice real time.
         #[arg(long, default_value_t = 1.0, hide = true, requires = "tape")]
         speed: f64,
+        /// How many seconds to wait, with no sim there, before the tape plays.
+        #[arg(long, default_value_t = 0, hide = true, requires = "tape")]
+        tape_after: u16,
+        /// How many seconds apart the counters lines are, while a tape plays.
+        #[arg(long, default_value_t = 60, hide = true, requires = "tape",
+              value_parser = clap::value_parser!(u16).range(1..))]
+        counters: u16,
     }
 
     /// The service's snapshots, as the overlay reads them.
@@ -232,10 +248,14 @@ mod app {
 
         let files = Files::find();
         match &args.tape {
-            Some(path) => run(TapeSource::open(path, args.speed)?, files),
+            Some(path) => {
+                let after = Duration::from_secs(args.tape_after.into());
+                let tape = TapeSource::open(path, args.speed, after)?;
+                run(tape, files, Duration::from_secs(args.counters.into()))
+            }
             None => {
                 eprintln!("fennec-overlays: waiting for iRacing");
-                run(IRacingSource::live(), files)
+                run(IRacingSource::live(), files, COUNTERS)
             }
         }
     }
@@ -280,16 +300,28 @@ mod app {
         BOOL::from(true)
     }
 
-    fn run<S: TelemetrySource + 'static>(source: S, files: Files) -> Result<()> {
-        let tray = Tray::new(CHECK, COUNTERS)?;
+    fn run<S: TelemetrySource + 'static>(
+        source: S,
+        files: Files,
+        counters: Duration,
+    ) -> Result<()> {
+        let tray = Tray::new(CHECK, counters)?;
 
         let wake = Wake::new().context("creating the render thread's wake event")?;
-        let (mut service, reader) = Service::new(source);
+        let sim = Arc::new(Sim::default());
+        let (mut service, reader) = Service::new(Watched {
+            source,
+            sim: sim.clone(),
+        });
         let waker = wake.clone();
         service.set_notifier(move || waker.wake());
         let service = service.spawn().context("starting the telemetry service")?;
 
         let mut changes = Changes::new(files.paths());
+        let updates_file = files.updates.clone();
+        let mut updates_changes = Changes::new(updates_file.clone());
+        let mut automatic = settings::automatic_updates(updates_file.as_deref());
+        let mut updates = Updates::new(find_updates(), sim);
         let overlay = fennec_overlay::spawn(Snapshots(reader), load_settings(files), wake);
         let overlay = match overlay {
             Ok(overlay) => overlay,
@@ -304,16 +336,28 @@ mod app {
         let mut threads_now = Vec::new();
         let mut since = Instant::now();
         tray.run(|tick| match tick {
-            Tick::Check => {
+            Request::Check => {
                 if changes.poll() {
                     eprintln!(
                         "fennec-overlays: a settings file changed; loading the settings again"
                     );
                     overlay.reload();
                 }
+                if updates_changes.poll() {
+                    automatic = settings::automatic_updates(updates_file.as_deref());
+                }
+                match updates.poll(Instant::now(), automatic) {
+                    Some(Event::Restart(version)) => {
+                        eprintln!("fennec-overlays: restarting to install version {version}");
+                        return false;
+                    }
+                    Some(Event::Notify(text)) => tray.notify(&text),
+                    None => {}
+                }
+                tray.show_updates(updates.status(), automatic);
                 !STOP.load(Ordering::Relaxed) && !overlay.is_finished()
             }
-            Tick::Counters => {
+            Request::Counters => {
                 overlay.take_frames(&mut frames);
                 if let Err(e) = threads::sample(&mut threads_now) {
                     eprintln!("fennec-overlays: reading the threads' CPU: {e}");
@@ -325,8 +369,22 @@ mod app {
                 eprintln!("fennec-overlays: {line}");
                 true
             }
+            Request::CheckForUpdates => {
+                updates.check_now();
+                true
+            }
+            Request::SwitchAutomatic => {
+                if let Some(path) = &updates_file {
+                    match updates::save(path, !automatic) {
+                        Ok(()) => automatic = !automatic,
+                        Err(e) => eprintln!("fennec-overlays: writing {}: {e}", path.display()),
+                    }
+                }
+                true
+            }
         });
         drop(tray);
+        drop(updates);
 
         // The overlay first, then the service, which drops the adapter and
         // its session parser: every thread the app started is joined.
@@ -339,6 +397,16 @@ mod app {
         }
         served.map_err(|_| anyhow!("the telemetry service panicked"))?;
         Ok(())
+    }
+
+    /// How this copy updates itself, or `None`, with the reason logged.
+    fn find_updates() -> Option<fennec_update::Config> {
+        let found = std::env::current_exe()
+            .map_err(Into::into)
+            .and_then(|exe| updates::find(&exe, &logs::local_folder()?));
+        found
+            .inspect_err(|e| eprintln!("fennec-overlays: no updates for this copy: {e:#}"))
+            .ok()
     }
 
     /// What the overlay loads each time it asks (at start, on every display
