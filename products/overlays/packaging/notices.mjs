@@ -5,10 +5,10 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
-import { root } from "./packages.mjs";
+import { APP, CLI, root } from "./packages.mjs";
 
 /** The packages that make the programs we ship. */
-const PROGRAMS = ["fennec-overlays", "fennec-cli"];
+const PROGRAMS = [APP, CLI].map(program => path.parse(program).name);
 
 /** Libraries in other languages that a crate carries, with licenses of their own. */
 const INSIDE = ["aws-lc", "zstd"];

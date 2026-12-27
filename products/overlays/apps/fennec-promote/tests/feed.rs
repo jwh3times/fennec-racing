@@ -37,7 +37,7 @@ fn put(desk: &Desk, release: &Release) {
 /// A desk whose feed offers 0.2.0.
 fn published() -> Desk {
     let desk = Desk::with_feed();
-    promote(&desk, &Release::new("0.2.0"));
+    promote(&desk, &desk.release("0.2.0"));
     desk.succeed(&desk.publish(&[]));
     desk
 }
@@ -54,7 +54,7 @@ fn timestamp(desk: &Desk) -> Vec<u8> {
 #[test]
 fn only_a_higher_version_can_be_promoted() {
     let desk = published();
-    let older = Release::new("0.1.9");
+    let older = desk.release("0.1.9");
     put(&desk, &older);
 
     let why = desk.refuse(&desk.promote("0.1.9", &[("--approve", &desk.approval())]));
@@ -66,7 +66,7 @@ fn only_a_higher_version_can_be_promoted() {
 #[test]
 fn a_version_with_build_metadata_is_refused() {
     let desk = published();
-    let release = Release::new("0.3.0+1");
+    let release = desk.release("0.3.0+1");
     put(&desk, &release);
 
     let why = desk.refuse(&desk.promote("0.3.0+1", &[("--approve", &desk.approval())]));
@@ -79,7 +79,7 @@ fn a_version_with_build_metadata_is_refused() {
 #[test]
 fn a_version_only_ever_means_one_package() {
     let desk = published();
-    let mut rebuilt = Release::new("0.2.0");
+    let mut rebuilt = desk.release("0.2.0");
     rebuilt.app.insert("LICENSE".into(), b"rebuilt".to_vec());
     put(&desk, &rebuilt);
 
@@ -93,17 +93,17 @@ fn a_version_only_ever_means_one_package() {
 #[test]
 fn a_withdrawn_version_never_comes_back() {
     let desk = published();
-    promote(&desk, &Release::new("0.4.0"));
+    promote(&desk, &desk.release("0.4.0"));
     desk.succeed(&desk.withdraw("0.4.0", &[]));
     desk.succeed(&desk.withdraw("0.2.0", &[]));
 
     for version in ["0.4.0", "0.2.0", "0.3.0"] {
-        put(&desk, &Release::new(version));
+        put(&desk, &desk.release(version));
         let why = desk.refuse(&desk.promote(version, &[("--approve", &desk.approval())]));
         assert!(why.contains("isn't higher than 0.4.0"), "{version}: {why}");
     }
 
-    promote(&desk, &Release::new("0.4.1"));
+    promote(&desk, &desk.release("0.4.1"));
     desk.succeed(&desk.publish(&[]));
     assert_eq!(offered(&desk).as_deref(), Some("0.4.1"));
 }
@@ -113,14 +113,14 @@ fn a_withdrawn_version_never_comes_back() {
 #[test]
 fn promoting_a_release_again_finishes_it() {
     let desk = published();
-    let digest = Release::new("0.2.0").digest();
+    let digest = desk.release("0.2.0").digest();
     let copy = desk
         .path("feed/targets")
         .join(format!("{digest}.{}", package("0.2.0")));
     fs::write(&copy, b"damaged").unwrap();
     desk.succeed(&desk.renew(&[("--days", "0")]));
 
-    promote(&desk, &Release::new("0.2.0"));
+    promote(&desk, &desk.release("0.2.0"));
 
     desk.succeed(&desk.publish(&[]));
     assert_eq!(offered(&desk).as_deref(), Some("0.2.0"));
@@ -134,7 +134,7 @@ fn an_older_copy_of_the_feed_is_refused() {
     copy_feed(&desk, "old");
     desk.succeed(&desk.withdraw("0.2.0", &[]));
     desk.succeed(&desk.publish(&[]));
-    put(&desk, &Release::new("0.3.0"));
+    put(&desk, &desk.release("0.3.0"));
     let digest = desk.approval();
 
     let old = ("--feed", "old");
@@ -205,7 +205,7 @@ fn a_record_that_was_not_updated_does_not_stop_the_feed() {
 #[test]
 fn a_withdrawn_release_is_not_offered_any_more() {
     let desk = published();
-    promote(&desk, &Release::new("0.3.0"));
+    promote(&desk, &desk.release("0.3.0"));
     desk.succeed(&desk.publish(&[]));
     assert_eq!(offered(&desk).as_deref(), Some("0.3.0"));
 
@@ -225,7 +225,7 @@ fn a_withdrawn_release_is_not_offered_any_more() {
 #[test]
 fn each_key_signs_only_for_its_own_role() {
     let desk = published();
-    let release = Release::new("0.3.0");
+    let release = desk.release("0.3.0");
     put(&desk, &release);
     let digest = desk.approval();
     let approve = ("--approve", digest.as_str());
@@ -250,7 +250,7 @@ fn an_approval_from_another_key_is_never_published() {
     let desk = published();
     let impostor = Desk::with_feed();
     for version in ["0.3.0", "0.4.0"] {
-        promote(&impostor, &Release::new(version));
+        promote(&impostor, &impostor.release(version));
     }
     fs::copy(
         impostor.path("feed/metadata/2.targets.json"),
@@ -269,9 +269,8 @@ fn an_approval_from_another_key_is_never_published() {
 #[test]
 fn nothing_an_installed_copy_would_refuse_is_published() {
     let expired = Desk::with_feed();
-    let release = Release::new("0.2.0");
+    let release = expired.release("0.2.0");
     put(&expired, &release);
-    let digest = release.digest();
     let approval = expired.approval();
     let lapsed = [("--approve", approval.as_str()), ("--days", "0")];
     expired.succeed(&expired.promote("0.2.0", &lapsed));
@@ -287,6 +286,7 @@ fn nothing_an_installed_copy_would_refuse_is_published() {
     let why = desk.refuse(&desk.publish(&[("--days", "0")]));
     assert!(why.contains("would refuse"), "{why}");
 
+    let digest = desk.release("0.2.0").digest();
     let copy = desk
         .path("feed/targets")
         .join(format!("{digest}.{}", package("0.2.0")));
@@ -313,7 +313,7 @@ fn a_feed_with_nothing_approved_is_not_published() {
 #[test]
 fn the_feed_holds_only_metadata_and_approved_packages() {
     let desk = published();
-    let digest = Release::new("0.2.0").digest();
+    let digest = desk.release("0.2.0").digest();
 
     assert_eq!(names(&desk.path("feed")), ["metadata", "targets"]);
     assert_eq!(
@@ -338,7 +338,7 @@ fn a_check_says_what_is_approved() {
 
     let report = desk.succeed(&desk.check(&[]));
 
-    let digest = Release::new("0.2.0").digest();
+    let digest = desk.release("0.2.0").digest();
     assert!(report.contains(&format!("0.2.0  {digest}")), "{report}");
 }
 

@@ -180,6 +180,7 @@ fn main() -> Result<()> {
             check_publisher(&packed, publisher)?;
             check_approval(&packed, approve.as_deref())?;
             check_updates(&release, &packed)?;
+            packed.check_source(&fs::read(&feed.root)?)?;
             feed.open()?.approve(&packed, &key, days)?;
             let key = keys::SecretKey::read(&key)?;
             downloads::write(&release, &packed, publisher, &key)?;

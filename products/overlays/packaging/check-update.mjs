@@ -8,8 +8,8 @@
 // app in the cases that need a package swapped at an exact moment. In the rest the app updates
 // itself, from a feed on this PC. Most of it runs on copies of the portable ZIP in a scratch folder.
 // The last part installs to the real per-user folder, updates that and removes it again, so like
-// check-installer.mjs it refuses to start if Fennec Overlays is installed or running. For about a
-// minute a widget is drawn on the desktop.
+// check-installer.mjs it refuses to start if Fennec Overlays is installed or running. A widget is
+// drawn on the desktop now and then.
 //
 // A release that updates itself has to pass this before fennec-promote will promote it. When it
 // does, UPDATE-CHECK.txt is left beside the files. To check a release built elsewhere, put its files
@@ -32,7 +32,7 @@ import {
   checkInstalled, cleanUp, install, installed, listed, powershell, programs, refuseUnlessClear,
   registered, run, sleep, step, succeed, uninstall, unzip, wait,
 } from "./this-pc.mjs";
-import { vpkPack } from "./vpk.mjs";
+import { repack } from "./vpk.mjs";
 
 const REHEARSAL = path.join(root, "target", "release", "update-rehearsal.exe");
 const VERSION = readFileSync(path.join(root, "VERSION"), "utf8").trim();
@@ -41,19 +41,24 @@ const NEXT = `${major}.${minor + 1}.0`;
 const PACKAGE = `${ID}-${NEXT}-full.nupkg`;
 /** Long enough for an updater that shouldn't have started to install something. */
 const SETTLE = 3_000;
-/** A synthetic session of four seconds, played slowly enough to last through a counters line. */
-const SESSION = [
+/**
+ * A synthetic session of four seconds, played slowly enough to last twenty, that starts after some
+ * seconds. The app logs every two what it has drawn.
+ */
+const session = after => [
   "--tape", path.join(root, "crates", "tape", "tests", "fixtures", "reo-tape-v1.bin"),
-  "--speed", "0.04",
+  "--speed", "0.2", "--tape-after", String(after), "--counters", "2",
 ];
 
-/** Waits up to `seconds` for something that has to happen. */
-function until(what, done, seconds = 30) {
-  const deadline = Date.now() + seconds * 1_000;
-  while (!done()) {
-    assert.ok(Date.now() < deadline, `${typeof what === "string" ? what : what()}`);
-    sleep(100);
-  }
+/** Waits up to `seconds` for something that has to happen. `problem` says what is wrong if not. */
+function until(problem, done, seconds = 30) {
+  if (!wait(done, seconds)) assert.fail(problem());
+}
+
+/** Approves a package in the feed kept in a folder. */
+function approve(feed, file) {
+  succeed(REHEARSAL, ["promote", feed, file, NEXT]);
+  succeed(REHEARSAL, ["publish", feed]);
 }
 
 /** Every file under a folder, by its path there, with its digest. */
@@ -69,20 +74,8 @@ function contents(folder) {
  * the feed it updates from.
  */
 async function pack(scratch, name, source) {
-  const unpacked = path.join(scratch, name, "portable");
-  mkdirSync(unpacked, { recursive: true });
-  unzip(path.join(release, PORTABLE), unpacked);
-  const folder = path.join(unpacked, "current");
-  rmSync(path.join(folder, "sq.version"));
-  writeFileSync(path.join(folder, "which.txt"), name);
-  writeFileSync(path.join(folder, SOURCE), source);
-  const output = path.join(scratch, name, "release");
-  const packing = spawn("dotnet", vpkPack(folder, NEXT, output), {
-    cwd: import.meta.dirname, stdio: ["ignore", "ignore", "inherit"], windowsHide: true,
-  });
-  const [status] = await once(packing, "close");
-  assert.equal(status, 0, `vpk couldn't pack ${name}`);
-  return path.join(output, PACKAGE);
+  const files = { "which.txt": name, [SOURCE]: source };
+  return path.join(await repack(path.join(scratch, name), NEXT, files), PACKAGE);
 }
 
 /** What `current` holds once a package is installed. */
@@ -111,11 +104,11 @@ class Feed {
     this.source = JSON.stringify({ feed: this.url, root });
   }
 
-  serve(port) {
-    this.server = spawn(REHEARSAL, ["serve", this.folder, String(port)], {
+  serve(port, ...options) {
+    this.server = spawn(REHEARSAL, ["serve", this.folder, String(port), ...options], {
       stdio: ["pipe", openSync(this.log, "w"), "inherit"], windowsHide: true,
     });
-    until("the feed isn't served", () => readFileSync(this.log, "utf8").includes("\n"));
+    until(() => "the feed isn't served", () => readFileSync(this.log, "utf8").includes("\n"));
     this.url = readFileSync(this.log, "utf8").split("\n")[0].trim();
   }
 
@@ -128,13 +121,12 @@ class Feed {
     this.server.kill();
   }
 
-  comeBack() {
-    this.serve(new URL(this.url).port);
+  comeBack(...options) {
+    this.serve(new URL(this.url).port, ...options);
   }
 
   approve(file) {
-    succeed(REHEARSAL, ["promote", this.folder, file, NEXT]);
-    succeed(REHEARSAL, ["publish", this.folder]);
+    approve(this.folder, file);
   }
 
   /** Where it keeps the package it approves. */
@@ -183,17 +175,41 @@ class Install {
   }
 
   /** Starts the app and waits until it has logged `expected`. It has to be running still. */
-  start(expected, args = [], seconds = 30) {
+  start(expected, args = []) {
     rmSync(this.appLog, { force: true });
     spawn(path.join(this.current, APP), args, { env: this.env, stdio: "ignore" });
-    until(() => `it didn't log ${expected}:\n${this.logged}`, () => expected.test(this.logged), seconds);
+    until(() => `it didn't log ${expected}:\n${this.logged}`, () => expected.test(this.logged));
     assert.equal(this.running().length, 1, `it stopped:\n${this.logged}`);
+  }
+
+  /**
+   * How many frames the app has drawn, but for its first counters line, which has the blank one it
+   * starts with. A session draws one as it starts and one as it ends, and the others are widgets
+   * that changed. How many reached the screen isn't counted: none do while the monitors sleep.
+   */
+  get drawn() {
+    const lines = this.logged.split("\n").filter(line => line.includes("presented/shown")).slice(1);
+    const frames = lines.flatMap(line => [...line.matchAll(/ (\d+)\/\d+[,;]/g)]);
+    return frames.reduce((sum, [, presented]) => sum + Number(presented), 0);
+  }
+
+  /** Waits until the app has drawn a widget that changes, in a session that has started. */
+  draws(seconds = 30) {
+    until(() => `it drew only ${this.drawn} frames:\n${this.logged}`, () => this.drawn > 2, seconds);
+  }
+
+  /** Starts the app, and checks that it draws a widget once `problem` has been logged. */
+  drawsAfter(problem, seconds) {
+    this.start(problem, session(seconds));
+    assert.equal(this.drawn, 0, "the session started before that");
+    this.draws(seconds + 30);
+    this.stop();
   }
 
   /** Ends the app as Windows shutting down does, with no chance to do anything more. */
   stop() {
     for (const id of this.running()) process.kill(id);
-    until("the app is still running", () => this.running().length === 0);
+    until(() => "the app is still running", () => this.running().length === 0);
   }
 
   /** The package the app itself has downloaded. */
@@ -202,8 +218,7 @@ class Install {
   }
 
   approve(file) {
-    succeed(REHEARSAL, ["promote", this.feed, file, NEXT]);
-    succeed(REHEARSAL, ["publish", this.feed]);
+    approve(this.feed, file);
   }
 
   arguments(command, ...options) {
@@ -283,6 +298,14 @@ function troubles(copy, feed, approved, other) {
   step("with nothing approved, the app checks and carries on");
 
   feed.approve(approved);
+  feed.goOffline();
+  feed.comeBack("--cut");
+  copy.drawsAfter(/the update check failed/, 15);
+  assert.deepEqual(readdirSync(path.dirname(copy.downloaded)), []);
+  step("a download that is cut off leaves nothing, and the widget is drawn after it");
+
+  feed.goOffline();
+  feed.comeBack();
   copy.start(/is ready, and installs at the next start/);
   assert.equal(sha256(copy.downloaded), sha256(approved));
   assert.equal(copy.version, VERSION);
@@ -290,21 +313,18 @@ function troubles(copy, feed, approved, other) {
   step("the app downloads an approved update by itself, and leaves it for the next start");
 
   feed.goOffline();
-  copy.start(/the update check failed/);
-  copy.stop();
+  copy.drawsAfter(/the update check failed/, 30);
   assert.equal(copy.version, VERSION);
-  step("offline, it starts and runs without installing the update that is waiting");
+  step("offline, the update that is waiting isn't installed, and the widget is drawn");
 
   feed.comeBack();
   writeFileSync(copy.downloaded, other);
-  writeFileSync(path.join(path.dirname(copy.downloaded), ".tmp1234"), other.subarray(0, 1_000));
   const served = feed.package;
   writeFileSync(served, other);
-  copy.start(/changed after it was downloaded[^]*the update check failed/);
-  copy.stop();
+  copy.drawsAfter(/changed after it was downloaded[^]*the update check failed/, 15);
   assert.equal(copy.version, VERSION);
   assert.deepEqual(readdirSync(path.dirname(copy.downloaded)), []);
-  step("a changed package, half a download and a changed feed install nothing, and it runs");
+  step("a changed package and a changed feed install nothing, and the widget is drawn");
 
   copyFileSync(approved, served);
   copy.start(/is ready, and installs at the next start/);
@@ -370,8 +390,8 @@ async function main() {
     driven = portable("driven");
     const asked = troubles(driven, feed, approved, other);
     // It goes on while the cases below run, which don't start the app.
-    driven.start(/monitor/, SESSION);
-    const session = Date.now();
+    driven.start(/monitor/, session(0));
+    const started = Date.now();
 
     const control = portable("control");
     const updater = path.join(control.where, "Update.exe");
@@ -417,27 +437,26 @@ async function main() {
       untouched.push([what, copy, before]);
     }
 
-    until(() => `no counters:\n${driven.logged}`, () => /presented/.test(driven.logged), 75);
-    assert.match(driven.logged, /presented\/shown .* [1-9]\d*\/[1-9]\d*/);
+    driven.draws();
     assert.equal(feed.requests.length, asked, "it asked the feed for something during the session");
     assert.equal(driven.version, VERSION);
     driven.stop();
-    const seconds = Math.round((Date.now() - session) / 1_000);
+    const seconds = Math.round((Date.now() - started) / 1_000);
     step(`during a session of ${seconds} s the widget is drawn, and the update waits`);
     driven = undefined;
 
     // Velopack's own library would install a package it finds here when the app starts.
-    const started = portable("started");
-    started.approve(approved);
-    started.stage();
-    mkdirSync(path.join(started.where, "packages"), { recursive: true });
-    copyFileSync(approved, path.join(started.where, "packages", PACKAGE));
-    const before = contents(started.where);
-    run(path.join(started.where, `${TITLE}.exe`), ["--tape", "missing.fennec-tape"], {
-      env: started.env,
+    const opened = portable("started");
+    opened.approve(approved);
+    opened.stage();
+    mkdirSync(path.join(opened.where, "packages"), { recursive: true });
+    copyFileSync(approved, path.join(opened.where, "packages", PACKAGE));
+    const before = contents(opened.where);
+    run(path.join(opened.where, `${TITLE}.exe`), ["--tape", "missing.fennec-tape"], {
+      env: opened.env,
     });
-    assert.ok(wait(() => existsSync(started.appLog)), "the app didn't start");
-    untouched.push(["starting the app with a package waiting", started, before]);
+    assert.ok(wait(() => existsSync(opened.appLog)), "the app didn't start");
+    untouched.push(["starting the app with a package waiting", opened, before]);
 
     sleep(SETTLE);
     for (const [what, copy, before] of untouched) {

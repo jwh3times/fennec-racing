@@ -21,9 +21,9 @@ export function sleep(milliseconds) {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, milliseconds);
 }
 
-/** Waits up to ten seconds for `done`, and returns whether it came. */
-export function wait(done) {
-  for (let tries = 0; tries < 40 && !done(); tries++) sleep(250);
+/** Waits up to `seconds` for `done`, and returns whether it came. */
+export function wait(done, seconds = 10) {
+  for (let tries = 0; tries < seconds * 5 && !done(); tries++) sleep(200);
   return done();
 }
 

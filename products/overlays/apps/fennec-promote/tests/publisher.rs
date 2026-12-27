@@ -41,8 +41,8 @@ fn signed_without_timestamp() -> Vec<u8> {
 }
 
 /// A release whose every program is signed.
-fn release(version: &str) -> Release {
-    let mut release = Release::new(version);
+fn release(desk: &Desk, version: &str) -> Release {
+    let mut release = desk.release(version);
     for (name, contents) in &mut release.app {
         if name.ends_with(".exe") {
             *contents = signed();
@@ -91,7 +91,7 @@ fn promote<'a>(desk: &Desk, version: &'a str, digest: &'a str, publisher: &'a st
 #[test]
 fn a_signed_release_can_be_promoted_from_1_0() {
     let desk = Desk::with_feed();
-    let mut release = release("1.0.0");
+    let mut release = release(&desk, "1.0.0");
     write(&desk, &mut release);
 
     desk.succeed(&promote(&desk, "1.0.0", &desk.approval(), PUBLISHER));
@@ -111,7 +111,7 @@ fn a_signed_release_can_be_promoted_from_1_0() {
 fn a_release_from_1_0_needs_a_publisher() {
     for version in ["1.0.0", "1.0.0-beta.1", "2.3.4"] {
         let desk = Desk::with_feed();
-        let mut release = release(version);
+        let mut release = release(&desk, version);
         write(&desk, &mut release);
 
         let digest = desk.approval();
@@ -150,7 +150,7 @@ fn every_program_needs_the_publishers_signature() {
     ];
     for (name, change) in changes {
         let desk = Desk::with_feed();
-        let mut release = release("1.0.0");
+        let mut release = release(&desk, "1.0.0");
         change(&mut release);
         write(&desk, &mut release);
 
@@ -165,7 +165,7 @@ fn every_program_needs_the_publishers_signature() {
 #[test]
 fn a_program_changed_since_it_was_signed_is_refused() {
     let desk = Desk::with_feed();
-    let mut release = release("1.0.0");
+    let mut release = release(&desk, "1.0.0");
     for (name, contents) in &mut release.app {
         if name.ends_with(".exe") {
             contents[0x400] ^= 1;
@@ -191,7 +191,7 @@ fn a_program_changed_since_it_was_signed_is_refused() {
 #[test]
 fn a_signature_without_a_timestamp_is_refused() {
     let desk = Desk::with_feed();
-    let mut release = release("1.0.0");
+    let mut release = release(&desk, "1.0.0");
     let program = signed_without_timestamp();
     for (name, contents) in &mut release.app {
         if name.ends_with(".exe") {
@@ -210,7 +210,7 @@ fn a_signature_without_a_timestamp_is_refused() {
 #[test]
 fn an_unsigned_installer_is_refused() {
     let desk = Desk::with_feed();
-    let release = release("1.0.0");
+    let release = release(&desk, "1.0.0");
     release.write(&desk.path("release"));
 
     let why = desk.refuse(&promote(&desk, "1.0.0", &desk.approval(), PUBLISHER));
@@ -223,7 +223,7 @@ fn another_publishers_signature_is_refused() {
     // A release before 1.0 that claims a publisher is held to it.
     for version in ["1.0.0", "0.9.0"] {
         let desk = Desk::with_feed();
-        let mut release = release(version);
+        let mut release = release(&desk, version);
         write(&desk, &mut release);
 
         let digest = desk.approval();
@@ -236,7 +236,7 @@ fn another_publishers_signature_is_refused() {
 #[test]
 fn an_unsigned_release_before_1_0_is_promoted_with_a_warning() {
     let desk = Desk::with_feed();
-    let release = Release::new("0.2.0");
+    let release = desk.release("0.2.0");
     release.write(&desk.path("release"));
 
     let output = desk.run(&desk.promote("0.2.0", &[("--approve", &desk.approval())]));

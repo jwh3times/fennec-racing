@@ -60,6 +60,13 @@ impl Release {
         }
     }
 
+    /// Has the app update from `feed`, believing `root`.
+    pub fn update_from(&mut self, feed: &str, root: &str) {
+        let source = serde_json::json!({ "feed": feed, "root": root });
+        self.app
+            .insert("update-feed.json".into(), source.to_string().into());
+    }
+
     pub fn package_name(&self) -> String {
         super::package(&self.version)
     }

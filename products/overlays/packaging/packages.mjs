@@ -1,7 +1,7 @@
 // What `pack.mjs` makes, and the `check-*.mjs` scripts check.
 
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 export const root = path.resolve(import.meta.dirname, "..");
@@ -28,6 +28,15 @@ export const ROOT = path.join(root, "data", "root.json");
 
 /** The licenses of what the programs are built with, which `pack.mjs` gathers. */
 export const NOTICES = "THIRD-PARTY-NOTICES.txt";
+
+/** Writes the checksums of a release's three files beside them, and returns them. */
+export function writeSums(folder, version) {
+  const sums = [INSTALLER, PORTABLE, `${ID}-${version}-full.nupkg`]
+    .map(file => `${sha256(path.join(folder, file))}  ${file}\n`)
+    .join("");
+  writeFileSync(path.join(folder, SUMS), sums);
+  return sums;
+}
 
 /** The files packed beside the programs, by the name each has there. */
 export const DOCUMENTS = {

@@ -12,7 +12,7 @@ use common::release::{INSTALLER, PORTABLE, Release, sha256};
 /// A desk that has promoted 0.2.0.
 fn promoted() -> (Desk, Release) {
     let desk = Desk::with_feed();
-    let release = Release::new("0.2.0");
+    let release = desk.release("0.2.0");
     release.write(&desk.path("release"));
     desk.succeed(&desk.promote("0.2.0", &[("--approve", &desk.approval())]));
     (desk, release)

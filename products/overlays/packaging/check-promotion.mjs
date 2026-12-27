@@ -5,8 +5,9 @@
 //
 //   node packaging/check-promotion.mjs
 //
-// Every key is made for the run and deleted after it. It works in a scratch folder: it installs
-// nothing, publishes nothing and leaves the packed files alone.
+// Every key is made for the run and deleted after it. A release says whose approvals its copies
+// believe, so its files are packed again to believe these keys. It works in a scratch folder: it
+// installs nothing, publishes nothing and leaves the packed files alone.
 
 import assert from "node:assert/strict";
 import {
@@ -15,8 +16,11 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { CHECKED, ID, INSTALLER, PORTABLE, SUMS, release, root, sha256 } from "./packages.mjs";
+import {
+  CHECKED, FEED, ID, INSTALLER, PORTABLE, SOURCE, SUMS, release, root, sha256, writeSums,
+} from "./packages.mjs";
 import { run, step, succeed } from "./this-pc.mjs";
+import { repack } from "./vpk.mjs";
 
 const PROMOTE = path.join(root, "target", "release", "fennec-promote.exe");
 const REHEARSAL = path.join(root, "target", "release", "update-rehearsal.exe");
@@ -24,13 +28,11 @@ const VERSION = readFileSync(path.join(root, "VERSION"), "utf8").trim();
 const PACKAGE = `${ID}-${VERSION}-full.nupkg`;
 const FILES = [INSTALLER, PORTABLE, PACKAGE, SUMS];
 
-function main(scratch) {
+async function main(scratch) {
   const at = name => path.join(scratch, name);
   const here = { cwd: scratch };
   const promotion = args => succeed(PROMOTE, args, here);
 
-  mkdirSync(at("release"));
-  for (const file of FILES) copyFileSync(path.join(release, file), path.join(at("release"), file));
   for (const key of ["root.key", "promotion.key", "online.key"]) promotion(["make-key", key]);
   mkdirSync(at("safe"));
   copyFileSync(at("root.key"), at("safe/root.key"));
@@ -44,11 +46,17 @@ function main(scratch) {
   rmSync(at("root.key"));
   rmSync(at("safe"), { recursive: true });
 
+  const source = JSON.stringify({ feed: FEED, root: readFileSync(at("root.json"), "utf8") });
+  const packed = await repack(at("packed"), VERSION, { [SOURCE]: source });
+  writeSums(packed, VERSION);
+  mkdirSync(at("release"));
+  for (const file of FILES) copyFileSync(path.join(packed, file), at(`release/${file}`));
+
   const feed = ["--feed", "feed", "--root", "root.json"];
   const promote = [
     "promote", VERSION, "--release", "release", ...feed, "--key", "promotion.key",
   ];
-  const approval = sha256(path.join(release, SUMS));
+  const approval = sha256(path.join(packed, SUMS));
   // This is about the signing, so it doesn't wait for check-update.mjs to pass.
   writeFileSync(at(`release/${CHECKED}`), `${approval}  ${SUMS}\n`);
   const refused = run(PROMOTE, promote, here);
@@ -57,7 +65,7 @@ function main(scratch) {
   promotion([...promote, "--approve", approval]);
   step(`${VERSION} is promoted once its files are named, and not before`);
 
-  const digest = sha256(path.join(release, PACKAGE));
+  const digest = sha256(path.join(packed, PACKAGE));
   promotion(["publish", ...feed, "--key", "online.key"]);
   assert.match(promotion(["check", ...feed]), new RegExp(`^${VERSION}  ${digest}$`, "m"));
   const pc = at("pc");
@@ -77,14 +85,14 @@ function main(scratch) {
   const described = JSON.parse(readFileSync(at("release/release.json"), "utf8"));
   assert.deepEqual(
     described.files.map(file => [file.name, file.sha256]),
-    [INSTALLER, PORTABLE, PACKAGE].map(name => [name, sha256(path.join(release, name))]),
+    [INSTALLER, PORTABLE, PACKAGE].map(name => [name, sha256(path.join(packed, name))]),
   );
   writeFileSync(at("release/release.json"), JSON.stringify({ ...described, version: "9.9.9" }));
   assert.notEqual(verify().status, 0, "a changed description is believed");
   step("a driver can check who approved it with the instructions it comes with");
 }
 
-const missing = [PROMOTE, REHEARSAL, ...FILES.map(file => path.join(release, file))]
+const missing = [PROMOTE, REHEARSAL, path.join(release, PORTABLE)]
   .find(file => !existsSync(file));
 if (missing) {
   console.error(`${missing} is missing. Build the release, then run node packaging/pack.mjs.`);
@@ -92,8 +100,8 @@ if (missing) {
 } else {
   const scratch = mkdtempSync(path.join(tmpdir(), "fennec-promotion-check-"));
   try {
-    main(scratch);
-    console.log("This release can be promoted.");
+    await main(scratch);
+    console.log("Packed with the real root, this release can be promoted.");
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

@@ -15,8 +15,7 @@ import path from "node:path";
 
 import { notices } from "./notices.mjs";
 import {
-  APP, CLI, DOCUMENTS, FEED, ID, INSTALLER, NOTICES, PORTABLE, ROOT, SOURCE, SUMS, packaging,
-  release, root, sha256,
+  APP, CLI, DOCUMENTS, FEED, NOTICES, ROOT, SOURCE, packaging, release, root, writeSums,
 } from "./packages.mjs";
 import { vpkPack } from "./vpk.mjs";
 
@@ -71,10 +70,7 @@ function pack() {
   run("dotnet", ["tool", "restore"], { cwd: import.meta.dirname, stdio: "inherit" });
   run("dotnet", vpkPack(app, version, release), { cwd: import.meta.dirname, stdio: "inherit" });
 
-  const sums = [INSTALLER, PORTABLE, `${ID}-${version}-full.nupkg`]
-    .map(file => `${sha256(path.join(release, file))}  ${file}\n`)
-    .join("");
-  writeFileSync(path.join(release, SUMS), sums);
+  const sums = writeSums(release, version);
   console.log(`\nPacked ${version} in ${release}:\n${sums}`);
 }
 
