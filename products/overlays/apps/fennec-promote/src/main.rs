@@ -18,7 +18,7 @@ use anyhow::{Context, Result, bail, ensure};
 use clap::{Args, Parser, Subcommand};
 use semver::Version;
 
-use packed::{Packed, SUMS};
+use packed::{CHECKED, Packed, SUMS};
 
 #[derive(Parser)]
 #[command(
@@ -179,6 +179,7 @@ fn main() -> Result<()> {
             let publisher = publisher.as_deref();
             check_publisher(&packed, publisher)?;
             check_approval(&packed, approve.as_deref())?;
+            check_updates(&release, &packed)?;
             feed.open()?.approve(&packed, &key, days)?;
             let key = keys::SecretKey::read(&key)?;
             downloads::write(&release, &packed, publisher, &key)?;
@@ -230,6 +231,18 @@ fn check_approval(packed: &Packed, approved: Option<&str>) -> Result<()> {
             "these aren't the files you approved: the SHA-256 of their {SUMS} is {digest}"
         ),
     }
+    Ok(())
+}
+
+/// Checks that updating was tried with these files. A copy that installs them
+/// has nothing else to install the next version with.
+fn check_updates(folder: &Path, packed: &Packed) -> Result<()> {
+    let passed = fs::read_to_string(folder.join(CHECKED)).unwrap_or_default();
+    ensure!(
+        passed.trim_end() == format!("{}  {SUMS}", packed.sums.sha256()),
+        "these files have no {CHECKED} of their own. Run packaging/check-update.mjs on them: it \
+         leaves one when it passes."
+    );
     Ok(())
 }
 

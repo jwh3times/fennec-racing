@@ -13,8 +13,10 @@ import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
+import { notices } from "./notices.mjs";
 import {
-  APP, CLI, DOCUMENTS, ID, INSTALLER, PORTABLE, SUMS, packaging, release, root, sha256,
+  APP, CLI, DOCUMENTS, FEED, ID, INSTALLER, NOTICES, PORTABLE, ROOT, SOURCE, SUMS, packaging,
+  release, root, sha256,
 } from "./packages.mjs";
 import { vpkPack } from "./vpk.mjs";
 
@@ -57,6 +59,14 @@ function pack() {
     copyFileSync(built, path.join(app, program));
   }
   for (const [name, file] of Object.entries(DOCUMENTS)) copyFileSync(file, path.join(app, name));
+  writeFileSync(path.join(app, NOTICES), notices());
+
+  if (existsSync(ROOT)) {
+    const source = { feed: FEED, root: readFileSync(ROOT, "utf8") };
+    writeFileSync(path.join(app, SOURCE), JSON.stringify(source));
+  } else {
+    console.warn(`${ROOT} doesn't exist, so this build can't update itself or be promoted.`);
+  }
 
   run("dotnet", ["tool", "restore"], { cwd: import.meta.dirname, stdio: "inherit" });
   run("dotnet", vpkPack(app, version, release), { cwd: import.meta.dirname, stdio: "inherit" });

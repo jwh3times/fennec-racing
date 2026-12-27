@@ -16,7 +16,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 import {
-  CLI, DOCUMENTS, PORTABLE, SUMS, TITLE, release, root, sha256,
+  CLI, DOCUMENTS, NOTICES, PORTABLE, SUMS, TITLE, release, root, sha256,
 } from "./packages.mjs";
 import {
   app, cleanUp, install, installed, refuseUnlessClear, registered, run, step, uninstall, unzip, wait,
@@ -107,7 +107,7 @@ function main() {
     const zip = path.join(scratch, "zip");
     mkdirSync(zip);
     unzip(path.join(release, PORTABLE), zip);
-    for (const file of [CLI, ...Object.keys(DOCUMENTS)]) {
+    for (const file of [CLI, NOTICES, ...Object.keys(DOCUMENTS)]) {
       assert.ok(existsSync(path.join(zip, "current", file)), file);
     }
     const portable = new Driver(path.join(scratch, "portable"));

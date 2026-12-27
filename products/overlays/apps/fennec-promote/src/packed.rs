@@ -13,6 +13,9 @@ use zip::ZipArchive;
 
 pub const SUMS: &str = "SHA256SUMS.txt";
 
+/// What `packaging/check-update.mjs` leaves beside the files it passed.
+pub const CHECKED: &str = "UPDATE-CHECK.txt";
+
 /// The files in an archive, by their path there.
 type Files = BTreeMap<String, Vec<u8>>;
 

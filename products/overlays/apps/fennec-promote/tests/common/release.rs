@@ -13,6 +13,7 @@ use zip::write::SimpleFileOptions;
 pub const INSTALLER: &str = "FennecRacing.Overlays-win-Setup.exe";
 pub const PORTABLE: &str = "FennecRacing.Overlays-win-Portable.zip";
 pub const SUMS: &str = "SHA256SUMS.txt";
+pub const CHECKED: &str = "UPDATE-CHECK.txt";
 
 pub type Files = BTreeMap<String, Vec<u8>>;
 
@@ -117,7 +118,10 @@ impl Release {
                 format!("{digest}  {name}\n")
             })
             .concat();
+        let checked = format!("{}  {SUMS}\n", sha256(sums.as_bytes()));
         fs::write(folder.join(SUMS), sums).unwrap();
+        // As if `packaging/check-update.mjs` had passed on them.
+        fs::write(folder.join(CHECKED), checked).unwrap();
     }
 
     fn manifest(&self) -> Vec<u8> {

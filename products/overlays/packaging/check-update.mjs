@@ -4,25 +4,33 @@
 //
 //   node packaging/check-update.mjs
 //
-// The approvals are signed with throwaway keys, by the update-rehearsal program, which also plays
-// the app that hands the package over. Most of it runs on copies of the portable ZIP in a scratch
-// folder. The last part installs to the real per-user folder, updates that and removes it again, so
-// like check-installer.mjs it refuses to start if Fennec Overlays is installed or running.
+// The approvals are signed with throwaway keys, by the update-rehearsal program. That also plays the
+// app in the cases that need a package swapped at an exact moment. In the rest the app updates
+// itself, from a feed on this PC. Most of it runs on copies of the portable ZIP in a scratch folder.
+// The last part installs to the real per-user folder, updates that and removes it again, so like
+// check-installer.mjs it refuses to start if Fennec Overlays is installed or running. For about a
+// minute a widget is drawn on the desktop.
+//
+// A release that updates itself has to pass this before fennec-promote will promote it. When it
+// does, UPDATE-CHECK.txt is left beside the files. To check a release built elsewhere, put its files
+// in target/packaging/release/ first.
 
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import {
-  copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync,
-  writeFileSync,
+  copyFileSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync,
+  rmSync, writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { APP, ID, PORTABLE, TITLE, packaging, release, root, sha256 } from "./packages.mjs";
 import {
-  app, checkInstalled, cleanUp, install, installed, powershell, refuseUnlessClear, registered, run,
-  sleep, step, succeed, uninstall, unzip, wait,
+  APP, CHECKED, ID, PORTABLE, SOURCE, SUMS, TITLE, release, root, sha256,
+} from "./packages.mjs";
+import {
+  checkInstalled, cleanUp, install, installed, listed, powershell, programs, refuseUnlessClear,
+  registered, run, sleep, step, succeed, uninstall, unzip, wait,
 } from "./this-pc.mjs";
 import { vpkPack } from "./vpk.mjs";
 
@@ -33,6 +41,20 @@ const NEXT = `${major}.${minor + 1}.0`;
 const PACKAGE = `${ID}-${NEXT}-full.nupkg`;
 /** Long enough for an updater that shouldn't have started to install something. */
 const SETTLE = 3_000;
+/** A synthetic session of four seconds, played slowly enough to last through a counters line. */
+const SESSION = [
+  "--tape", path.join(root, "crates", "tape", "tests", "fixtures", "reo-tape-v1.bin"),
+  "--speed", "0.04",
+];
+
+/** Waits up to `seconds` for something that has to happen. */
+function until(what, done, seconds = 30) {
+  const deadline = Date.now() + seconds * 1_000;
+  while (!done()) {
+    assert.ok(Date.now() < deadline, `${typeof what === "string" ? what : what()}`);
+    sleep(100);
+  }
+}
 
 /** Every file under a folder, by its path there, with its digest. */
 function contents(folder) {
@@ -42,16 +64,24 @@ function contents(folder) {
   return Object.fromEntries(files.sort().map(file => [path.relative(folder, file), sha256(file)]));
 }
 
-/** Packs this build as the next version, with a file that tells the packages apart. */
-function pack(scratch, name) {
-  const folder = path.join(scratch, name, "app");
-  mkdirSync(folder, { recursive: true });
-  for (const file of readdirSync(path.join(packaging, "app"))) {
-    copyFileSync(path.join(packaging, "app", file), path.join(folder, file));
-  }
+/**
+ * Packs the release's files again as the next version, with a file that tells the packages apart and
+ * the feed it updates from.
+ */
+async function pack(scratch, name, source) {
+  const unpacked = path.join(scratch, name, "portable");
+  mkdirSync(unpacked, { recursive: true });
+  unzip(path.join(release, PORTABLE), unpacked);
+  const folder = path.join(unpacked, "current");
+  rmSync(path.join(folder, "sq.version"));
   writeFileSync(path.join(folder, "which.txt"), name);
+  writeFileSync(path.join(folder, SOURCE), source);
   const output = path.join(scratch, name, "release");
-  succeed("dotnet", vpkPack(folder, NEXT, output), { cwd: import.meta.dirname });
+  const packing = spawn("dotnet", vpkPack(folder, NEXT, output), {
+    cwd: import.meta.dirname, stdio: ["ignore", "ignore", "inherit"], windowsHide: true,
+  });
+  const [status] = await once(packing, "close");
+  assert.equal(status, 0, `vpk couldn't pack ${name}`);
   return path.join(output, PACKAGE);
 }
 
@@ -69,6 +99,51 @@ function whenInstalled(scratch, file) {
   return files;
 }
 
+/** The web server of a feed that approves nothing yet. */
+class Feed {
+  constructor(folder) {
+    this.folder = path.join(folder, "feed");
+    this.log = path.join(folder, "requests.log");
+    mkdirSync(this.folder, { recursive: true });
+    succeed(REHEARSAL, ["publish", this.folder]);
+    this.serve(0);
+    const root = readFileSync(path.join(this.folder, "metadata", "1.root.json"), "utf8");
+    this.source = JSON.stringify({ feed: this.url, root });
+  }
+
+  serve(port) {
+    this.server = spawn(REHEARSAL, ["serve", this.folder, String(port)], {
+      stdio: ["pipe", openSync(this.log, "w"), "inherit"], windowsHide: true,
+    });
+    until("the feed isn't served", () => readFileSync(this.log, "utf8").includes("\n"));
+    this.url = readFileSync(this.log, "utf8").split("\n")[0].trim();
+  }
+
+  /** What copies have asked for since it was last served. */
+  get requests() {
+    return readFileSync(this.log, "utf8").trim().split("\n").slice(1);
+  }
+
+  goOffline() {
+    this.server.kill();
+  }
+
+  comeBack() {
+    this.serve(new URL(this.url).port);
+  }
+
+  approve(file) {
+    succeed(REHEARSAL, ["promote", this.folder, file, NEXT]);
+    succeed(REHEARSAL, ["publish", this.folder]);
+  }
+
+  /** Where it keeps the package it approves. */
+  get package() {
+    const folder = path.join(this.folder, "targets");
+    return path.join(folder, readdirSync(folder).find(name => name.endsWith(PACKAGE)));
+  }
+}
+
 /** An installed copy, the feed it updates from, and the app's folders on its PC. */
 class Install {
   constructor(folder, where) {
@@ -78,7 +153,8 @@ class Install {
     this.staged = path.join(this.pc, "staged", PACKAGE);
     this.log = path.join(this.pc, "update.log");
     const local = path.join(folder, "Local");
-    this.appLog = path.join(local, "Fennec Racing", "Overlays", "logs", "fennec-overlays.log");
+    this.appFolder = path.join(local, "Fennec Racing", "Overlays");
+    this.appLog = path.join(this.appFolder, "logs", "fennec-overlays.log");
     this.env = { ...process.env, APPDATA: path.join(folder, "Roaming"), LOCALAPPDATA: local };
     for (const made of [this.feed, this.pc, this.env.APPDATA, local]) {
       mkdirSync(made, { recursive: true });
@@ -90,6 +166,39 @@ class Install {
     mkdirSync(copy.where);
     unzip(path.join(release, PORTABLE), copy.where);
     return copy;
+  }
+
+  /** The process IDs of the app running from this copy. */
+  running() {
+    const exe = path.join(this.current, APP).replaceAll("'", "''");
+    return powershell(
+      `Get-Process ${path.parse(APP).name} -ErrorAction SilentlyContinue |
+        Where-Object Path -eq '${exe}' | ForEach-Object Id; exit 0`,
+    ).map(Number);
+  }
+
+  /** What the app has logged since it last started. */
+  get logged() {
+    return existsSync(this.appLog) ? readFileSync(this.appLog, "utf8") : "";
+  }
+
+  /** Starts the app and waits until it has logged `expected`. It has to be running still. */
+  start(expected, args = [], seconds = 30) {
+    rmSync(this.appLog, { force: true });
+    spawn(path.join(this.current, APP), args, { env: this.env, stdio: "ignore" });
+    until(() => `it didn't log ${expected}:\n${this.logged}`, () => expected.test(this.logged), seconds);
+    assert.equal(this.running().length, 1, `it stopped:\n${this.logged}`);
+  }
+
+  /** Ends the app as Windows shutting down does, with no chance to do anything more. */
+  stop() {
+    for (const id of this.running()) process.kill(id);
+    until("the app is still running", () => this.running().length === 0);
+  }
+
+  /** The package the app itself has downloaded. */
+  get downloaded() {
+    return path.join(this.appFolder, "updates", "staged", PACKAGE);
   }
 
   approve(file) {
@@ -166,20 +275,103 @@ class Install {
   }
 }
 
+/** Lets the app update itself, on a portable copy, while everything goes wrong. */
+function troubles(copy, feed, approved, other) {
+  writeFileSync(path.join(copy.current, SOURCE), feed.source);
+  copy.start(/there is no update/);
+  copy.stop();
+  step("with nothing approved, the app checks and carries on");
+
+  feed.approve(approved);
+  copy.start(/is ready, and installs at the next start/);
+  assert.equal(sha256(copy.downloaded), sha256(approved));
+  assert.equal(copy.version, VERSION);
+  copy.stop();
+  step("the app downloads an approved update by itself, and leaves it for the next start");
+
+  feed.goOffline();
+  copy.start(/the update check failed/);
+  copy.stop();
+  assert.equal(copy.version, VERSION);
+  step("offline, it starts and runs without installing the update that is waiting");
+
+  feed.comeBack();
+  writeFileSync(copy.downloaded, other);
+  writeFileSync(path.join(path.dirname(copy.downloaded), ".tmp1234"), other.subarray(0, 1_000));
+  const served = feed.package;
+  writeFileSync(served, other);
+  copy.start(/changed after it was downloaded[^]*the update check failed/);
+  copy.stop();
+  assert.equal(copy.version, VERSION);
+  assert.deepEqual(readdirSync(path.dirname(copy.downloaded)), []);
+  step("a changed package, half a download and a changed feed install nothing, and it runs");
+
+  copyFileSync(approved, served);
+  copy.start(/is ready, and installs at the next start/);
+  copy.stop();
+  return feed.requests.length;
+}
+
+/** Lets the app update the real install, from its first check to the next version running. */
+function upgrade(real, feed, expected) {
+  writeFileSync(path.join(real.current, SOURCE), feed.source);
+  real.start(/is ready, and installs at the next start/);
+  real.stop();
+  const first = real.logged;
+  spawn(path.join(real.current, APP), [], { env: real.env, stdio: "ignore" });
+  until(() => `it wasn't installed:\n${real.logged}`, () => real.version === NEXT);
+  until(() => `the new version didn't start:\n${real.logged}`, () => real.logged !== first
+    && /there is no update/.test(real.logged));
+  assert.equal(real.running().length, 1);
+  assert.deepEqual(contents(real.current), expected);
+  checkInstalled();
+  assert.match(registered("HKCU"), new RegExp(`DisplayVersion\\s+REG_SZ\\s+${NEXT}\\s`));
+  step(`a real install updates itself to ${NEXT} and starts it, with its shortcuts and its entry`);
+  real.stop();
+
+  feed.goOffline();
+  real.start(/the update check failed/);
+  real.stop();
+  step("the new version starts and runs offline");
+}
+
+/** Checks that the files are the ones the checksums name, because the record names only those. */
+function checkSums() {
+  const lines = readFileSync(path.join(release, SUMS), "utf8").trim().split(/\r?\n/);
+  for (const line of lines) {
+    const [digest, name] = line.split("  ");
+    assert.equal(sha256(path.join(release, name)), digest, `${name} isn't the file in ${SUMS}`);
+  }
+}
+
 async function main() {
   refuseUnlessClear();
+  assert.ok(
+    !programs().some(name => /^iRacingSim/i.test(name)),
+    "Leave iRacing first: nothing updates during a session.",
+  );
   const scratch = mkdtempSync(path.join(tmpdir(), "fennec-update-check-"));
   const portable = name => {
     mkdirSync(path.join(scratch, name));
     return Install.portable(path.join(scratch, name));
   };
   let real;
+  let driven;
+  let feed;
   try {
-    const approved = pack(scratch, "approved");
-    const changed = pack(scratch, "changed");
+    feed = new Feed(path.join(scratch, "served"));
+    const [approved, changed] = await Promise.all(
+      ["approved", "changed"].map(name => pack(scratch, name, feed.source)),
+    );
     const other = readFileSync(changed);
     const expected = whenInstalled(scratch, approved);
     step(`packed ${NEXT} twice, once to approve and once to swap in`);
+
+    driven = portable("driven");
+    const asked = troubles(driven, feed, approved, other);
+    // It goes on while the cases below run, which don't start the app.
+    driven.start(/monitor/, SESSION);
+    const session = Date.now();
 
     const control = portable("control");
     const updater = path.join(control.where, "Update.exe");
@@ -225,6 +417,15 @@ async function main() {
       untouched.push([what, copy, before]);
     }
 
+    until(() => `no counters:\n${driven.logged}`, () => /presented/.test(driven.logged), 75);
+    assert.match(driven.logged, /presented\/shown .* [1-9]\d*\/[1-9]\d*/);
+    assert.equal(feed.requests.length, asked, "it asked the feed for something during the session");
+    assert.equal(driven.version, VERSION);
+    driven.stop();
+    const seconds = Math.round((Date.now() - session) / 1_000);
+    step(`during a session of ${seconds} s the widget is drawn, and the update waits`);
+    driven = undefined;
+
     // Velopack's own library would install a package it finds here when the app starts.
     const started = portable("started");
     started.approve(approved);
@@ -249,28 +450,18 @@ async function main() {
     mkdirSync(folder);
     real = new Install(folder, installed);
     install(real.env);
-    real.approve(approved);
-    real.stage();
-    await real.update(other, "--restart");
-    assert.deepEqual(contents(real.current), expected);
-    checkInstalled();
-    assert.match(registered("HKCU"), new RegExp(`DisplayVersion\\s+REG_SZ\\s+${NEXT}\\s`));
-    step("a real install is updated too, with its shortcuts and its entry in Windows' list");
-
-    const running = () => powershell(
-      `Get-Process ${path.parse(APP).name} -ErrorAction SilentlyContinue |
-        Where-Object Path -eq '${app}' | ForEach-Object Id; exit 0`,
-    );
-    assert.ok(wait(() => running().length > 0), "the new version didn't start");
-    assert.ok(wait(() => existsSync(real.appLog)), "the new version wrote no log");
-    for (const id of running()) process.kill(Number(id));
-    step("the new version starts afterwards");
+    upgrade(real, feed, expected);
 
     uninstall(real.env);
     real = undefined;
     step("and uninstalls");
   } finally {
-    if (real) cleanUp(real.env);
+    feed?.goOffline();
+    driven?.stop();
+    if (real) {
+      real.stop();
+      cleanUp(real.env);
+    }
     rmSync(scratch, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
 }
@@ -281,8 +472,19 @@ try {
       throw new Error(`${needed} is missing. Build the release, then run node packaging/pack.mjs.`);
     }
   }
+  const record = path.join(release, CHECKED);
+  rmSync(record, { force: true });
+  checkSums();
+  // Whether the release says where its updates come from.
+  const updatesItself = listed(path.join(release, PORTABLE)).includes(`current/${SOURCE}`);
   await main();
   console.log("Only the approved package is installed.");
+  if (updatesItself) {
+    writeFileSync(record, `${sha256(path.join(release, SUMS))}  ${SUMS}\n`);
+    console.log(`${record} says so to fennec-promote.`);
+  } else {
+    console.log(`This build has no ${SOURCE}, so it can't update itself or be promoted.`);
+  }
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;

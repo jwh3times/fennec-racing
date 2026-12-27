@@ -6,7 +6,7 @@ mod common;
 use std::fs;
 use std::path::Path;
 
-use common::release::{Files, INSTALLER, PORTABLE, Release, SUMS};
+use common::release::{CHECKED, Files, INSTALLER, PORTABLE, Release, SUMS};
 use common::{Desk, names};
 
 #[test]
@@ -64,6 +64,34 @@ fn nothing_is_signed_unless_the_tested_files_are_named() {
         let args = desk.promote("0.2.0", &[("--approve", wrong)]);
         assert_refused(&desk, &args, wrong, "aren't the files you approved");
     }
+}
+
+/// Every copy that installs it relies on it to install the next one.
+#[test]
+fn a_release_with_the_update_check_of_another_is_refused() {
+    let desk = Desk::with_feed();
+    let release = |version| Release::new(version).write(&desk.path("release"));
+    release("0.3.0");
+    let other = fs::read(desk.path("release").join(CHECKED)).unwrap();
+    fs::remove_dir_all(desk.path("release")).unwrap();
+    release("0.2.0");
+    let approval = desk.approval();
+    let args = desk.promote("0.2.0", &[("--approve", &approval)]);
+
+    fs::write(desk.path("release").join(CHECKED), other).unwrap();
+
+    assert_refused(&desk, &args, "a pass for other files", "check-update.mjs");
+}
+
+#[test]
+fn a_release_without_an_update_check_is_refused() {
+    let desk = Desk::with_feed();
+    Release::new("0.2.0").write(&desk.path("release"));
+    let approval = desk.approval();
+    let args = desk.promote("0.2.0", &[("--approve", &approval)]);
+    fs::remove_file(desk.path("release").join(CHECKED)).unwrap();
+
+    assert_refused(&desk, &args, "no pass", "check-update.mjs");
 }
 
 /// The checksums agree with whatever is in the folder, and an installer that

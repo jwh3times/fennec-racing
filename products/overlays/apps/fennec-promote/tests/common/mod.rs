@@ -147,6 +147,7 @@ impl Desk {
             staging: pc.path().join("staged"),
             install: pc.path().join("install"),
             log: pc.path().join("update.log"),
+            attempt: pc.path().join("attempt"),
         });
         let version = match updater.stage() {
             Ok(version) => version?.to_string(),

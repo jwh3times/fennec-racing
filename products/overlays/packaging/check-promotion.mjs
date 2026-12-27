@@ -15,7 +15,7 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { ID, INSTALLER, PORTABLE, SUMS, release, root, sha256 } from "./packages.mjs";
+import { CHECKED, ID, INSTALLER, PORTABLE, SUMS, release, root, sha256 } from "./packages.mjs";
 import { run, step, succeed } from "./this-pc.mjs";
 
 const PROMOTE = path.join(root, "target", "release", "fennec-promote.exe");
@@ -49,6 +49,8 @@ function main(scratch) {
     "promote", VERSION, "--release", "release", ...feed, "--key", "promotion.key",
   ];
   const approval = sha256(path.join(release, SUMS));
+  // This is about the signing, so it doesn't wait for check-update.mjs to pass.
+  writeFileSync(at(`release/${CHECKED}`), `${approval}  ${SUMS}\n`);
   const refused = run(PROMOTE, promote, here);
   assert.notEqual(refused.status, 0, "it signed without an approval");
   assert.match(refused.stderr, new RegExp(approval));
