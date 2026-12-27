@@ -77,6 +77,16 @@ impl Pc {
         pc
     }
 
+    /// The same, when automatic checks are off and the driver asked for it.
+    fn with_update_asked_for() -> Self {
+        let mut pc = Self::with_update();
+        pc.automatic = false;
+        let mut app = pc.start();
+        app.updates.check_now();
+        assert_told(&pc.run(&mut app), "Version 0.2.0 is ready");
+        pc
+    }
+
     fn promote(&mut self, version: &str) {
         let release = Release::full(version.parse().unwrap());
         let built = self.folder.path().join(release.file_name());
@@ -122,6 +132,20 @@ impl Pc {
         }
     }
 
+    /// Lets the app do what is due now up to where it has only to take in how
+    /// that went, which it does at its next look.
+    fn run_to_the_last_look(&self, app: &mut App) {
+        assert_eq!(app.updates.poll(self.now, self.automatic), None);
+        while !app.updates.job.as_ref().unwrap().thread.is_finished() {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    fn staged(&self, version: &str) -> PathBuf {
+        let name = Release::full(version.parse().unwrap()).file_name();
+        self.folder.path().join(r"local\updates\staged").join(name)
+    }
+
     /// Lets the app start what is due now, and waits until it is half-way
     /// through downloading a package.
     fn run_into_a_stall(&self, app: &mut App) {
@@ -135,9 +159,7 @@ impl Pc {
     }
 
     fn is_staged(&self, version: &str) -> bool {
-        let name = Release::full(version.parse().unwrap()).file_name();
-        let staged = self.folder.path().join(r"local\updates\staged");
-        staged.join(name).exists()
+        self.staged(version).exists()
     }
 
     fn requests(&self) -> usize {
@@ -288,6 +310,8 @@ fn a_check_the_driver_asked_for_goes_on_after_a_session_stops_it() {
     pc.server.now(Manner::Serves);
 
     app.sim.heard(Poll::Disconnected);
+    pc.run(&mut app);
+    pc.now += SETTLE;
     assert_told(&pc.run(&mut app), "Version 0.2.0 is ready");
 }
 
@@ -335,15 +359,17 @@ fn turning_automatic_checks_off_stops_one_that_is_running() {
 
 #[test]
 fn a_check_asked_for_during_a_session_waits_until_it_ends() {
-    let pc = Pc::new();
+    let mut pc = Pc::new();
     let mut app = pc.launch();
     app.sim.heard(Poll::Unchanged);
     app.updates.check_now();
     assert_eq!(pc.run(&mut app), []);
     assert_eq!(app.updates.status(), Status::Waiting);
-    assert_eq!(pc.requests(), 0);
-
     app.sim.heard(Poll::Disconnected);
+    assert_eq!(pc.run(&mut app), []);
+    assert_eq!(pc.requests(), 0, "it may only be changing sessions");
+
+    pc.now += SETTLE;
     assert_told(&pc.run(&mut app), "newest version");
     assert_eq!(app.updates.status(), Status::Idle);
 }
@@ -369,6 +395,56 @@ fn an_update_waits_while_the_feed_cannot_be_reached() {
     assert_eq!(pc.run(&mut pc.start()), restart("0.2.0"));
 }
 
+/// As when the menu is open, which holds up the next look, and the driver
+/// chooses **Quit** there.
+#[test]
+fn quitting_just_before_the_restart_installs_nothing() {
+    let pc = Pc::with_update_waiting();
+    let mut app = pc.start();
+    pc.run_to_the_last_look(&mut app);
+    drop(app);
+
+    // It would say so if it had been handed over before.
+    assert_eq!(pc.run(&mut pc.start()), restart("0.2.0"));
+}
+
+#[test]
+fn what_happens_just_before_the_restart_still_stops_it() {
+    let mut pc = Pc::with_update_waiting();
+    let mut app = pc.start();
+    pc.run_to_the_last_look(&mut app);
+    app.sim.heard(Poll::Unchanged);
+    assert_eq!(pc.run(&mut app), [], "a session started");
+    drop(app);
+
+    let mut app = pc.start();
+    pc.run_to_the_last_look(&mut app);
+    pc.automatic = false;
+    assert_eq!(pc.run(&mut app), [], "automatic checks were turned off");
+}
+
+/// A driver with automatic checks off has nothing else to put it right.
+#[test]
+fn an_update_the_driver_asked_for_gives_way_to_a_newer_one() {
+    let mut pc = Pc::with_update_asked_for();
+    pc.promote("0.3.0");
+
+    assert_eq!(pc.run(&mut pc.start()), []);
+    assert!(!pc.is_staged("0.2.0"));
+
+    assert_eq!(pc.run(&mut pc.start()), restart("0.3.0"));
+}
+
+#[test]
+fn an_update_the_driver_asked_for_is_fetched_again_if_it_changed() {
+    let pc = Pc::with_update_asked_for();
+    fs::write(pc.staged("0.2.0"), b"bad").unwrap();
+
+    assert_told(&pc.run(&mut pc.start()), "couldn't be verified");
+
+    assert_eq!(pc.run(&mut pc.start()), restart("0.2.0"));
+}
+
 #[test]
 fn a_withdrawn_update_is_not_installed() {
     let mut pc = Pc::with_update_waiting();
@@ -388,10 +464,7 @@ fn a_refused_update_is_mentioned_once_and_never_during_a_session() {
     }
     let mut app = pc.start();
     // The check finishes, and then a session starts before the next look.
-    app.updates.poll(pc.now, true);
-    while !app.updates.job.as_ref().unwrap().thread.is_finished() {
-        std::thread::sleep(Duration::from_millis(5));
-    }
+    pc.run_to_the_last_look(&mut app);
     app.sim.heard(Poll::Unchanged);
     assert_eq!(pc.run(&mut app), []);
 

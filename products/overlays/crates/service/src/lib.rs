@@ -282,7 +282,7 @@ impl<S: TelemetrySource> Service<S> {
         let sim = self.source.sim();
         let step = match poll {
             Poll::Unchanged => return Step::Nothing,
-            Poll::Disconnected => {
+            Poll::Disconnected | Poll::Unreadable => {
                 if self.current.connection == ConnectionState::NotConnected {
                     return Step::Nothing;
                 }

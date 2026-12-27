@@ -14,7 +14,7 @@ use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, ensure};
-use fennec_update::{Config, Error, Then, Updater, Version};
+use fennec_update::{Config, Confirmed, Error, Then, Updater, Version};
 use serde::Deserialize;
 
 use crate::sim::Sim;
@@ -155,11 +155,23 @@ pub struct Updates {
 
 struct Job {
     thread: JoinHandle<Report>,
-    /// Whether the driver asked for it.
+    updater: Arc<Updater>,
+    /// Whether the driver asked for it, and is told how it went.
     asked: bool,
-    /// Whether it goes on when automatic checks are turned off.
-    wanted: bool,
+    /// Whether the driver asked for it in this run or for the update in an
+    /// earlier one, so that it goes on when automatic checks are off.
+    requested: bool,
     cancel: Arc<AtomicBool>,
+}
+
+/// What a job has to do.
+struct Todo {
+    /// Install the package that is waiting.
+    install: bool,
+    /// Look for an update, and download it.
+    check: bool,
+    /// As in [`Job`].
+    requested: bool,
 }
 
 /// What a job did.
@@ -170,8 +182,8 @@ struct Report {
 }
 
 enum Done {
-    /// The updater has it, and waits for this app to exit.
-    HandedOver(Version),
+    /// The package that was waiting can be handed to the updater.
+    Confirmed(Confirmed),
     Staged(Version),
     /// There is nothing to update to.
     UpToDate,
@@ -216,7 +228,7 @@ impl Updates {
     pub fn poll(&mut self, now: Instant, automatic: bool) -> Option<Event> {
         let settled = self.has_settled(now);
         if let Some(job) = &self.job {
-            if !automatic && !job.wanted {
+            if !automatic && !job.requested {
                 job.cancel.store(true, Ordering::SeqCst);
             }
             if job.thread.is_finished()
@@ -254,10 +266,10 @@ impl Updates {
         if self.connections > 0 {
             self.starting = false;
         }
-        let asked = self.asked && self.sim.is_away();
-        if !asked && !settled {
+        if !settled {
             return;
         }
+        let asked = self.asked;
         // The driver who turned automatic checks off may still have asked for
         // the version that is waiting.
         let starting = std::mem::take(&mut self.starting);
@@ -279,19 +291,27 @@ impl Updates {
 
         let cancel = Arc::new(AtomicBool::new(false));
         let (cancelled, sim, connections) = (cancel.clone(), self.sim.clone(), self.connections);
-        let updater = updater.stopping_when(move || {
+        let updater = Arc::new(updater.stopping_when(move || {
             cancelled.load(Ordering::SeqCst) || !sim.is_away() || sim.connections() != connections
-        });
+        }));
         let config = config.clone();
+        let requested = asked || wanted;
+        let todo = Todo {
+            install,
+            check,
+            requested,
+        };
+        let worker = updater.clone();
         let thread = std::thread::Builder::new()
             .name("fennec-updates".into())
-            .spawn(move || work(&updater, &config, install, check, asked));
+            .spawn(move || work(&worker, &config, &todo));
         match thread {
             Ok(thread) => {
                 self.job = Some(Job {
                     thread,
+                    updater,
                     asked,
-                    wanted: asked || wanted,
+                    requested,
                     cancel,
                 });
             }
@@ -318,14 +338,25 @@ impl Updates {
                      again at the next start."
                 ),
                 Error::Changed(_) => REFUSED.to_owned(),
-                _ => "An update couldn't be installed. The log says why.".to_owned(),
+                _ => NOT_INSTALLED.to_owned(),
             });
         }
         if !matches!(report.outcome, Err(Error::Stopped)) {
             self.due = Some(now + EVERY);
         }
         match report.outcome {
-            Ok(Done::HandedOver(version)) => return Some(Event::Restart(version)),
+            // This is as late as it can be, so that a session, **Quit** or
+            // turning automatic checks off still stops it until now.
+            Ok(Done::Confirmed(package)) => match job.updater.hand_over(package) {
+                Ok(version) => return Some(Event::Restart(version)),
+                Err(Error::Stopped) => {
+                    eprintln!("fennec-overlays: the update waits for another start");
+                }
+                Err(e) => {
+                    log("the update that was waiting wasn't installed", &e);
+                    self.tell_of_problem(NOT_INSTALLED.to_owned());
+                }
+            },
             Ok(Done::Staged(version)) => {
                 eprintln!(
                     "fennec-overlays: version {version} is ready, and installs at the next start"
@@ -372,6 +403,8 @@ impl Updates {
     }
 }
 
+const NOT_INSTALLED: &str = "An update couldn't be installed. The log says why.";
+
 const REFUSED: &str =
     "An update was refused because it couldn't be verified. Nothing was installed.";
 
@@ -385,18 +418,25 @@ impl Drop for Updates {
     }
 }
 
-fn work(updater: &Updater, config: &Config, install: bool, check: bool, asked: bool) -> Report {
+fn work(updater: &Updater, config: &Config, todo: &Todo) -> Report {
     let mut report = Report {
         not_installed: None,
         outcome: Ok(Done::NotChecked),
     };
-    if install {
-        match updater.install_on_exit(Then::Restart) {
-            Ok(Some(version)) => {
-                report.outcome = Ok(Done::HandedOver(version));
+    let mut check = todo.check;
+    if todo.install {
+        match updater.confirm(Then::Restart) {
+            Ok(Some(package)) => {
+                report.outcome = Ok(Done::Confirmed(package));
                 return report;
             }
-            Ok(None) => {}
+            // What the driver asked for is no longer approved, or isn't what is
+            // here. With automatic checks off, nothing else would look again.
+            Ok(None) => check |= todo.requested,
+            Err(e @ Error::Changed(_)) => {
+                check |= todo.requested;
+                report.not_installed = Some(e);
+            }
             // Neither gets better by asking again now.
             Err(e @ (Error::Stopped | Error::Unconfirmed(_))) => {
                 report.outcome = Err(e);
@@ -410,7 +450,7 @@ fn work(updater: &Updater, config: &Config, install: bool, check: bool, asked: b
             let Some(version) = version else {
                 return Ok(Done::UpToDate);
             };
-            if asked {
+            if todo.requested {
                 write_wanted(config, &version)?;
             }
             Ok(Done::Staged(version))
@@ -420,16 +460,20 @@ fn work(updater: &Updater, config: &Config, install: bool, check: bool, asked: b
 }
 
 /// The file that names the version the driver asked for.
-fn wanted(config: &Config) -> PathBuf {
+fn wanted_file(config: &Config) -> PathBuf {
     config.attempt.with_file_name("wanted")
 }
 
 fn read_wanted(config: &Config) -> Option<Version> {
-    fs::read_to_string(wanted(config)).ok()?.trim().parse().ok()
+    fs::read_to_string(wanted_file(config))
+        .ok()?
+        .trim()
+        .parse()
+        .ok()
 }
 
 fn write_wanted(config: &Config, version: &Version) -> io::Result<()> {
-    fs::write(wanted(config), version.to_string())
+    fs::write(wanted_file(config), version.to_string())
 }
 
 /// Logs an error with what caused it, which says what caused that.

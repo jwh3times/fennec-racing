@@ -43,6 +43,9 @@ pub struct IRacingSource<M> {
     opener: Opener<M>,
     conn: Option<Connection<M>>,
     retry_at: Option<Instant>,
+    /// Whether the last connection couldn't be read, until the next one opens or
+    /// there is none.
+    unreadable: bool,
     frame: Frame,
     handles: Handles,
     parser: SessionParser,
@@ -56,6 +59,7 @@ impl<M: SharedMemory> IRacingSource<M> {
             opener: Box::new(opener),
             conn: None,
             retry_at: None,
+            unreadable: false,
             frame: Frame::default(),
             handles: Handles::default(),
             parser: SessionParser::default(),
@@ -122,6 +126,7 @@ impl<M: SharedMemory> IRacingSource<M> {
             return false;
         }
         self.conn = (self.opener)();
+        self.unreadable = false;
         if self.conn.is_none() {
             self.retry_at = Some(now + RECONNECT_INTERVAL);
             std::thread::sleep(timeout.min(RECONNECT_INTERVAL));
@@ -175,7 +180,11 @@ where
     fn poll(&mut self, timeout: Duration, out: &mut Telemetry) -> Poll {
         self.collect_sessions();
         if !self.connect(timeout) {
-            return Poll::Disconnected;
+            return if self.unreadable {
+                Poll::Unreadable
+            } else {
+                Poll::Disconnected
+            };
         }
         let mut waited = false;
         loop {
@@ -186,7 +195,8 @@ where
                     self.last_error = Some(e.to_string());
                     self.conn = None;
                     self.retry_at = Some(Instant::now() + RECONNECT_INTERVAL);
-                    return Poll::Disconnected;
+                    self.unreadable = true;
+                    return Poll::Unreadable;
                 }
             };
             let updated = matches!(result, Poll::Updated { .. });

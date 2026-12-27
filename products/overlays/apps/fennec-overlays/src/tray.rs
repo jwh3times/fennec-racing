@@ -52,7 +52,7 @@ const COUNTERS_TIMER: usize = 2;
 /// What the message loop asks its caller at each timer, and passes on from the
 /// menu.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Tick {
+pub enum Request {
     /// Time to check whether to stop.
     Check,
     /// Time for a counters line.
@@ -182,15 +182,15 @@ impl Tray {
 
     /// Runs the message loop until **Quit** is chosen or `on` returns
     /// `false` at a tick.
-    pub fn run(&self, mut on: impl FnMut(Tick) -> bool) {
+    pub fn run(&self, mut on: impl FnMut(Request) -> bool) {
         let mut msg = MSG::default();
         // SAFETY: the standard message loop for this thread's windows.
         unsafe {
             while GetMessageW(&mut msg, None, 0, 0).as_bool() {
                 if msg.message == WM_TIMER && msg.hwnd == self.window {
                     let tick = match msg.wParam.0 {
-                        CHECK_TIMER => Tick::Check,
-                        _ => Tick::Counters,
+                        CHECK_TIMER => Request::Check,
+                        _ => Request::Counters,
                     };
                     if !on(tick) {
                         return;
@@ -199,8 +199,8 @@ impl Tray {
                 }
                 if msg.message == CHOSEN && msg.hwnd == self.window {
                     let tick = match msg.wParam.0 {
-                        CHECK_FOR_UPDATES => Tick::CheckForUpdates,
-                        _ => Tick::SwitchAutomatic,
+                        CHECK_FOR_UPDATES => Request::CheckForUpdates,
+                        _ => Request::SwitchAutomatic,
                     };
                     if !on(tick) {
                         return;

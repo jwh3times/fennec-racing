@@ -75,6 +75,9 @@ mod tests {
     fn the_sim_is_away_only_once_a_poll_found_none() {
         let sim = Arc::new(Sim::default());
         assert!(!sim.is_away(), "nobody has looked yet");
+        sim.heard(Poll::Unreadable);
+        assert!(!sim.is_away(), "it may be in a session");
+        let sim = Sim::default();
 
         sim.heard(Poll::Disconnected);
         assert!(sim.is_away());

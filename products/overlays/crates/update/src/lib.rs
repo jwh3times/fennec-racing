@@ -144,6 +144,15 @@ pub struct Updater {
     stop: Box<dyn Fn() -> bool + Send + Sync>,
 }
 
+/// A staged package whose approval was just confirmed, and which nobody can
+/// change until this is dropped. [`Updater::hand_over`] installs it.
+#[cfg(windows)]
+pub struct Confirmed {
+    package: LockedPackage,
+    version: Version,
+    then: Then,
+}
+
 /// A package the feed approves, and what its bytes have to be.
 struct Approved {
     name: TargetName,
@@ -222,6 +231,14 @@ impl Updater {
     /// updater starts the old one again if it fails.
     #[cfg(windows)]
     pub fn install_on_exit(&self, then: Then) -> Result<Option<Version>, Error> {
+        let confirmed = self.confirm(then)?;
+        confirmed.map(|it| self.hand_over(it)).transpose()
+    }
+
+    /// The first half of [`Self::install_on_exit`], which takes as long as the
+    /// feed does. It starts nothing, so it can be dropped instead.
+    #[cfg(windows)]
+    pub fn confirm(&self, then: Then) -> Result<Option<Confirmed>, Error> {
         let feed = self.run(self.refresh())?;
         let Some(approved) = self.approved(&feed) else {
             return Ok(None);
@@ -235,13 +252,32 @@ impl Updater {
         if !approved.matches(package.file())? {
             return Err(Error::Changed(path));
         }
+        if then == Then::Restart && self.was_tried(&approved.version)? {
+            return Err(Error::TriedBefore(approved.version));
+        }
         install::check_writable(&self.config.install)
             .map_err(|e| Error::ReadOnly(self.config.install.clone(), e))?;
+        Ok(Some(Confirmed {
+            package,
+            version: approved.version,
+            then,
+        }))
+    }
+
+    /// The second half of [`Self::install_on_exit`], which takes a moment. The
+    /// app has to exit once it answers a version.
+    #[cfg(windows)]
+    pub fn hand_over(&self, confirmed: Confirmed) -> Result<Version, Error> {
+        let Confirmed {
+            package,
+            version,
+            then,
+        } = confirmed;
         if (self.stop)() {
             return Err(Error::Stopped);
         }
         if then == Then::Restart {
-            self.record_attempt(&approved.version)?;
+            self.record_attempt(&version)?;
         }
         let started = package.install_on_exit(&self.config.install, &self.config.log, then);
         if let Err(e) = started {
@@ -250,26 +286,33 @@ impl Updater {
             }
             return Err(Error::UpdateExe(e));
         }
-        Ok(Some(approved.version))
+        Ok(version)
     }
 
-    /// Notes that this install is about to restart into `version`, or refuses if
-    /// it has before.
+    /// What the attempt file holds once this install has restarted into
+    /// `version`.
     #[cfg(windows)]
-    fn record_attempt(&self, version: &Version) -> Result<(), Error> {
+    fn attempt(&self, version: &Version) -> io::Result<String> {
         let install = std::path::absolute(&self.config.install)?;
-        let attempt = format!("{version}\n{}\n", install.display());
+        Ok(format!("{version}\n{}\n", install.display()))
+    }
+
+    #[cfg(windows)]
+    fn was_tried(&self, version: &Version) -> io::Result<bool> {
         match fs::read(&self.config.attempt) {
-            Ok(last) if last == attempt.as_bytes() => {
-                return Err(Error::TriedBefore(version.clone()));
-            }
-            Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e.into()),
-            _ => {}
+            Ok(last) => Ok(last == self.attempt(version)?.as_bytes()),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(false),
+            Err(e) => Err(e),
         }
+    }
+
+    /// Notes that this install is about to restart into `version`.
+    #[cfg(windows)]
+    fn record_attempt(&self, version: &Version) -> io::Result<()> {
         if let Some(folder) = self.config.attempt.parent() {
             fs::create_dir_all(folder)?;
         }
-        Ok(fs::write(&self.config.attempt, attempt)?)
+        fs::write(&self.config.attempt, self.attempt(version)?)
     }
 
     /// Does `work`, unless it is told to stop first.

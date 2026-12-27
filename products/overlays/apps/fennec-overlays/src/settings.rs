@@ -199,15 +199,16 @@ pub fn theme(path: Option<PathBuf>) -> Setting<Style> {
     )
 }
 
-/// Whether the updates file at `path` turns automatic checks on. They stay off
-/// until it can be read, because it may say so.
-pub fn automatic_updates(path: Option<PathBuf>) -> Setting<bool> {
-    Setting::new(
-        path,
-        "updates setting",
-        |text| Ok(updates::parse(text)?),
-        || false,
-    )
+/// Whether the updates file at `path` turns automatic checks on. Whenever it
+/// can't be read they are off, because the driver may have been turning them
+/// off.
+pub fn automatic_updates(path: Option<&Path>) -> bool {
+    let Some(path) = path else { return false };
+    read(path, |text| Ok(updates::parse(text)?)).unwrap_or_else(|e| {
+        eprintln!("fennec-overlays: {e:#}");
+        eprintln!("fennec-overlays: not checking for updates automatically until it is fixed");
+        false
+    })
 }
 
 #[cfg(test)]
@@ -505,13 +506,14 @@ mod tests {
     }
 
     #[test]
-    fn automatic_updates_stay_off_until_their_file_can_be_read() {
+    fn automatic_updates_are_off_whenever_their_file_cannot_be_read() {
         let dir = scratch("updates");
         let path = file(&dir, updates::FILE, updates::DEFAULT).unwrap();
-        assert_eq!(automatic_updates(Some(path.clone())).load(), Some(true));
-        fs::write(&path, "version = 1\nautomatic = nope\n").unwrap();
-        assert_eq!(automatic_updates(Some(path)).load(), Some(false));
-        assert_eq!(automatic_updates(None).load(), Some(false));
+        assert!(automatic_updates(Some(&path)));
+        // As when the driver mistypes "false" while the app runs.
+        fs::write(&path, "version = 1\nautomatic = flase\n").unwrap();
+        assert!(!automatic_updates(Some(&path)));
+        assert!(!automatic_updates(None));
     }
 
     #[test]

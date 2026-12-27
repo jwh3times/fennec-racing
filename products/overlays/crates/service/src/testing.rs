@@ -23,6 +23,7 @@ pub enum Event {
     /// but has not reported `session_changed` for it yet.
     Staged(Telemetry, Arc<SessionInfo>),
     Disconnected,
+    Unreadable,
     Unchanged,
 }
 
@@ -51,6 +52,7 @@ impl TelemetrySource for Script {
         match self.events.pop_front() {
             None | Some(Event::Unchanged) => Poll::Unchanged,
             Some(Event::Disconnected) => Poll::Disconnected,
+            Some(Event::Unreadable) => Poll::Unreadable,
             Some(Event::Tick(t)) => {
                 *out = t;
                 Poll::Updated {

@@ -18,13 +18,15 @@ pub struct TapeSource {
     player: Player,
     adapter: IRacingSource<SharedBuffer>,
     speed: f64,
-    /// When playback started; set on the first poll.
+    /// How long after the first poll the sim is there.
+    after: Duration,
+    /// When playback starts; set on the first poll.
     start: Option<Instant>,
     ended: bool,
 }
 
 impl TapeSource {
-    pub fn open(path: &Path, speed: f64) -> Result<Self> {
+    pub fn open(path: &Path, speed: f64, after: Duration) -> Result<Self> {
         let player = Player::open(path).with_context(|| format!("opening {}", path.display()))?;
         let memory = player.memory();
         let adapter = IRacingSource::with_opener(move || {
@@ -37,6 +39,7 @@ impl TapeSource {
             player,
             adapter,
             speed,
+            after,
             start: None,
             ended: false,
         })
@@ -55,7 +58,13 @@ impl TelemetrySource for TapeSource {
             std::thread::sleep(timeout);
             return Poll::Disconnected;
         }
-        let start = *self.start.get_or_insert_with(Instant::now);
+        let start = *self
+            .start
+            .get_or_insert_with(|| Instant::now() + self.after);
+        if let Some(wait) = start.checked_duration_since(Instant::now()) {
+            std::thread::sleep(wait.min(timeout));
+            return Poll::Disconnected;
+        }
         loop {
             match self.player.next_record() {
                 Ok(Some(Record::Frame { elapsed_s })) => {
