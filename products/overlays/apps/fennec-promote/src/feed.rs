@@ -5,7 +5,8 @@
 
 use std::collections::{BTreeMap, HashMap};
 use std::fmt;
-use std::fs;
+use std::fs::{self, File};
+use std::io::{ErrorKind, Write};
 use std::num::NonZeroU64;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -31,21 +32,25 @@ use crate::packed::{self, Artifact, Packed};
 
 /// The TUF specification the metadata follows.
 const SPEC: &str = "1.0.0";
+/// Where the approvals keep the highest version there has ever been one for.
+/// Installed copies skip it.
+const HIGHEST: &str = "highest_approved";
 
-/// The keys a root names.
+/// The keys a root names: the file its own is in, and the others' public halves.
 pub struct Keys {
-    pub root: PathBuf,
+    pub root_key: PathBuf,
     pub promotion: PublicKey,
     pub online: PublicKey,
 }
 
-/// Starts a feed in `folder`, with a first root that lasts `days`.
-pub fn start(folder: &Path, keys: &Keys, days: u32) -> Result<()> {
+/// Starts a feed in `folder`, with a first root that lasts `days`, and writes
+/// the promotion key's `reference`.
+pub fn start(folder: &Path, keys: &Keys, reference: &Path, days: u32) -> Result<()> {
     let metadata = folder.join("metadata");
     let file = metadata.join("1.root.json");
     ensure!(!file.exists(), "{} already has a root", folder.display());
 
-    let root = SecretKey::read(&keys.root)?.public();
+    let root = SecretKey::read(&keys.root_key)?.public();
     let roles = [
         (RoleType::Root, &root),
         (RoleType::Targets, &keys.promotion),
@@ -79,9 +84,11 @@ pub fn start(folder: &Path, keys: &Keys, days: u32) -> Result<()> {
         roles: holders,
         _extra: HashMap::new(),
     };
-    let signed = sign(root.clone(), &root, &keys.root)?;
+    let signed = sign(root.clone(), &root, &keys.root_key)?;
     fs::create_dir_all(folder.join("targets"))?;
     fs::create_dir_all(&metadata)?;
+    write(reference, keys.promotion.reference().as_bytes())?;
+    // Last, because it can't be done again.
     write(&file, signed.buffer())
 }
 
@@ -119,6 +126,8 @@ impl fmt::Display for Report {
 /// What is approved, by file name, and the metadata version that says so.
 struct Approvals {
     version: u64,
+    /// The highest version ever approved, withdrawn or not.
+    highest: Option<Version>,
     targets: BTreeMap<String, Target>,
 }
 
@@ -140,33 +149,16 @@ impl Feed {
     }
 
     /// Approves a release's package, and lets every approval last `days` from
-    /// now. It counts once the feed is published. A release that is approved
-    /// already is left as it is.
+    /// now. It counts once the feed is published. Approving a release again
+    /// finishes whatever stopped before.
     pub fn approve(&self, packed: &Packed, key: &Path, days: u32) -> Result<()> {
         let version = &packed.release.version;
         let Artifact { name, bytes } = &packed.package;
-        let promotion = SecretKey::read(key)?.public().tuf();
-        ensure!(
-            self.root
-                .keys(RoleType::Targets)
-                .any(|key| *key == promotion),
-            "{} can't sign the targets role",
-            key.display()
-        );
         ensure!(
             version.build.is_empty(),
             "{version} has build metadata, which doesn't make a version newer"
         );
-        let copy = format!("{}.{name}", packed.package.sha256());
-        for other in fs::read_dir(self.targets())? {
-            let other = other?.file_name().to_string_lossy().into_owned();
-            ensure!(
-                other == copy || !other.ends_with(&format!(".{name}")),
-                "{version} was another package before: {other}. Give this one a higher version."
-            );
-        }
-
-        let mut approvals = self.approvals()?;
+        let mut approvals = self.current_approvals(key)?;
         let target = Target {
             length: bytes.len() as u64,
             hashes: hashes(bytes),
@@ -176,49 +168,49 @@ impl Feed {
             },
             _extra: HashMap::new(),
         };
-        if approvals.targets.get(name) == Some(&target) {
-            return Ok(());
+        if approvals.targets.get(name) != Some(&target) {
+            if let Some(highest) = &approvals.highest {
+                ensure!(
+                    version > highest,
+                    "{version} isn't higher than {highest}, the highest version ever approved. A \
+                     release that was withdrawn or built again needs a new version."
+                );
+            }
+            approvals.highest = Some(version.clone());
+            approvals.targets.insert(name.clone(), target);
         }
-        for target in approvals.targets.values() {
-            let approved = described(target)?.version;
-            ensure!(
-                *version > approved,
-                "{version} isn't higher than {approved}, which is approved"
-            );
-        }
-        approvals.targets.insert(name.clone(), target);
-        let signed = self.sign_approvals(approvals, key, days)?;
+        let copy = format!("{}.{name}", packed.package.sha256());
         write(&self.targets().join(copy), bytes)?;
-        self.keep_approvals(&signed)
+        self.sign_approvals(approvals, key, days)
     }
 
-    /// Withdraws a version's approval, from the next publication on. The
-    /// package stays in the feed's folder, so its version can't be used again.
+    /// Withdraws a version's approval, from the next publication on. That
+    /// version, and any lower one, can't be approved again.
     pub fn withdraw(&self, version: Version, key: &Path, days: u32) -> Result<()> {
-        let mut approvals = self.approvals()?;
+        let mut approvals = self.current_approvals(key)?;
         let name = Release::full(version).file_name();
         ensure!(
             approvals.targets.remove(&name).is_some(),
             "{name} isn't approved"
         );
-        self.keep_approvals(&self.sign_approvals(approvals, key, days)?)
+        self.sign_approvals(approvals, key, days)
     }
 
     /// Lets the approvals last `days` from now.
     pub fn renew(&self, key: &Path, days: u32) -> Result<()> {
-        let approvals = self.approvals()?;
-        self.keep_approvals(&self.sign_approvals(approvals, key, days)?)
+        self.sign_approvals(self.current_approvals(key)?, key, days)
     }
 
     /// Makes the newest approvals current, for `days`, if an installed copy
     /// would believe them.
     pub fn publish(&self, key: &Path, days: u32) -> Result<Report> {
+        self.check_current(key, RoleType::Snapshot)?;
         let approvals = self.approvals()?;
         let approved =
             NonZeroU64::new(approvals.version).context("nothing has been approved yet")?;
-        let version = NonZeroU64::MIN.saturating_add(self.newest("snapshot")?);
+        let version = NonZeroU64::MIN.saturating_add(self.newest(RoleType::Snapshot)?);
 
-        let targets = self.metadata_file(approved.get(), "targets");
+        let targets = self.metadata_file(approved.get(), RoleType::Targets);
         let mut snapshot = Snapshot::new(SPEC.to_owned(), version, in_days(days).parse()?);
         let described = describe(approved, &fs::read(targets)?);
         snapshot.meta.insert("targets.json".to_owned(), described);
@@ -235,7 +227,7 @@ impl Feed {
             fs::copy(entry.path(), rehearsal.path().join(entry.file_name()))?;
         }
         let publish = |metadata: &Path| -> Result<()> {
-            let file = format!("{version}.snapshot.json");
+            let file = file_name(version.get(), RoleType::Snapshot);
             write(&metadata.join(file), snapshot.buffer())?;
             // Last, because this is what makes the rest current.
             write(&metadata.join("timestamp.json"), timestamp.buffer())
@@ -243,6 +235,7 @@ impl Feed {
         publish(rehearsal.path())?;
         let report = self.verify(rehearsal.path())?;
         publish(&self.metadata())?;
+        self.record(key, RoleType::Snapshot)?;
         Ok(report)
     }
 
@@ -303,42 +296,100 @@ impl Feed {
         })?
     }
 
-    /// Signs `approvals` as the version after them.
-    fn sign_approvals(
-        &self,
-        approvals: Approvals,
-        key: &Path,
-        days: u32,
-    ) -> Result<SignedRole<Targets>> {
+    /// Checks that `key` may sign `role`, and that this is the feed it signed
+    /// last. An installed copy accepts metadata of a version it has seen, so
+    /// going on from an old copy of the feed could bring back what was
+    /// withdrawn since.
+    fn check_current(&self, key: &Path, role: RoleType) -> Result<()> {
+        let public = SecretKey::read(key)?.public().tuf();
+        ensure!(
+            self.root.keys(role).any(|key| *key == public),
+            "{} can't sign the {role} role",
+            key.display()
+        );
+        let newest = self.newest(role)?;
+        let file = record_file(key);
+        let record = match fs::read_to_string(&file) {
+            Ok(record) => record,
+            Err(e) if e.kind() == ErrorKind::NotFound && newest == 0 => return Ok(()),
+            Err(e) if e.kind() == ErrorKind::NotFound => bail!(
+                "{} is missing. It says what this key signed last. Only if {} is the feed on the \
+                 server, and not an older copy, make it again with this line:\n{}",
+                file.display(),
+                self.folder.display(),
+                self.describe_newest(role)?
+            ),
+            Err(e) => return Err(e).with_context(|| format!("{} can't be read", file.display())),
+        };
+        let record = record.trim();
+        let last = record.split_once(' ').and_then(|(v, _)| v.parse().ok());
+        let last: u64 =
+            last.with_context(|| format!("{} isn't a record of this key's", file.display()))?;
+        // It is written after the feed, so it can be behind.
+        ensure!(
+            newest > last || (newest == last && self.describe_newest(role)? == record),
+            "{} isn't the current feed. The last {role} this key signed are version {last}, and \
+             these are {newest} or differ. Get the feed's newest folder.",
+            self.folder.display()
+        );
+        Ok(())
+    }
+
+    /// Records what `key` signed last, beside it.
+    fn record(&self, key: &Path, role: RoleType) -> Result<()> {
+        let line = format!("{}\n", self.describe_newest(role)?);
+        write(&record_file(key), line.as_bytes())
+    }
+
+    /// The newest version of `role`, and its file's digest.
+    fn describe_newest(&self, role: RoleType) -> Result<String> {
+        let version = self.newest(role)?;
+        let file = fs::read(self.metadata_file(version, role))?;
+        Ok(format!("{version} {}", packed::sha256(&file)))
+    }
+
+    /// Signs `approvals` as the version after them, and adds them to the feed.
+    fn sign_approvals(&self, approvals: Approvals, key: &Path, days: u32) -> Result<()> {
         let version = NonZeroU64::MIN.saturating_add(approvals.version);
         let mut targets = Targets::new(SPEC.to_owned(), version, in_days(days).parse()?);
         for (name, target) in approvals.targets {
             targets.add_target(name.as_str().try_into()?, target);
         }
-        sign(targets, &self.root, key)
+        let highest = serde_json::to_value(approvals.highest)?;
+        targets._extra.insert(HIGHEST.to_owned(), highest);
+        let signed = sign(targets, &self.root, key)?;
+        let file = self.metadata_file(version.get(), RoleType::Targets);
+        write(&file, signed.buffer())?;
+        self.record(key, RoleType::Targets)
     }
 
-    fn keep_approvals(&self, signed: &SignedRole<Targets>) -> Result<()> {
-        let version = signed.signed().signed.version.get();
-        write(&self.metadata_file(version, "targets"), signed.buffer())
+    /// The newest approvals, for `key` to change.
+    fn current_approvals(&self, key: &Path) -> Result<Approvals> {
+        self.check_current(key, RoleType::Targets)?;
+        self.approvals()
     }
 
     /// The newest approvals, published or not.
     fn approvals(&self) -> Result<Approvals> {
-        let version = self.newest("targets")?;
+        let version = self.newest(RoleType::Targets)?;
         if version == 0 {
             return Ok(Approvals {
                 version,
+                highest: None,
                 targets: BTreeMap::new(),
             });
         }
-        let file = self.metadata_file(version, "targets");
+        let file = self.metadata_file(version, RoleType::Targets);
         let signed: Signed<Targets> = parse(&file, &fs::read(&file)?)?;
         self.root
             .verify_role(&signed)
             .with_context(|| format!("{} isn't signed by the promotion key", file.display()))?;
+        let highest = signed.signed._extra.get(HIGHEST);
+        let highest =
+            highest.with_context(|| format!("{} doesn't give the {HIGHEST}", file.display()))?;
         Ok(Approvals {
             version,
+            highest: serde_json::from_value(highest.clone())?,
             targets: signed
                 .signed
                 .targets
@@ -349,7 +400,7 @@ impl Feed {
     }
 
     /// The highest version of `role` in the feed, or 0.
-    fn newest(&self, role: &str) -> Result<u64> {
+    fn newest(&self, role: RoleType) -> Result<u64> {
         let suffix = format!(".{role}.json");
         let mut newest = 0;
         for entry in fs::read_dir(self.metadata())? {
@@ -364,13 +415,25 @@ impl Feed {
         self.folder.join("metadata")
     }
 
-    fn metadata_file(&self, version: u64, role: &str) -> PathBuf {
-        self.metadata().join(format!("{version}.{role}.json"))
+    fn metadata_file(&self, version: u64, role: RoleType) -> PathBuf {
+        self.metadata().join(file_name(version, role))
     }
 
     fn targets(&self) -> PathBuf {
         self.folder.join("targets")
     }
+}
+
+/// The name a version of `role` has in the feed.
+fn file_name(version: u64, role: RoleType) -> String {
+    format!("{version}.{role}.json")
+}
+
+/// Where what `key` signed last is recorded.
+fn record_file(key: &Path) -> PathBuf {
+    let mut name = key.as_os_str().to_owned();
+    name.push(".last");
+    name.into()
 }
 
 /// How one metadata file names another.
@@ -402,7 +465,7 @@ fn parse<T: DeserializeOwned>(path: &Path, bytes: &[u8]) -> Result<T> {
         .with_context(|| format!("{} isn't signed metadata", path.display()))
 }
 
-/// Signs `role` with the key in `key`, which `root` has to name for it.
+/// Signs `role` with the key in `key`, one that `root` names for it.
 fn sign<T: Role>(role: T, root: &Root, key: &Path) -> Result<SignedRole<T>> {
     let holder = KeyHolder::Root(root.clone());
     let source: Box<dyn KeySource> = Box::new(LocalKeySource {
@@ -414,16 +477,20 @@ fn sign<T: Role>(role: T, root: &Root, key: &Path) -> Result<SignedRole<T>> {
         &[source],
         &SystemRandom::new(),
     ))?
-    .with_context(|| format!("{} can't sign the {} role", key.display(), T::TYPE))
+    .with_context(|| format!("signing with {} failed", key.display()))
 }
 
-/// Writes a file whole or not at all.
+/// Writes a file whole or not at all, even if the PC loses power.
 fn write(path: &Path, bytes: &[u8]) -> Result<()> {
     let mut unfinished = path.as_os_str().to_owned();
     unfinished.push(".new");
-    fs::write(&unfinished, bytes)?;
-    fs::rename(&unfinished, path)?;
-    Ok(())
+    let write = || -> std::io::Result<()> {
+        let mut file = File::create(&unfinished)?;
+        file.write_all(bytes)?;
+        file.sync_all()?;
+        fs::rename(&unfinished, path)
+    };
+    write().with_context(|| format!("{} can't be written", path.display()))
 }
 
 /// The time `days` from now. The metadata's crate has its own version of jiff,

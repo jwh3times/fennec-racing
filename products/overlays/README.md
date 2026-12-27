@@ -163,7 +163,7 @@ node packaging/check-update.mjs       # updates copies of it and a real install,
 node packaging/check-promotion.mjs    # promotes it with throwaway keys in a scratch folder
 ```
 
-[Promoting a release](docs/promoting-a-release.md) is how the maintainer offers one to users.
+[Promoting a release](docs/promoting-a-release.md) is how the maintainer offers one to drivers.
 
 ## Contributing
 

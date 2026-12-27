@@ -18,6 +18,10 @@ No real key or feed exists yet. Until the launch, use throwaway keys, as
 
 - **Protect the files.** A private key isn't encrypted, so keep it on an encrypted drive or in the
   secret store. `make-key` refuses to write inside a Git checkout.
+- **Keep a key's record with it.** `promotion.key.last` and `online.key.last` say what each key signed
+  last, so that it refuses to go on from an old copy of the feed. The record isn't secret. If one is
+  lost, the next command says how to make it again, after you check that your feed is the one on the
+  server.
 - **When something lapses,** installed copies keep working and stop updating until it is signed
   again. `fennec-promote check` prints all three dates.
 - **A stolen online key** can't approve anything. It can show a new install an older set of
@@ -57,15 +61,15 @@ replaced within its 365 days.
 ## Promoting
 
 1. Download the prerelease's installer, ZIP, `.nupkg` and `SHA256SUMS.txt` into one folder, and test
-   those files. Note the package's SHA-256 from the PC you tested on:
-   `(Get-FileHash <package>).Hash`.
-2. Get the feed's current folder. Starting from an old copy would reuse version numbers, and
-   installed copies would refuse the result.
-3. Approve that package by its digest. Without `--approve` nothing is signed.
+   those files. On the PC you tested on, compare `Get-FileHash *` with `SHA256SUMS.txt`, then note the
+   digest of `SHA256SUMS.txt` itself. It stands for all three files.
+2. Get the feed's current folder from the server. An old copy could bring back a withdrawn release,
+   so the key refuses one.
+3. Approve those files by that digest. Without `--approve` nothing is signed.
 
    ```bash
    fennec-promote promote 0.2.0 --release release --feed feed --root root.json \
-     --key promotion.key --approve <the package's SHA-256>
+     --key promotion.key --approve <the SHA-256 of SHA256SUMS.txt>
    ```
 
    It refuses unless:
@@ -73,7 +77,8 @@ replaced within its 365 days.
    - the checksums match these three files and list no others;
    - the package's own manifest gives this product, version, channel, system and architecture;
    - the installer and the ZIP hold this same build;
-   - the version is higher than every approved one, and was never another package's;
+   - the version is higher than every one ever approved, withdrawn ones included;
+   - the feed is the one the key signed last, or newer;
    - from 1.0, `--publisher "<name>"` is given, and Windows says that name signed every program,
      with a timestamp. Before 1.0 it warns that the release is unsigned.
 
@@ -81,9 +86,11 @@ replaced within its 365 days.
    `INSTALL.md`'s text in its notes.
 5. Publish the feed, as below.
 
-If it stops part way, run the same command again.
+If it stops part way, run the same command again. That also mends a damaged package in the feed.
 
 ## Publishing the feed
+
+Where the online key is, with the feed's current folder:
 
 ```bash
 fennec-promote publish --feed feed --root root.json --key online.key
@@ -99,10 +106,14 @@ would refuse it. Then copy the folder to the server in this order, so nobody see
 Leave older files on the server: a copy may be reading them. Only `targets/` and `metadata/` belong
 there. The installer and the ZIP are the website's.
 
-Publish again at least every 7 days, whether or not anything changed. `fennec-promote check --feed
+Publish again at least every 7 days, whether or not anything changed. Nothing does that by itself yet,
+and a job for it has to exist before the first promotion. It has to keep the key's record between
+runs. `fennec-promote check --feed
 feed --root root.json` says what a feed's folder approves, and needs no key.
 
 ## Withdrawing and renewing
+
+Both start from the feed's current folder, as promoting does.
 
 ```bash
 fennec-promote withdraw 0.2.0 --feed feed --root root.json --key promotion.key
@@ -111,5 +122,5 @@ fennec-promote renew --feed feed --root root.json --key promotion.key
 
 Publish afterwards. Withdrawing stops further installs. It doesn't change a copy that already
 updated, or take back a signed `release.json`, so take the downloads down as well. To replace a
-withdrawn release, promote a higher version. Promoting, withdrawing and renewing each give every
-remaining approval another 90 days.
+withdrawn release, promote a higher version. Promoting, withdrawing and renewing each let every
+remaining approval last 90 days from then.

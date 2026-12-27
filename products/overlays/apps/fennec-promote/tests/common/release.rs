@@ -94,7 +94,7 @@ impl Release {
         files
     }
 
-    /// The digest the maintainer approves.
+    /// The package's digest.
     pub fn digest(&self) -> String {
         sha256(&self.package())
     }

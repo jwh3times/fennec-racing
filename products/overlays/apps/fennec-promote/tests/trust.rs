@@ -81,6 +81,19 @@ fn a_feed_keeps_the_root_it_started_with() {
     assert_eq!(after, root);
 }
 
+/// The root can only be made once, so it is the last thing written.
+#[test]
+fn a_root_whose_reference_can_not_be_written_can_be_made_again() {
+    let desk = Desk::new();
+    desk.make_keys();
+
+    let why = desk.refuse(&desk.make_root(&[("--reference", "nowhere/release-key.txt")]));
+    assert!(why.contains("nowhere"), "{why}");
+
+    desk.succeed(&desk.make_root(&[]));
+    assert!(desk.path("release-key.txt").exists());
+}
+
 /// The reference is what a driver compares, so it has to name the promotion key
 /// and give the fingerprint OpenSSH gives.
 #[test]

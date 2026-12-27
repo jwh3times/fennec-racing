@@ -1,4 +1,4 @@
-// What `pack.mjs` makes, and `check-installer.mjs` and `check-update.mjs` check.
+// What `pack.mjs` makes, and the `check-*.mjs` scripts check.
 
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";

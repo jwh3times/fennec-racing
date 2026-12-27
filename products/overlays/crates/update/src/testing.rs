@@ -1,5 +1,5 @@
 //! An update feed on disk, signed with keys made for the test, for this
-//! crate's tests and the packaging rehearsal. Nothing here touches a real key,
+//! crate's and `fennec-promote`'s tests and the packaging rehearsals. Nothing here touches a real key,
 //! and nothing it signs is trusted by a shipped app.
 //!
 //! It panics on any failure: a feed that can't be made is a broken test.

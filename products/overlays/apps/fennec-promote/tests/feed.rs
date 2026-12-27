@@ -14,8 +14,19 @@ use fennec_update::testing;
 #[track_caller]
 fn promote(desk: &Desk, release: &Release) {
     put(desk, release);
-    let digest = release.digest();
+    let digest = desk.approval();
     desk.succeed(&desk.promote(&release.version, &[("--approve", &digest)]));
+}
+
+/// Copies this desk's feed, as somebody might who then goes on working.
+fn copy_feed(desk: &Desk, to: &str) {
+    for part in ["metadata", "targets"] {
+        let copy = desk.path(to).join(part);
+        fs::create_dir_all(&copy).unwrap();
+        for name in names(&desk.path("feed").join(part)) {
+            fs::copy(desk.path("feed").join(part).join(&name), copy.join(&name)).unwrap();
+        }
+    }
 }
 
 fn put(desk: &Desk, release: &Release) {
@@ -46,7 +57,7 @@ fn only_a_higher_version_can_be_promoted() {
     let older = Release::new("0.1.9");
     put(&desk, &older);
 
-    let why = desk.refuse(&desk.promote("0.1.9", &[("--approve", &older.digest())]));
+    let why = desk.refuse(&desk.promote("0.1.9", &[("--approve", &desk.approval())]));
 
     assert!(why.contains("isn't higher than 0.2.0"), "{why}");
 }
@@ -58,39 +69,137 @@ fn a_version_with_build_metadata_is_refused() {
     let release = Release::new("0.3.0+1");
     put(&desk, &release);
 
-    let why = desk.refuse(&desk.promote("0.3.0+1", &[("--approve", &release.digest())]));
+    let why = desk.refuse(&desk.promote("0.3.0+1", &[("--approve", &desk.approval())]));
 
     assert!(why.contains("build metadata"), "{why}");
 }
 
 /// Copies that installed a version never look at it again, so another package
-/// can't take its number, even after it is withdrawn.
+/// can't take its number.
 #[test]
 fn a_version_only_ever_means_one_package() {
     let desk = published();
     let mut rebuilt = Release::new("0.2.0");
     rebuilt.app.insert("LICENSE".into(), b"rebuilt".to_vec());
-    let digest = rebuilt.digest();
-    let promote_again = desk.promote("0.2.0", &[("--approve", &digest)]);
-
     put(&desk, &rebuilt);
-    let why = desk.refuse(&promote_again);
-    assert!(why.contains("another package"), "{why}");
 
-    desk.succeed(&desk.withdraw("0.2.0"));
-    let why = desk.refuse(&promote_again);
-    assert!(why.contains("another package"), "{why}");
+    let why = desk.refuse(&desk.promote("0.2.0", &[("--approve", &desk.approval())]));
+
+    assert!(why.contains("isn't higher than 0.2.0"), "{why}");
 }
 
-/// A promotion that stopped half way is finished by running it again.
+/// What replaces a withdrawn release has to be higher, because copies that
+/// already have it are offered nothing else.
 #[test]
-fn promoting_a_release_again_signs_no_new_approval() {
+fn a_withdrawn_version_never_comes_back() {
     let desk = published();
-    let before = names(&desk.path("feed/metadata"));
+    promote(&desk, &Release::new("0.4.0"));
+    desk.succeed(&desk.withdraw("0.4.0", &[]));
+    desk.succeed(&desk.withdraw("0.2.0", &[]));
+
+    for version in ["0.4.0", "0.2.0", "0.3.0"] {
+        put(&desk, &Release::new(version));
+        let why = desk.refuse(&desk.promote(version, &[("--approve", &desk.approval())]));
+        assert!(why.contains("isn't higher than 0.4.0"), "{version}: {why}");
+    }
+
+    promote(&desk, &Release::new("0.4.1"));
+    desk.succeed(&desk.publish(&[]));
+    assert_eq!(offered(&desk).as_deref(), Some("0.4.1"));
+}
+
+/// Whatever stopped a promotion, or damaged what it wrote, running it again
+/// mends it.
+#[test]
+fn promoting_a_release_again_finishes_it() {
+    let desk = published();
+    let digest = Release::new("0.2.0").digest();
+    let copy = desk
+        .path("feed/targets")
+        .join(format!("{digest}.{}", package("0.2.0")));
+    fs::write(&copy, b"damaged").unwrap();
+    desk.succeed(&desk.renew(&[("--days", "0")]));
 
     promote(&desk, &Release::new("0.2.0"));
 
-    assert_eq!(names(&desk.path("feed/metadata")), before);
+    desk.succeed(&desk.publish(&[]));
+    assert_eq!(offered(&desk).as_deref(), Some("0.2.0"));
+}
+
+/// An installed copy accepts metadata of a version it has seen, so going on
+/// from an old copy of the feed would bring a withdrawn release back.
+#[test]
+fn an_older_copy_of_the_feed_is_refused() {
+    let desk = published();
+    copy_feed(&desk, "old");
+    desk.succeed(&desk.withdraw("0.2.0", &[]));
+    desk.succeed(&desk.publish(&[]));
+    put(&desk, &Release::new("0.3.0"));
+    let digest = desk.approval();
+
+    let old = ("--feed", "old");
+    let before = names(&desk.path("old/metadata"));
+    for args in [
+        desk.renew(&[old]),
+        desk.withdraw("0.2.0", &[old]),
+        desk.promote("0.3.0", &[old, ("--approve", &digest)]),
+        desk.publish(&[old]),
+    ] {
+        let why = desk.refuse(&args);
+        assert!(why.contains("isn't the current feed"), "{args:?}: {why}");
+    }
+
+    assert_eq!(names(&desk.path("old/metadata")), before);
+}
+
+/// Two feeds can be as new as each other and still differ.
+#[test]
+fn a_feed_that_went_another_way_is_refused() {
+    let desk = published();
+    copy_feed(&desk, "other");
+    for file in ["promotion.key", "promotion.key.last"] {
+        fs::copy(desk.path(file), desk.path(&format!("other/{file}"))).unwrap();
+    }
+    desk.succeed(&desk.withdraw("0.2.0", &[]));
+    desk.succeed(&desk.renew(&[("--feed", "other"), ("--key", "other/promotion.key")]));
+
+    let why = desk.refuse(&desk.renew(&[("--feed", "other")]));
+
+    assert!(why.contains("isn't the current feed"), "{why}");
+}
+
+/// Without its record a key can't tell an old feed from the current one, and
+/// only a person can.
+#[test]
+fn a_key_that_lost_its_record_signs_nothing_until_it_has_one() {
+    let desk = published();
+    let record = desk.path("promotion.key.last");
+    let kept = fs::read_to_string(&record).unwrap();
+    fs::remove_file(&record).unwrap();
+
+    let why = desk.refuse(&desk.renew(&[]));
+
+    assert!(why.contains(kept.trim()), "{why}");
+    assert!(!record.exists());
+    fs::write(&record, "nonsense").unwrap();
+    let why = desk.refuse(&desk.renew(&[]));
+    assert!(why.contains("promotion.key.last"), "{why}");
+    fs::write(&record, kept).unwrap();
+    desk.succeed(&desk.renew(&[]));
+}
+
+/// The record is written last, so it can be one behind.
+#[test]
+fn a_record_that_was_not_updated_does_not_stop_the_feed() {
+    let desk = published();
+    let record = desk.path("promotion.key.last");
+    let kept = fs::read_to_string(&record).unwrap();
+    desk.succeed(&desk.renew(&[]));
+    assert_ne!(fs::read_to_string(&record).unwrap(), kept);
+    fs::write(&record, kept).unwrap();
+
+    desk.succeed(&desk.renew(&[]));
+    desk.succeed(&desk.publish(&[]));
 }
 
 #[test]
@@ -100,16 +209,16 @@ fn a_withdrawn_release_is_not_offered_any_more() {
     desk.succeed(&desk.publish(&[]));
     assert_eq!(offered(&desk).as_deref(), Some("0.3.0"));
 
-    desk.succeed(&desk.withdraw("0.3.0"));
+    desk.succeed(&desk.withdraw("0.3.0", &[]));
     desk.succeed(&desk.publish(&[]));
     assert_eq!(offered(&desk).as_deref(), Some("0.2.0"));
 
-    desk.succeed(&desk.withdraw("0.2.0"));
+    desk.succeed(&desk.withdraw("0.2.0", &[]));
     desk.succeed(&desk.publish(&[]));
     assert_eq!(offered(&desk), None);
     desk.succeed(&desk.check(&[]));
 
-    let why = desk.refuse(&desk.withdraw("0.2.0"));
+    let why = desk.refuse(&desk.withdraw("0.2.0", &[]));
     assert!(why.contains("isn't approved"), "{why}");
 }
 
@@ -118,7 +227,7 @@ fn each_key_signs_only_for_its_own_role() {
     let desk = published();
     let release = Release::new("0.3.0");
     put(&desk, &release);
-    let digest = release.digest();
+    let digest = desk.approval();
     let approve = ("--approve", digest.as_str());
     let before = timestamp(&desk);
 
@@ -163,12 +272,13 @@ fn nothing_an_installed_copy_would_refuse_is_published() {
     let release = Release::new("0.2.0");
     put(&expired, &release);
     let digest = release.digest();
-    let lapsed = [("--approve", digest.as_str()), ("--days", "0")];
+    let approval = expired.approval();
+    let lapsed = [("--approve", approval.as_str()), ("--days", "0")];
     expired.succeed(&expired.promote("0.2.0", &lapsed));
     let why = expired.refuse(&expired.publish(&[]));
     assert!(why.contains("would refuse"), "{why}");
     assert!(!expired.path("feed/metadata/timestamp.json").exists());
-    expired.succeed(&expired.renew());
+    expired.succeed(&expired.renew(&[]));
     expired.succeed(&expired.publish(&[]));
     assert_eq!(offered(&expired).as_deref(), Some("0.2.0"));
 

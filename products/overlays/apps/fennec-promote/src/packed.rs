@@ -29,6 +29,8 @@ pub struct Packed {
     pub installer: Artifact,
     pub portable: Artifact,
     pub package: Artifact,
+    /// The checksums of the other three, so its own digest stands for them all.
+    pub sums: Artifact,
 }
 
 impl Artifact {
@@ -54,9 +56,10 @@ impl Packed {
             installer: Artifact::read(folder, format!("{id}-{channel}-Setup.exe"))?,
             portable: Artifact::read(folder, format!("{id}-{channel}-Portable.zip"))?,
             package: Artifact::read(folder, release.file_name())?,
+            sums: Artifact::read(folder, SUMS.to_owned())?,
             release,
         };
-        packed.check_sums(folder)?;
+        packed.check_sums()?;
         check_manifest(&packed.package, &packed.release)?;
         packed.check_same_build()?;
         Ok(packed)
@@ -78,9 +81,9 @@ impl Packed {
     }
 
     /// Checks that the checksums are for these three files, and no others.
-    fn check_sums(&self, folder: &Path) -> Result<()> {
-        let sums = Artifact::read(folder, SUMS.to_owned())?;
-        let sums = String::from_utf8(sums.bytes).with_context(|| format!("{SUMS} isn't text"))?;
+    fn check_sums(&self) -> Result<()> {
+        let sums =
+            std::str::from_utf8(&self.sums.bytes).with_context(|| format!("{SUMS} isn't text"))?;
         let mut listed: Vec<_> = sums.lines().collect();
         for artifact in self.artifacts() {
             let line = format!("{}  {}", artifact.sha256(), artifact.name);
@@ -202,6 +205,6 @@ pub fn sha256(bytes: &[u8]) -> String {
     hex(digest(&SHA256, bytes).as_ref())
 }
 
-pub fn hex(bytes: &[u8]) -> String {
+fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }

@@ -74,7 +74,7 @@ fn a_signed_release_can_be_promoted_from_1_0() {
     let mut release = release("1.0.0");
     write(&desk, &mut release);
 
-    desk.succeed(&promote(&desk, "1.0.0", &release.digest(), PUBLISHER));
+    desk.succeed(&promote(&desk, "1.0.0", &desk.approval(), PUBLISHER));
     desk.succeed(&desk.publish(&[]));
 
     assert_eq!(desk.offered("0.9.0").unwrap().0, "1.0.0");
@@ -94,7 +94,7 @@ fn a_release_from_1_0_needs_a_publisher() {
         let mut release = release(version);
         write(&desk, &mut release);
 
-        let digest = release.digest();
+        let digest = desk.approval();
         let why = desk.refuse(&desk.promote(version, &[("--approve", &digest)]));
 
         assert!(why.contains("--publisher"), "{version}: {why}");
@@ -134,7 +134,7 @@ fn every_program_needs_the_publishers_signature() {
         change(&mut release);
         write(&desk, &mut release);
 
-        let digest = release.digest();
+        let digest = desk.approval();
         let why = desk.refuse(&promote(&desk, "1.0.0", &digest, PUBLISHER));
 
         assert!(why.contains(name), "{name}: {why}");
@@ -154,7 +154,7 @@ fn a_program_changed_since_it_was_signed_is_refused() {
     write(&desk, &mut release);
 
     // Whoever Windows says signed the changed file, once it has to look inside.
-    let digest = release.digest();
+    let digest = desk.approval();
     let why = desk.refuse(&promote(
         &desk,
         "1.0.0",
@@ -172,7 +172,7 @@ fn an_unsigned_installer_is_refused() {
     let release = release("1.0.0");
     release.write(&desk.path("release"));
 
-    let why = desk.refuse(&promote(&desk, "1.0.0", &release.digest(), PUBLISHER));
+    let why = desk.refuse(&promote(&desk, "1.0.0", &desk.approval(), PUBLISHER));
 
     assert!(why.contains("Setup.exe"), "{why}");
 }
@@ -185,7 +185,7 @@ fn another_publishers_signature_is_refused() {
         let mut release = release(version);
         write(&desk, &mut release);
 
-        let digest = release.digest();
+        let digest = desk.approval();
         let why = desk.refuse(&promote(&desk, version, &digest, "Microsoft"));
 
         assert!(why.contains("Microsoft Windows"), "{version}: {why}");
@@ -198,7 +198,7 @@ fn an_unsigned_release_before_1_0_is_promoted_with_a_warning() {
     let release = Release::new("0.2.0");
     release.write(&desk.path("release"));
 
-    let output = desk.run(&desk.promote("0.2.0", &[("--approve", &release.digest())]));
+    let output = desk.run(&desk.promote("0.2.0", &[("--approve", &desk.approval())]));
 
     let warning = common::stderr(&output);
     assert!(output.status.success(), "{warning}");

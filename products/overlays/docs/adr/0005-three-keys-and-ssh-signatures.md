@@ -11,6 +11,12 @@ OpenSSH's `ssh-keygen -Y verify` reads. Decided on 2026-12-26 for
   places.
 - **7, 90 and 365 days** for freshness, approvals and the root. Shorter times limit how long a stolen
   key or a stale feed is believed, and cost upkeep.
+- **Each key keeps a record** of what it signed last. An installed copy accepts metadata of a version
+  it has seen, so a key that went on from an old copy of the feed could bring a withdrawn release
+  back. The approvals also carry the highest version ever approved, and nothing at or below it is
+  approved again.
+- **One digest approves a release:** that of `SHA256SUMS.txt`. The package's own would leave the
+  installer unnamed, and before 1.0 nothing else would notice a changed one.
 
 ## Considered options for the downloads
 

@@ -102,7 +102,7 @@ tests with `node --test scripts/check-cargo-version.test.mjs`. Use the
   it again and hands it, locked, to Velopack's `Update.exe`, which checks nothing itself. Full
   packages only. The caller chooses the staging folder: never use Velopack's `packages`. Not
   connected to the app yet. Its public `testing` module and `update-rehearsal` program are for tests
-  and `check-update.mjs`.
+  and the `packaging/` rehearsals.
 - `apps/fennec-overlays`: the end-user app (`fennec-overlays`): wires the adapter (or a tape, for
   development), the service, the overlay runtime and the widgets together, and reads the driver's
   layout and theme files from `%APPDATA%\Fennec Racing\Overlays\`, again whenever one is saved. On

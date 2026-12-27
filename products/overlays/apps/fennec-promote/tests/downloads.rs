@@ -14,7 +14,7 @@ fn promoted() -> (Desk, Release) {
     let desk = Desk::with_feed();
     let release = Release::new("0.2.0");
     release.write(&desk.path("release"));
-    desk.succeed(&desk.promote("0.2.0", &[("--approve", &release.digest())]));
+    desk.succeed(&desk.promote("0.2.0", &[("--approve", &desk.approval())]));
     (desk, release)
 }
 
@@ -60,7 +60,7 @@ fn a_driver_can_check_who_approved_a_download() {
 }
 
 #[test]
-fn a_changed_or_forged_approval_is_noticed() {
+fn a_changed_or_forged_description_is_noticed() {
     let (desk, _) = promoted();
     let file = desk.path("release").join("release.json");
     let signed = fs::read_to_string(&file).unwrap();
@@ -80,14 +80,14 @@ fn a_changed_or_forged_approval_is_noticed() {
 
 /// The website offers a download only if all of this is what it expects.
 #[test]
-fn the_approval_says_exactly_what_each_download_is() {
+fn the_description_says_exactly_what_each_download_is() {
     let (desk, release) = promoted();
     let folder = desk.path("release");
 
-    let approval = fs::read(folder.join("release.json")).unwrap();
-    let mut approval: serde_json::Value = serde_json::from_slice(&approval).unwrap();
+    let described = fs::read(folder.join("release.json")).unwrap();
+    let mut described: serde_json::Value = serde_json::from_slice(&described).unwrap();
 
-    let promoted = approval["promoted"].take();
+    let promoted = described["promoted"].take();
     promoted
         .as_str()
         .unwrap()
@@ -106,7 +106,7 @@ fn the_approval_says_exactly_what_each_download_is() {
         })
     };
     assert_eq!(
-        approval,
+        described,
         serde_json::json!({
             "repository": "https://github.com/jwh3times/fennec-racing",
             "product": "overlays",
@@ -147,9 +147,9 @@ fn an_unsigned_release_warns_about_it() {
 /// Running it again finishes a promotion that stopped before these were
 /// written, but only the promotion key can.
 #[test]
-fn promoting_again_writes_the_approval_again() {
-    let (desk, release) = promoted();
-    let digest = release.digest();
+fn promoting_again_describes_the_downloads_again() {
+    let (desk, _) = promoted();
+    let digest = desk.approval();
     let file = desk.path("release").join("release.json");
     fs::remove_file(&file).unwrap();
 

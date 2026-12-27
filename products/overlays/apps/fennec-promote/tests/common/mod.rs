@@ -98,13 +98,13 @@ impl Desk {
 
     /// The arguments that promote what is in `release`, with some changed.
     pub fn promote<'a>(&self, version: &'a str, changes: &[(&'a str, &'a str)]) -> Vec<&'a str> {
-        let usual = [
-            ("--release", "release"),
-            ("--feed", "feed"),
-            ("--root", "root.json"),
-            ("--key", "promotion.key"),
-        ];
+        let usual = [&[("--release", "release")], &PROMOTION[..]].concat();
         [vec!["promote", version], with(&usual, changes)].concat()
+    }
+
+    /// What the maintainer approves: the digest of the checksums in `release`.
+    pub fn approval(&self) -> String {
+        release::sha256(&std::fs::read(self.path("release").join(release::SUMS)).unwrap())
     }
 
     /// The arguments that publish the feed, with some changed.
@@ -117,14 +117,14 @@ impl Desk {
         [vec!["publish"], with(&usual, changes)].concat()
     }
 
-    /// The arguments that withdraw a version.
-    pub fn withdraw<'a>(&self, version: &'a str) -> Vec<&'a str> {
-        [vec!["withdraw", version], with(&PROMOTION, &[])].concat()
+    /// The arguments that withdraw a version, with some changed.
+    pub fn withdraw<'a>(&self, version: &'a str, changes: &[(&'a str, &'a str)]) -> Vec<&'a str> {
+        [vec!["withdraw", version], with(&PROMOTION, changes)].concat()
     }
 
-    /// The arguments that renew the approvals.
-    pub fn renew(&self) -> Vec<&'static str> {
-        [vec!["renew"], with(&PROMOTION, &[])].concat()
+    /// The arguments that renew the approvals, with some changed.
+    pub fn renew<'a>(&self, changes: &[(&'a str, &'a str)]) -> Vec<&'a str> {
+        [vec!["renew"], with(&PROMOTION, changes)].concat()
     }
 
     /// The arguments that check the feed, with some changed.

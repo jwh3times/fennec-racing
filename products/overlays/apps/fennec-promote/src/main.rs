@@ -18,11 +18,7 @@ use anyhow::{Context, Result, bail, ensure};
 use clap::{Args, Parser, Subcommand};
 use semver::Version;
 
-use packed::{Artifact, Packed};
-
-/// How long approvals last. Each promotion, withdrawal and renewal starts it
-/// again for all of them.
-const APPROVED_DAYS: u32 = 90;
+use packed::{Packed, SUMS};
 
 #[derive(Parser)]
 #[command(
@@ -76,18 +72,14 @@ enum Command {
         release: PathBuf,
         #[command(flatten)]
         feed: Feed,
-        /// The promotion private key.
-        #[arg(long)]
-        key: PathBuf,
-        /// The SHA-256 of the package that was tested.
+        #[command(flatten)]
+        signing: Signing,
+        /// The SHA-256 of the SHA256SUMS.txt that lists the files that were tested.
         #[arg(long)]
         approve: Option<String>,
         /// Whose Windows signature every program has to carry. Needed from 1.0.
         #[arg(long)]
         publisher: Option<String>,
-        /// How many days the feed's approvals last from now.
-        #[arg(long, default_value_t = APPROVED_DAYS)]
-        days: u32,
     },
     /// Withdraw a release's approval. Publish the feed afterwards.
     Withdraw {
@@ -95,23 +87,15 @@ enum Command {
         version: Version,
         #[command(flatten)]
         feed: Feed,
-        /// The promotion private key.
-        #[arg(long)]
-        key: PathBuf,
-        /// How many days the feed's other approvals last from now.
-        #[arg(long, default_value_t = APPROVED_DAYS)]
-        days: u32,
+        #[command(flatten)]
+        signing: Signing,
     },
     /// Let the approvals last longer. Publish the feed afterwards.
     Renew {
         #[command(flatten)]
         feed: Feed,
-        /// The promotion private key.
-        #[arg(long)]
-        key: PathBuf,
-        /// How many days the feed's approvals last from now.
-        #[arg(long, default_value_t = APPROVED_DAYS)]
-        days: u32,
+        #[command(flatten)]
+        signing: Signing,
     },
     /// Read a feed as an installed copy would, and say what it approves.
     Check {
@@ -147,6 +131,17 @@ impl Feed {
     }
 }
 
+/// How a command that changes the approvals signs them.
+#[derive(Args)]
+struct Signing {
+    /// The promotion private key.
+    #[arg(long)]
+    key: PathBuf,
+    /// How many days all of the feed's approvals last from now.
+    #[arg(long, default_value_t = 90)]
+    days: u32,
+}
+
 fn main() -> Result<()> {
     match Cli::parse().command {
         Command::MakeKey { key } => {
@@ -163,25 +158,22 @@ fn main() -> Result<()> {
         } => {
             check_backup(&root_key, &backup)?;
             let promotion = keys::PublicKey::read(&promotion_key)?;
-            let line = promotion.reference();
             let fingerprint = promotion.fingerprint();
             let keys = feed::Keys {
-                root: root_key,
+                root_key,
                 promotion,
                 online: keys::PublicKey::read(&online_key)?,
             };
-            feed::start(&feed, &keys, days)?;
-            fs::write(&reference, line)?;
+            feed::start(&feed, &keys, &reference, days)?;
             println!("The promotion key is {fingerprint}");
         }
         Command::Promote {
             version,
             release,
             feed,
-            key,
+            signing: Signing { key, days },
             approve,
             publisher,
-            days,
         } => {
             let packed = Packed::read(&release, version)?;
             let publisher = publisher.as_deref();
@@ -194,10 +186,12 @@ fn main() -> Result<()> {
         Command::Withdraw {
             version,
             feed,
-            key,
-            days,
+            signing: Signing { key, days },
         } => feed.open()?.withdraw(version, &key, days)?,
-        Command::Renew { feed, key, days } => feed.open()?.renew(&key, days)?,
+        Command::Renew {
+            feed,
+            signing: Signing { key, days },
+        } => feed.open()?.renew(&key, days)?,
         Command::Publish { feed, key, days } => println!("{}", feed.open()?.publish(&key, days)?),
         Command::Check { feed } => println!("{}", feed.open()?.check()?),
     }
@@ -221,20 +215,19 @@ fn check_publisher(packed: &Packed, publisher: Option<&str>) -> Result<()> {
     Ok(())
 }
 
-/// Checks that the maintainer named the package they tested. Signing is never
-/// the default.
+/// Checks that the maintainer named the files they tested, by the checksums of
+/// all three. Signing is never the default.
 fn check_approval(packed: &Packed, approved: Option<&str>) -> Result<()> {
-    let Artifact { name, .. } = &packed.package;
-    let digest = packed.package.sha256();
+    let digest = packed.sums.sha256();
     match approved {
         None => bail!(
             "nothing is signed yet. If you tested exactly these files, approve them with\n  \
-             --approve {digest}\nIt has to be the SHA-256 of the {name} you tested."
+             --approve {digest}\nIt has to be the SHA-256 of the {SUMS} you tested them with."
         ),
         // Windows prints a digest in capitals.
         Some(approved) => ensure!(
             approved.eq_ignore_ascii_case(&digest),
-            "this {name} isn't the package you approved: its SHA-256 is {digest}"
+            "these aren't the files you approved: the SHA-256 of their {SUMS} is {digest}"
         ),
     }
     Ok(())

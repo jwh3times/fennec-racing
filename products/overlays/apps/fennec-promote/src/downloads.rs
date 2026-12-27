@@ -12,13 +12,13 @@ use crate::keys::{IDENTITY, NAMESPACE, SecretKey};
 use crate::packed::{Artifact, Packed, SUMS};
 
 const REPOSITORY: &str = env!("CARGO_PKG_REPOSITORY");
-const APPROVAL: &str = "release.json";
+const DESCRIPTION: &str = "release.json";
 const SIGNATURE: &str = "release.json.sig";
 const INSTRUCTIONS: &str = "INSTALL.md";
 
 /// Everything the website compares before it offers a download.
 #[derive(Serialize)]
-struct Approval<'a> {
+struct Description<'a> {
     repository: &'a str,
     product: &'a str,
     package: &'a str,
@@ -55,7 +55,7 @@ impl<'a> Download<'a> {
     }
 }
 
-/// Writes the signed approval and the instructions into the release's folder.
+/// Writes the signed description and the instructions into the release's folder.
 pub fn write(
     folder: &Path,
     packed: &Packed,
@@ -65,7 +65,7 @@ pub fn write(
     let release = &packed.release;
     let version = release.version.to_string();
     let tag = format!("overlays/v{version}");
-    let approval = Approval {
+    let description = Description {
         repository: REPOSITORY,
         product: "overlays",
         package: &release.package,
@@ -82,10 +82,10 @@ pub fn write(
         ],
         tag,
     };
-    let mut approval = serde_json::to_vec_pretty(&approval)?;
-    approval.push(b'\n');
-    fs::write(folder.join(SIGNATURE), key.sign_file(&approval))?;
-    fs::write(folder.join(APPROVAL), approval)?;
+    let mut description = serde_json::to_vec_pretty(&description)?;
+    description.push(b'\n');
+    fs::write(folder.join(SIGNATURE), key.sign_file(&description))?;
+    fs::write(folder.join(DESCRIPTION), description)?;
     fs::write(folder.join(INSTRUCTIONS), instructions(packed, publisher))?;
     Ok(())
 }
@@ -118,14 +118,14 @@ fn instructions(packed: &Packed, publisher: Option<&str>) -> String {
          `{SUMS}` shows that a download is whole. To check that Fennec Racing approved it too:\n\n\
          1. Get `release-key.txt` from somewhere other than this release:\n   \
          [where to find it]({REPOSITORY}/blob/main/products/overlays/docs/verifying-a-download.md).\n\
-         2. Put it in one folder with `{APPROVAL}`, `{SIGNATURE}` and your download, and run this\n   \
+         2. Put it in one folder with `{DESCRIPTION}`, `{SIGNATURE}` and your download, and run this\n   \
          there in PowerShell. It has to say `Good \"{NAMESPACE}\" signature`.\n\n\
          \x20  ```powershell\n\
          \x20  cmd /c \"ssh-keygen -Y verify -f release-key.txt -I {IDENTITY} -n {NAMESPACE} \
-         -s {SIGNATURE} < {APPROVAL}\"\n\
+         -s {SIGNATURE} < {DESCRIPTION}\"\n\
          \x20  ```\n\n\
          3. Run `Get-FileHash <file>` for your download. Its hash has to be the `sha256` that\n   \
-         `{APPROVAL}` gives for that file, and the `version` there has to be {version}. Capitals \
+         `{DESCRIPTION}` gives for that file, and the `version` there has to be {version}. Capitals \
          don't matter.\n"
     )
 }

@@ -1,5 +1,5 @@
 //! Plays the parts of an update that need a process of their own, for this
-//! crate's tests and `packaging/check-update.mjs`. It is never shipped.
+//! crate's tests and the packaging rehearsals. It is never shipped.
 //!
 //! ```text
 //! update-rehearsal promote <feed> <package> <version>
