@@ -139,9 +139,9 @@ and `cargo test --workspace --locked`. Capture the `--version` of
 `fennec-overlays.exe` and `fennec-cli.exe` through a pipe and compare with `VERSION`.
 
 To check the installer, the portable ZIP and updating, run `node packaging/pack.mjs`, then
-`node packaging/check-installer.mjs` and `node packaging/check-update.mjs`. The first and last need
-the .NET SDK. Both checks install and remove Fennec Overlays for the current user.
-`node packaging/check-promotion.mjs` rehearses promoting them, and installs nothing.
+`node packaging/check-installer.mjs` and `node packaging/check-update.mjs`. Both checks install and
+remove Fennec Overlays for the current user. `node packaging/check-promotion.mjs` rehearses promoting
+them, and installs nothing. All but `check-installer.mjs` need the .NET SDK.
 
 For the historical replay, run `fennec-cli check <tape>` on a recording made before the rename,
 and on its copy from `fennec-cli record --tape <tape> --out <new>`. Everything but the timings and

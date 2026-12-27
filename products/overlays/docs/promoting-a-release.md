@@ -66,7 +66,9 @@ replaced within its 365 days.
    digest of `SHA256SUMS.txt` itself. It stands for all three files.
 
    Part of the test is `node packaging/check-update.mjs`, with the four files in
-   `target/packaging/release/`. It needs `update-rehearsal` from a release build. When it passes it
+   `target/packaging/release/` of a checkout whose `VERSION` is the release's. It needs
+   `update-rehearsal` from a release build, and the .NET SDK with `dotnet tool restore` run in
+   `packaging/`. It won't start while Fennec Overlays is installed or iRacing runs. When it passes it
    leaves `UPDATE-CHECK.txt`, which has to stay with the files. `fennec-promote` doesn't check
    the [performance budget](ARCHITECTURE.md#performance-budget), which a release has to meet too.
 2. Get the feed's current folder from the server. An old copy could bring back a withdrawn release,

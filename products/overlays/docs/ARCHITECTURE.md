@@ -41,8 +41,8 @@
   ([telemetry service](https://github.com/jwh3times/RaceEngineerOverlays/issues/27)):
   - **The service runs on a thread in the app** and blocks on the sim's data-ready signal. It
     polls nothing on a timer, and doesn't wake while the sim publishes nothing. The settings files
-    are polled, on the app's main thread: every 250 ms it checks whether to stop and whether a
-    settings file was saved.
+    are polled, on the app's main thread: every 250 ms it checks whether to stop, whether a
+    settings file was saved and whether an update check is due or done.
   - **One snapshot per tick.** It holds the tick's `Telemetry`, the current `Arc<SessionInfo>`, the
     connection state, and derived state that is computed once for every widget.
   - **Widgets always read the newest snapshot** through a lock-free hand-off, so a slow widget
@@ -124,13 +124,14 @@ The convention: libraries go in `crates/<name>` as package `fennec-<name>`, and 
 | `crates/overlay` (`fennec-overlay`) | The runtime: a click-through window and DirectComposition surface on each monitor with a widget on it, and the `fennec-render` thread, woken by the service after each publish and paced on each swap chain's frame-latency waitable. It presents only the surfaces that are ready and have something to redraw, skipping, never waiting on, one that isn't, and draws nothing while its `Source` says not to (in `fennec-overlays`, while the sim isn't connected). Placement, `place::place`, is a pure function from the layout and the connected monitors to the surfaces, each widget's rectangle and the widgets skipped because their monitor isn't connected. The render thread counts each surface's presents and samples its DXGI frame statistics; `frames` tallies the frames each surface presented and showed, without allocating once a monitor is in the tally, and `Running::take_frames` hands the tally to the app. `place` and `frames` build on every platform, the runtime on Windows only. `spawn` takes a loader giving the `Settings`, the widgets with their places and the theme as a `Style` (a `None` keeps what the thread has). The render thread calls it at start, on `Running::reload`, and on a display change, heard by a hidden window even with no surface up, once the displays have been quiet for 250 ms; each time it places the widgets on the monitors connected then and rebuilds its surfaces. Depends on `fennec-ui`, never on a sim. Later: edit mode's mouse handling. | exists |
 | `crates/widgets` (`fennec-widgets`) | Every widget, one module each; Relative so far. Each builds a view from the service's `Snapshot` and draws it with `fennec-ui`. Depends on `fennec-model`, `fennec-service` and `fennec-ui`; never on a sim crate or on `fennec-overlay`. | exists |
 | `apps/fennec-overlays` (`fennec-overlays`) | The end-user app: wires the iRacing adapter, the service, the runtime and the widgets together, per-monitor DPI aware and below normal priority. It builds the widgets from the driver's layout file, `%APPDATA%\Fennec Racing\Overlays\layout.toml`, and draws them in the driver's theme file, `theme.toml` beside it, each copied from its default in `data/` (embedded in the exe) on first run. Before any default is written, `import.rs` copies a Race Engineer Overlays driver's files from `%APPDATA%\reo\`: both are copied beside their places, read back and parsed before either is moved into place, a move never replaces a file, and `import-complete` is written once nothing is left to copy. An old file that can't be read is held: its default is used but not written, and the next start tries again. Both are versioned TOML, checked by the same version check (`versioned.rs`). It reads them at start, on every display change, and when one is saved: the main thread's 250 ms check polls each file's modified time and length, and once a change has stayed the same for one poll, it calls `Running::reload`, so a save shows within about half a second. A file unchanged since it was last read isn't read again. A file it can't read or parse, or of a version it doesn't read, is logged and keeps the last value it gave, or its shipped default until one has been read. Hidden developer flags, `--tape <file> --speed N`, play a tape instead of the live sim (`--tape-after` and `--counters` time it for `packaging/check-update.mjs`). A windowless tray app: its notification-area icon opens the settings folder, checks for updates, switches automatic checks and quits (`updates.rs` runs [the updates](#updates), told by `sim.rs` whether a sim is connected, and `updates.toml` in the settings folder holds the switch), and two named mutexes, claimed in order before any file is opened (Race Engineer Overlays' `Local\reo-app`, then `Local\FennecRacing.Overlays`), keep it to one instance and never beside the old app, a second start printing "already running" and exiting. Everything written to stderr, by fennec-overlays and every crate it runs, goes through a pipe to its `fennec-log` thread, which stamps each line with the local time into `%LOCALAPPDATA%\Fennec Racing\Overlays\logs\fennec-overlays.log`, keeping the previous run's as `fennec-overlays.1.log`; about once a minute it logs a counters line (frames presented and shown per surface, CPU per thread, private memory). Started from a terminal, it writes there too and Ctrl+C stops it. It needs Windows 10 22H2 (build 19045) or Windows 11, and otherwise logs why and exits. The original repository's release zip carries it as `reo-app.exe` beside the CLI's `reo.exe`; the installer here ships them as `fennec-overlays.exe` and `fennec-cli.exe`. The names are settled as `fennec-overlays` and `fennec-cli`. | exists |
-| `crates/update` (`fennec-update`) | Trusted updates: `Updater::stage` downloads the newest package the maintainer approved, checked with TUF metadata from a root the app ships, and `Updater::install_on_exit` checks it again and hands it to Velopack's `Update.exe`, locked against changes until the updater ends. Full packages only. Its `testing` module is a signed feed on disk, and its `update-rehearsal` program plays the app for the tests and the `packaging/` rehearsals; neither ships. | exists |
-| `apps/fennec-promote` (`fennec-promote`) | The maintainer's [release promotion](promoting-a-release.md). It checks that a packed release's files are the ones the maintainer tested, are one build and are what the package's manifest says, signs the package's approval, and keeps the update feed, a folder of TUF metadata and approved packages, checking each publication as an installed copy would. From 1.0 every program needs the publisher's Windows signature. It never builds, uploads or ships. | exists |
+| `crates/update` (`fennec-update`) | Trusted updates: `Updater::stage` downloads the newest package the maintainer approved, checked with TUF metadata from a root the app ships, and `Updater::install_on_exit` checks it again and hands it to Velopack's `Update.exe`, locked against changes until the updater ends. Full packages only. Its `testing` module is a signed feed on disk and a web server for it, and its `update-rehearsal` program plays the app and the feed for the tests and the `packaging/` rehearsals; neither ships. | exists |
+| `apps/fennec-promote` (`fennec-promote`) | The maintainer's [release promotion](promoting-a-release.md). It checks that a packed release's files are the ones the maintainer tested, are one build, are what the package's manifest says and [can be updated later](#updates), signs the package's approval, and keeps the update feed, a folder of TUF metadata and approved packages, checking each publication as an installed copy would. From 1.0 every program needs the publisher's Windows signature. It never builds, uploads or ships. | exists |
 | `crates/lmudata`, `crates/lmu` | LMU's reader and adapter, mirroring iRacing's pair. | after 1.0 |
 | `crates/feed` | The optional localhost feed. | after 1.0 |
 
 `data/` holds the data files Fennec Overlays ships: the default layout (`layout.toml`), the
-default theme (`theme.toml`) and the updates' settings (`updates.toml`) so far, and later the car-to-manufacturer table and pit service times.
+default theme (`theme.toml`) and the updates' settings (`updates.toml`) so far, and later the
+car-to-manufacturer table and pit service times.
 `packaging/` makes the Velopack installer, the portable ZIP and the full update package. The programs
 have the C runtime linked in (`.cargo/config.toml`), so a driver needs nothing else installed. The app
 answers Velopack's install hooks itself and doesn't use the `velopack` crate, which by default
@@ -170,6 +171,8 @@ The emblem pack itself goes in its own repository.
   ZIP, never looks. It is a file, not part of the program, so that `packaging/check-update.mjs` can
   try the exact program being released against a feed of its own. It is no weaker: whoever can change
   it can change the program beside it.
+- **What it downloads and remembers** is in `%LOCALAPPDATA%\Fennec Racing\Overlays\updates\`, outside
+  the install folder, so uninstalling leaves it.
 - **`Update.exe` isn't updated.** An update leaves the installed one in place. If it ever needs a fix,
   drivers have to run the new installer, and the release's notes have to say so.
 - **A release has to pass `packaging/check-update.mjs`.** It leaves a record beside the files, and
@@ -261,10 +264,10 @@ map (2026-11-27 to 2026-12-07), which holds the decision behind each step.
 ### Release stages
 
 - **Alpha:** the `0.1.x` line, public and unsigned. It ends once a driver can install, update and
-  race with Relative and Standings. The slice that reaches that point runs the Bump command
-  (`docs/agents/releases.md`) to `0.2.0`.
-- **Beta:** from `0.2.0` to the last `0.x.y`, public and unsigned. Each widget slice opens the
-  next minor line with the Bump command.
+  race with Relative and Standings. The slice that reaches that point commits `0.2` in
+  `products/overlays/release-line` ([release settings](../../../docs/agents/releases.md#release-inputs)).
+- **Beta:** from `0.2.0` to the last `0.x.y`, public and unsigned. Each widget slice commits the
+  next minor line there.
 - **1.0:** the first official release, and the first one signed.
 - **One update channel** carries every install from alpha through beta to 1.0:
   - Every merge to `main` mints a tagged prerelease, which the updater ignores.
@@ -381,7 +384,7 @@ map (2026-11-27 to 2026-12-07), which holds the decision behind each step.
      ([the emblem decision](https://github.com/jwh3times/RaceEngineerOverlays/issues/32)): the
      car-to-manufacturer table in `data/`, the emblem pack in its own repository, pinned in
      `packaging/`, and the user's own folder.
-8. **Edit mode.** This slice ends the alpha and runs the Bump command to `0.2.0`.
+8. **Edit mode.** This slice ends the alpha and commits `0.2` in `release-line`.
    - **What it does:** move, resize, show and hide widgets, plus Standings' per-column settings.
    - **What it saves:** layouts, themes and profiles as data files.
    - **Preview:** placeholder data when no session is live.
@@ -431,7 +434,7 @@ widget order:
 
 ### 1.0
 
-- **The release:** run the Bump command to `1.0.0`, then promote a signed prerelease built after
+- **The release:** commit `1.0` in `release-line`, then promote a signed prerelease built after
   slice 20.
 - **The bar:** it passes `fennec-cli measure` on the full reference workload.
 - **The notes:** the README and release notes drop the unsigned-download text.

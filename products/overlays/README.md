@@ -77,7 +77,8 @@ to a newer version, quit the app, then run the new installer or replace the ZIP'
 works if an update can't be installed, as in a folder you can't write to.
 
 To uninstall, quit the app and remove **Fennec Overlays** in Windows' **Installed apps**, or delete
-the ZIP's folder. Your settings and logs stay, and installing again uses them.
+the ZIP's folder. Your settings and logs stay, as does a downloaded update, and installing again uses
+them.
 
 ### Coming from Race Engineer Overlays
 
@@ -107,9 +108,10 @@ Run iRacing in **borderless** or **windowed** mode. Exclusive fullscreen draws o
 window, overlays included, so Fennec Overlays can't show over it.
 
 `fennec-overlays` logs to `%LOCALAPPDATA%\Fennec Racing\Overlays\logs\fennec-overlays.log`, and
-keeps the previous run's log beside it as `fennec-overlays.1.log`. Don't attach either to a public
-bug report ([getting help](../../SUPPORT.md)). About once a minute the log gets a counters line:
-frames presented and shown on each monitor, the CPU each thread used, and private memory.
+keeps the previous run's log beside it as `fennec-overlays.1.log`. Don't attach either, or the
+updater's `update.log`, to a public bug report ([getting help](../../SUPPORT.md)). About once a minute
+the log gets a counters line: frames presented and shown on each monitor, the CPU each thread used,
+and private memory.
 
 `fennec-overlays` places its widgets from a layout file, `layout.toml` in its settings folder, which
 it copies from Race Engineer Overlays or writes from the shipped default on its first run. The file

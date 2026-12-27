@@ -60,8 +60,9 @@ node packaging/pack.mjs
 # Fennec Overlays is installed.
 node packaging/check-installer.mjs
 # Update portable copies and a real install with Velopack's updater, then clean up. Same conditions,
-# and iRacing closed. It draws a widget for about a minute. fennec-promote needs a pass.
-# Run it after changing crates/update, the app's start-up, packaging/ or the vpk version.
+# and iRacing closed. It draws a widget on the desktop now and then. fennec-promote needs a pass.
+# Run it after changing crates/update, the app's start-up or updates.rs, packaging/ or the vpk
+# version.
 node packaging/check-update.mjs
 # Rehearse promoting them with throwaway keys. Not in CI. It installs nothing. Run it after changing
 # apps/fennec-promote, packaging/ or the vpk version.
