@@ -38,6 +38,13 @@ impl Release {
         format!("{}-{}-{}.nupkg", self.package, self.version, self.kind)
     }
 
+    /// The full package that has this file name, if one does.
+    pub(crate) fn from_file_name(name: &str) -> Option<Self> {
+        let (_, version) = name.strip_suffix("-full.nupkg")?.split_once('-')?;
+        let release = Self::full(version.parse().ok()?);
+        (release.file_name() == name).then_some(release)
+    }
+
     /// What `target`'s approval says it is, if it says so in full.
     pub(crate) fn of(target: &Target) -> Option<Self> {
         let fields = target.custom.clone().into_iter().collect();

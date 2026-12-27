@@ -16,7 +16,7 @@ use std::os::windows::io::{AsRawHandle as _, FromRawHandle as _, OwnedHandle};
 use std::path::{Path, PathBuf, absolute};
 
 use windows::Win32::Foundation::{DUPLICATE_SAME_ACCESS, DuplicateHandle, HANDLE};
-use windows::Win32::Storage::FileSystem::FILE_SHARE_READ;
+use windows::Win32::Storage::FileSystem::{FILE_FLAG_DELETE_ON_CLOSE, FILE_SHARE_READ};
 use windows::Win32::System::Threading::{
     CREATE_NO_WINDOW, CREATE_SUSPENDED, CreateProcessW, GetCurrentProcess, PROCESS_INFORMATION,
     ResumeThread, STARTUPINFOW, TerminateProcess,
@@ -69,6 +69,17 @@ impl LockedPackage {
         updater.hold(&self.file)?;
         updater.resume()
     }
+}
+
+/// Checks that the driver can write to `folder`, which the updater has to do.
+pub fn check_writable(folder: &Path) -> io::Result<()> {
+    let probe = folder.join(format!("fennec-{}.tmp", std::process::id()));
+    OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .custom_flags(FILE_FLAG_DELETE_ON_CLOSE.0)
+        .open(probe)?;
+    Ok(())
 }
 
 /// A process that hasn't run yet. Dropped, it never does.

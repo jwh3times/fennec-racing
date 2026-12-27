@@ -33,12 +33,18 @@ pub fn open(folder: &Path) -> io::Result<File> {
     File::create(log)
 }
 
-/// The log folder, created if missing. It is outside the folder Velopack
+/// This app's folder in `%LOCALAPPDATA%`. It is outside the folder Velopack
 /// installs to and deletes, `%LOCALAPPDATA%\FennecRacing.Overlays\`.
-pub fn folder() -> anyhow::Result<PathBuf> {
+pub fn local_folder() -> anyhow::Result<PathBuf> {
     use anyhow::Context;
     let local = std::env::var_os("LOCALAPPDATA").context("LOCALAPPDATA is not set")?;
-    let folder = settings::folder_in(PathBuf::from(local)).join("logs");
+    Ok(settings::folder_in(PathBuf::from(local)))
+}
+
+/// The log folder, created if missing.
+pub fn folder() -> anyhow::Result<PathBuf> {
+    use anyhow::Context;
+    let folder = local_folder()?.join("logs");
     std::fs::create_dir_all(&folder).with_context(|| format!("creating {}", folder.display()))?;
     Ok(folder)
 }

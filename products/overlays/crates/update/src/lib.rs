@@ -11,11 +11,15 @@ use std::fs::{self, File};
 use std::io;
 use std::num::NonZeroU64;
 use std::path::PathBuf;
+use std::pin::pin;
+use std::time::Duration;
 
 use aws_lc_rs::digest::{Context, SHA256};
-use semver::Version;
+pub use semver::Version;
 use tough::schema::{Root, Signed};
-use tough::{Prefix, Repository, RepositoryLoader, TargetName};
+use tough::{
+    DefaultTransport, HttpTransportBuilder, Prefix, Repository, RepositoryLoader, TargetName,
+};
 use url::Url;
 
 #[cfg(windows)]
@@ -27,7 +31,18 @@ pub mod testing;
 use install::LockedPackage;
 pub use release::Release;
 
+/// How often an [`Updater`] at work asks whether to stop.
+const ASK: Duration = Duration::from_millis(100);
+
+/// How long the feed has to answer a connection.
+const CONNECT: Duration = Duration::from_secs(10);
+
+/// How long one file may take. A package is about 5 MB, so this is for the
+/// slowest connections.
+const FETCH: Duration = Duration::from_secs(10 * 60);
+
 /// What an [`Updater`] works with.
+#[derive(Clone, Debug)]
 pub struct Config {
     /// The trusted root metadata the app ships.
     pub root: Vec<u8>,
@@ -46,6 +61,9 @@ pub struct Config {
     pub install: PathBuf,
     /// Where Velopack's updater writes its log.
     pub log: PathBuf,
+    /// The file that says which package this install last restarted into, so
+    /// that one that can't be installed isn't tried at every start.
+    pub attempt: PathBuf,
 }
 
 /// What Velopack's updater does once it has installed the package.
@@ -71,6 +89,17 @@ pub enum Error {
     /// The staged package isn't the one approved any more.
     #[error("{} changed after it was downloaded", .0.display())]
     Changed(PathBuf),
+    /// It was told to stop before it had changed anything.
+    #[error("stopped, to go on another time")]
+    Stopped,
+    /// This install has already restarted to install this version, and is
+    /// still the old one.
+    #[error("{0} was handed to Velopack's updater before, and wasn't installed")]
+    TriedBefore(Version),
+    /// The driver can't write to the folder the app is installed in, and
+    /// Velopack's updater would ask for administrator rights.
+    #[error("{} can't be written to", .0.display())]
+    ReadOnly(PathBuf, #[source] io::Error),
     /// Velopack's updater couldn't be started.
     #[error("Velopack's updater couldn't be started")]
     UpdateExe(#[source] io::Error),
@@ -78,9 +107,41 @@ pub enum Error {
     Io(#[from] io::Error),
 }
 
+impl Error {
+    /// Whether what the feed offered was wrong, rather than out of reach or out
+    /// of date. Trying again later is all the others need.
+    pub fn is_refusal(&self) -> bool {
+        match self {
+            Self::Changed(_) => true,
+            Self::Unconfirmed(e) | Self::Download(e) => is_refused(e.as_ref()),
+            _ => false,
+        }
+    }
+}
+
+fn is_refused(error: &(dyn std::error::Error + 'static)) -> bool {
+    use tough::error::Error as E;
+    let mut causes = std::iter::successors(Some(error), |e| e.source());
+    causes.any(|cause| {
+        matches!(
+            cause.downcast_ref(),
+            Some(
+                E::HashMismatch { .. }
+                    | E::MaxSizeExceeded { .. }
+                    | E::ParseMetadata { .. }
+                    | E::SnapshotRoleMissing { .. }
+                    | E::VerifyMetadata { .. }
+                    | E::VerifyTrustedMetadata { .. }
+                    | E::VersionMismatch { .. }
+            )
+        )
+    })
+}
+
 /// Stages updates and installs them.
 pub struct Updater {
     config: Config,
+    stop: Box<dyn Fn() -> bool + Send + Sync>,
 }
 
 /// A package the feed approves, and what its bytes have to be.
@@ -93,14 +154,45 @@ struct Approved {
 
 impl Updater {
     pub fn new(config: Config) -> Self {
-        Self { config }
+        Self {
+            config,
+            stop: Box::new(|| false),
+        }
+    }
+
+    /// Gives up, with [`Error::Stopped`], soon after `stop` first answers
+    /// `true`. It is asked several times a second.
+    pub fn stopping_when(self, stop: impl Fn() -> bool + Send + Sync + 'static) -> Self {
+        Self {
+            stop: Box::new(stop),
+            ..self
+        }
+    }
+
+    /// The newest version waiting in the staging folder, above the installed
+    /// one. It may have been withdrawn since.
+    pub fn staged(&self) -> Option<Version> {
+        let entries = fs::read_dir(&self.config.staging).ok()?;
+        entries
+            .filter_map(|entry| Release::from_file_name(entry.ok()?.file_name().to_str()?))
+            .map(|release| release.version)
+            .filter(|version| *version > self.config.installed)
+            .max()
+    }
+
+    /// Lets a version that wasn't installed the last time be tried once more.
+    pub fn try_again(&self) -> io::Result<()> {
+        match fs::remove_file(&self.config.attempt) {
+            Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e),
+            _ => Ok(()),
+        }
     }
 
     /// Downloads the newest approved package above the installed version,
     /// unless it is here already, and answers its version. `None` means there
     /// is nothing to update to. Any other package staged before is deleted.
     pub fn stage(&self) -> Result<Option<Version>, Error> {
-        runtime()?.block_on(async {
+        self.run(async {
             let feed = self.refresh().await?;
             let approved = self.approved(&feed);
             self.clear_all_but(approved.as_ref())?;
@@ -108,6 +200,7 @@ impl Updater {
                 return Ok(None);
             };
             if !self.is_staged(&approved)? {
+                self.clear_all_but(None)?;
                 // It is written under another name, and only takes its own
                 // once its length and digest match.
                 feed.save_target(&approved.name, &self.config.staging, Prefix::None)
@@ -124,9 +217,12 @@ impl Updater {
     ///
     /// Answers the version handed over. `None` means the newest approved
     /// package isn't staged, as when the staged one has been withdrawn.
+    ///
+    /// With [`Then::Restart`] it does this once for each version, because the
+    /// updater starts the old one again if it fails.
     #[cfg(windows)]
     pub fn install_on_exit(&self, then: Then) -> Result<Option<Version>, Error> {
-        let feed = runtime()?.block_on(self.refresh())?;
+        let feed = self.run(self.refresh())?;
         let Some(approved) = self.approved(&feed) else {
             return Ok(None);
         };
@@ -139,21 +235,76 @@ impl Updater {
         if !approved.matches(package.file())? {
             return Err(Error::Changed(path));
         }
-        package
-            .install_on_exit(&self.config.install, &self.config.log, then)
-            .map_err(Error::UpdateExe)?;
+        install::check_writable(&self.config.install)
+            .map_err(|e| Error::ReadOnly(self.config.install.clone(), e))?;
+        if (self.stop)() {
+            return Err(Error::Stopped);
+        }
+        if then == Then::Restart {
+            self.record_attempt(&approved.version)?;
+        }
+        let started = package.install_on_exit(&self.config.install, &self.config.log, then);
+        if let Err(e) = started {
+            if then == Then::Restart {
+                self.try_again()?;
+            }
+            return Err(Error::UpdateExe(e));
+        }
         Ok(Some(approved.version))
+    }
+
+    /// Notes that this install is about to restart into `version`, or refuses if
+    /// it has before.
+    #[cfg(windows)]
+    fn record_attempt(&self, version: &Version) -> Result<(), Error> {
+        let install = std::path::absolute(&self.config.install)?;
+        let attempt = format!("{version}\n{}\n", install.display());
+        match fs::read(&self.config.attempt) {
+            Ok(last) if last == attempt.as_bytes() => {
+                return Err(Error::TriedBefore(version.clone()));
+            }
+            Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e.into()),
+            _ => {}
+        }
+        if let Some(folder) = self.config.attempt.parent() {
+            fs::create_dir_all(folder)?;
+        }
+        Ok(fs::write(&self.config.attempt, attempt)?)
+    }
+
+    /// Does `work`, unless it is told to stop first.
+    fn run<T>(&self, work: impl Future<Output = Result<T, Error>>) -> Result<T, Error> {
+        let runtime = runtime()?;
+        let done = runtime.block_on(async {
+            let mut work = pin!(work);
+            loop {
+                if (self.stop)() {
+                    return Err(Error::Stopped);
+                }
+                if let Ok(done) = tokio::time::timeout(ASK, work.as_mut()).await {
+                    return done;
+                }
+            }
+        });
+        // Looking up the feed's address can't be called off, and can take a
+        // while. Dropping the runtime would wait for it.
+        runtime.shutdown_background();
+        done
     }
 
     /// The feed's current approval.
     async fn refresh(&self) -> Result<Repository, Error> {
         fs::create_dir_all(&self.config.trust)?;
         let root = self.root()?;
+        let http = HttpTransportBuilder::new()
+            .connect_timeout(CONNECT)
+            .timeout(FETCH);
         RepositoryLoader::new(
             &root,
             self.config.metadata.clone(),
             self.config.targets.clone(),
         )
+        .transport(DefaultTransport::new_with_http_settings(http))
         .datastore(&self.config.trust)
         .load()
         .await
@@ -263,6 +414,6 @@ fn root_version(root: &[u8]) -> Option<NonZeroU64> {
 
 fn runtime() -> io::Result<tokio::runtime::Runtime> {
     tokio::runtime::Builder::new_current_thread()
-        .enable_time()
+        .enable_all()
         .build()
 }

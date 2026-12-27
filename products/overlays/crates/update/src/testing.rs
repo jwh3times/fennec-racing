@@ -1,6 +1,6 @@
-//! An update feed on disk, signed with keys made for the test, for this
-//! crate's and `fennec-promote`'s tests and the packaging rehearsals. Nothing here touches a real key,
-//! and nothing it signs is trusted by a shipped app.
+//! An update feed on disk, signed with keys made for the test, and a web server
+//! for it, for this workspace's tests and the packaging rehearsals. Nothing here
+//! touches a real key, and nothing it signs is trusted by a shipped app.
 //!
 //! It panics on any failure: a feed that can't be made is a broken test.
 
@@ -20,6 +20,10 @@ use tough::schema::{KeyHolder, RoleKeys, RoleType, Root, Target};
 use url::Url;
 
 use crate::Release;
+
+mod server;
+
+pub use server::{Manner, Server};
 
 /// How long metadata lasts unless a test says otherwise.
 const FRESH: Duration = Duration::from_secs(24 * 60 * 60);
