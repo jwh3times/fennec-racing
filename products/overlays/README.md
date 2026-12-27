@@ -55,7 +55,8 @@ The alpha isn't signed (signing starts with 1.0), so Windows treats the download
 - **Smart App Control**, where it is on, blocks Fennec Overlays. Turning it off is your decision.
 - **`SHA256SUMS.txt`**, made beside the installer and the ZIP, verifies them. In PowerShell,
   `(Get-FileHash <file>).Hash.ToLower()` prints a file's SHA-256, which must match its line in
-  `SHA256SUMS.txt`.
+  `SHA256SUMS.txt`. Once there are published downloads, you can also
+  [check who approved one](docs/verifying-a-download.md).
 
 There are no automatic updates yet: to move to a newer version, quit the app, then run the new
 installer or replace the ZIP's folder.
@@ -159,7 +160,10 @@ cargo build --workspace --release --locked
 node packaging/pack.mjs               # the installer, the ZIP and SHA256SUMS.txt, in target/packaging/release
 node packaging/check-installer.mjs    # installs, uninstalls and reinstalls it on this PC, then cleans up
 node packaging/check-update.mjs       # updates copies of it and a real install, then cleans up
+node packaging/check-promotion.mjs    # promotes it with throwaway keys in a scratch folder
 ```
+
+[Promoting a release](docs/promoting-a-release.md) is how the maintainer offers one to users.
 
 ## Contributing
 

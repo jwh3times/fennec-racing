@@ -32,7 +32,8 @@ its tags. The default baseline is the unified gate merge after planning and both
    on every retry. The default baseline is `c6f9bb36f26f606747e9c0dfdbaf173a9cee7d22`.
 2. Stage each validated build's files directly under `.git/rehearsal/staged/<tag>/<sha>/`.
    Keep these inputs immutable and available for repair. For example, the first Overlays
-   tag is `overlays/v0.1.0`. Reserve `CHANGELOG.md` and `deployment.json` for the coordinator.
+   tag is `overlays/v0.1.0`, with the installer, portable ZIP, full package and
+   `SHA256SUMS.txt` that `products/overlays/packaging/pack.mjs` makes. Reserve `CHANGELOG.md` and `deployment.json` for the coordinator.
 3. Run `node scripts/release.mjs publish <baseline-sha> scripts/rehearsal.mjs [dependabot-sha ...]`.
    Check the local tags and `.git/rehearsal/published/<tag>/` for the release notes, assets
    and Insights deployment receipt. This simulates deployment locally. A publisher module
@@ -41,3 +42,6 @@ its tags. The default baseline is the unified gate merge after planning and both
    missing files and skips recorded deployments. Concurrent invocations sharing a Git
    directory fail while the lock is held. After a hard stop, verify no coordinator is
    running before removing the empty `release.lock` directory in the common Git directory.
+
+A published Overlays release is a prerelease. Installed copies are offered it only after the
+maintainer [promotes those same files](../../products/overlays/docs/promoting-a-release.md).

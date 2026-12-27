@@ -189,13 +189,23 @@ _Avoid_: live widget, realtime widget
 ### Releases
 
 **Promoted release**:
-A release the maintainer marks as full, so the updater offers it to users.
+A release the maintainer has approved, so it is offered as an update and as a download.
 _Avoid_: stable, production
 
 **Approval**:
 The maintainer's signed statement that one exact package is a promoted release. An installed copy
 updates only to a package with a current one, and withdrawing it stops further installs.
 _Avoid_: signature (for the approval as a whole), authorization
+
+**Update feed**:
+The approvals and approved packages that installed copies read, kept apart from the website's
+downloads.
+_Avoid_: channel (Velopack's word for a stream of releases), update server
+
+**Root**:
+The signed file every copy ships with, which says whose approvals to believe. Its key is kept
+offline.
+_Avoid_: certificate (Windows' signatures have those)
 
 **Alpha**:
 Fennec Overlays' first public stage, unsigned, which ends once a driver can install, update and

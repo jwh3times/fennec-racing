@@ -62,6 +62,9 @@ node packaging/check-installer.mjs
 # Update portable copies and a real install with Velopack's updater, then clean up. Same conditions.
 # Run it after changing crates/update, the app's start-up, packaging/ or the vpk version.
 node packaging/check-update.mjs
+# Rehearse promoting them with throwaway keys. Not in CI. It installs nothing. Run it after changing
+# apps/fennec-promote, packaging/ or the vpk version.
+node packaging/check-promotion.mjs
 ```
 
 `rust-toolchain.toml` pins the compiler (Rust 1.100, the same as `rust-version` in `Cargo.toml`);
@@ -107,12 +110,17 @@ tests with `node --test scripts/check-cargo-version.test.mjs`. Use the
   one instance at a time; it logs everything written to stderr, with a counters line about once a
   minute, to `%LOCALAPPDATA%\Fennec Racing\Overlays\logs\`.
 - `apps/fennec-cli`: developer CLI (`fennec-cli`).
+- `apps/fennec-promote`: the maintainer's release promotion (`fennec-promote`), never shipped: signs
+  the approval of one tested package and keeps the update feed
+  ([the procedure](docs/promoting-a-release.md)). Never run it with real keys, and never write a
+  private key inside a checkout. Its tests make their own.
 - `data/`: the data files Fennec Overlays ships, embedded in `fennec-overlays`: the default layout
   (`layout.toml`) and the default theme (`theme.toml`), each copied to the driver's settings folder
   on first run, unless the driver's own was copied from Race Engineer Overlays.
 - `packaging/`: `pack.mjs`, which makes the Velopack installer and the portable ZIP with the `vpk`
-  version pinned in `dotnet-tools.json`, `check-installer.mjs`, which tries them out, and
-  `check-update.mjs`, which checks that only an approved package is ever installed. The package ID,
+  version pinned in `dotnet-tools.json`, `check-installer.mjs`, which tries them out,
+  `check-update.mjs`, which checks that only an approved package is ever installed, and
+  `check-promotion.mjs`, which checks that they can be promoted. The package ID,
   `FennecRacing.Overlays`, is permanent.
 - `docs/`: architecture, numbered decisions and dated research.
 - `assets/brand/favicon.ico`: the embedded tray icon for this snapshot.
