@@ -59,7 +59,8 @@ node packaging/pack.mjs
 # Install, uninstall and reinstall them on this PC, then clean up. Not in CI. It won't start where
 # Fennec Overlays is installed.
 node packaging/check-installer.mjs
-# Update portable copies and a real install with Velopack's updater, then clean up. Same conditions.
+# Update portable copies and a real install with Velopack's updater, then clean up. Same conditions,
+# and iRacing closed. It draws a widget for about a minute. fennec-promote needs a pass.
 # Run it after changing crates/update, the app's start-up, packaging/ or the vpk version.
 node packaging/check-update.mjs
 # Rehearse promoting them with throwaway keys. Not in CI. It installs nothing. Run it after changing
@@ -100,13 +101,15 @@ tests with `node --test scripts/check-cargo-version.test.mjs`. Use the
   surface presents and shows (`frames`). Depends on `crates/ui`, never on a sim.
 - `crates/update`: trusted updates: downloads the package approved in signed (TUF) metadata, checks
   it again and hands it, locked, to Velopack's `Update.exe`, which checks nothing itself. Full
-  packages only. The caller chooses the staging folder: never use Velopack's `packages`. Not
-  connected to the app yet. Its public `testing` module and `update-rehearsal` program are for tests
+  packages only. The caller chooses the staging folder: never use Velopack's `packages`. The app's
+  `updates.rs` decides when it runs. Its public `testing` module and `update-rehearsal` program are for tests
   and the `packaging/` rehearsals.
 - `apps/fennec-overlays`: the end-user app (`fennec-overlays`): wires the adapter (or a tape, for
   development), the service, the overlay runtime and the widgets together, and reads the driver's
   layout and theme files from `%APPDATA%\Fennec Racing\Overlays\`, again whenever one is saved. On
-  its first run `import.rs` copies them from Race Engineer Overlays' folder. A windowless tray app,
+  its first run `import.rs` copies them from Race Engineer Overlays' folder. `updates.rs` checks for
+  updates, downloads them and installs them at the next start, and does nothing while `sim.rs` says
+  a sim is connected or may be. A windowless tray app,
   one instance at a time; it logs everything written to stderr, with a counters line about once a
   minute, to `%LOCALAPPDATA%\Fennec Racing\Overlays\logs\`.
 - `apps/fennec-cli`: developer CLI (`fennec-cli`).
@@ -115,8 +118,10 @@ tests with `node --test scripts/check-cargo-version.test.mjs`. Use the
   ([the procedure](docs/promoting-a-release.md)). Never run it with real keys, and never write a
   private key inside a checkout. Its tests make their own.
 - `data/`: the data files Fennec Overlays ships, embedded in `fennec-overlays`: the default layout
-  (`layout.toml`) and the default theme (`theme.toml`), each copied to the driver's settings folder
-  on first run, unless the driver's own was copied from Race Engineer Overlays.
+  (`layout.toml`), the default theme (`theme.toml`) and the updates' settings (`updates.toml`), each
+  copied to the driver's settings folder on first run, unless the driver's own was copied from Race
+  Engineer Overlays. From the launch on, also the feed's `root.json`, which `pack.mjs` puts beside
+  the app. Without it a build never updates itself.
 - `packaging/`: `pack.mjs`, which makes the Velopack installer and the portable ZIP with the `vpk`
   version pinned in `dotnet-tools.json`, `check-installer.mjs`, which tries them out,
   `check-update.mjs`, which checks that only an approved package is ever installed, and

@@ -38,7 +38,8 @@ Treat shared memory, session text, telemetry files and uploads as untrusted.
 Overlays must validate lengths and offsets before copying data. Reject
 truncated recordings and sanitize session text before using it in filenames.
 The Overlays core opens no network sockets and needs no elevation or account.
-Network access for the planned updater stays separate from the core.
+The app's only network access is its updater, which reads the signed update feed
+and never runs during a session.
 The pinned Overlays release process produces unsigned binaries. Do not assume
 those downloads carry a publisher signature.
 

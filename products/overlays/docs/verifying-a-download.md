@@ -1,7 +1,7 @@
 # Verifying a download
 
-How to check a Fennec Overlays installer or ZIP before you run it. There are no automatic updates yet,
-so check each version you download.
+How to check a Fennec Overlays installer or ZIP before you run it. Once it is installed, it checks its
+own updates.
 
 **There is nothing to verify yet.** No release has been promoted, and the release key hasn't been
 made. When it has, this page will show its fingerprint.

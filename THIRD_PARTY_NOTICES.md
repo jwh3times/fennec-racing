@@ -74,6 +74,9 @@ The Fennec Overlays installer, portable ZIP and update package contain programs 
 [Velopack](https://github.com/velopack/velopack) (MIT). Its license is in
 `products/overlays/packaging/VELOPACK-LICENSE.txt`, and each package carries a copy.
 
+The programs are also built from Rust crates. `products/overlays/packaging/pack.mjs` gathers their
+licenses into the `THIRD-PARTY-NOTICES.txt` that each package carries.
+
 ## Community guidelines
 
 The [code of conduct](CODE_OF_CONDUCT.md) retains the Contributor Covenant
