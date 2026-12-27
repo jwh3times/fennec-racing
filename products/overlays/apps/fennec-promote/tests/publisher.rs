@@ -20,6 +20,26 @@ fn signed() -> Vec<u8> {
     fs::read(format!(r"{windows}\System32\csrss.exe")).unwrap()
 }
 
+/// A program of Edge's, which comes with Windows, with its signature's timestamp
+/// hidden. The signature doesn't cover the timestamp, so it stays valid for as
+/// long as its certificate. [`signed`] won't do: Windows also lists that
+/// program in a catalogue, which has a timestamp of its own.
+fn signed_without_timestamp() -> Vec<u8> {
+    /// What marks a timestamp in a signature: 1.3.6.1.4.1.311.3.3.1.
+    const MARK: &[u8] = b"\x06\x0a\x2b\x06\x01\x04\x01\x82\x37\x03\x03\x01";
+    let programs = std::env::var("ProgramFiles(x86)").unwrap();
+    let edge = format!(r"{programs}\Microsoft\Edge\Application\msedge_proxy.exe");
+    let mut program = fs::read(edge).unwrap();
+    let marks: Vec<usize> = (0..program.len() - MARK.len())
+        .filter(|&at| program[at..].starts_with(MARK))
+        .collect();
+    assert!(!marks.is_empty(), "Edge's signature has no timestamp");
+    for at in marks {
+        program[at + MARK.len() - 1] = 0x7f;
+    }
+    program
+}
+
 /// A release whose every program is signed.
 fn release(version: &str) -> Release {
     let mut release = Release::new(version);
@@ -163,6 +183,27 @@ fn a_program_changed_since_it_was_signed_is_refused() {
     ));
 
     let reason = "signature HashMismatch, timestamp True, signer \"Microsoft Windows Publisher\"";
+    assert!(why.contains(reason), "{why}");
+}
+
+/// Without a timestamp a signature ends with its certificate, so Windows would
+/// come to refuse a release that was fine when it was promoted.
+#[test]
+fn a_signature_without_a_timestamp_is_refused() {
+    let desk = Desk::with_feed();
+    let mut release = release("1.0.0");
+    let program = signed_without_timestamp();
+    for (name, contents) in &mut release.app {
+        if name.ends_with(".exe") {
+            contents.clone_from(&program);
+        }
+    }
+    write(&desk, &mut release);
+
+    let digest = desk.approval();
+    let why = desk.refuse(&promote(&desk, "1.0.0", &digest, "Microsoft Corporation"));
+
+    let reason = "timestamp False, signer \"Microsoft Corporation\"";
     assert!(why.contains(reason), "{why}");
 }
 
