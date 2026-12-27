@@ -16,7 +16,7 @@ use serde::{Deserialize, Serialize};
 use tough::editor::RepositoryEditor;
 use tough::editor::signed::SignedRole;
 use tough::key_source::{KeySource, LocalKeySource};
-use tough::schema::{KeyHolder, RoleKeys, RoleType, Root, Target};
+use tough::schema::{KeyHolder, RoleKeys, RoleType, Root, Signed, Snapshot, Target, Timestamp};
 use url::Url;
 
 use crate::Release;
@@ -152,6 +152,32 @@ impl Feed {
         self.save();
     }
 
+    /// Publishes with `change` made to the snapshot, signed with the right key,
+    /// as only a broken signing job would.
+    pub fn publish_snapshot(&mut self, change: impl FnOnce(&mut Snapshot)) {
+        self.publish();
+        let root: Signed<Root> = read(&self.root_file());
+        let holder = KeyHolder::Root(root.signed);
+        let keys = self.keys(&[ONLINE]);
+        let random = SystemRandom::new();
+
+        let version = self.state.version;
+        let file = self.metadata().join(format!("{version}.snapshot.json"));
+        let mut snapshot: Signed<Snapshot> = read(&file);
+        change(&mut snapshot.signed);
+        let signed = block_on(SignedRole::new(snapshot.signed, &holder, &keys, &random));
+        fs::write(file, signed.unwrap().buffer()).unwrap();
+
+        // It gave the digest of the snapshot as it was, which it needn't.
+        let file = self.metadata().join("timestamp.json");
+        let mut timestamp: Signed<Timestamp> = read(&file);
+        let named = timestamp.signed.meta.get_mut("snapshot.json").unwrap();
+        named.length = None;
+        named.hashes = None;
+        let signed = block_on(SignedRole::new(timestamp.signed, &holder, &keys, &random));
+        fs::write(file, signed.unwrap().buffer()).unwrap();
+    }
+
     /// Replaces the key that signs the timestamp and snapshot, in a new root.
     /// The next publication uses it.
     pub fn change_online_key(&mut self) {
@@ -244,6 +270,10 @@ impl Feed {
 /// The time `lasts` from now, as RFC 3339.
 fn after(lasts: Duration) -> String {
     (jiff::Timestamp::now() + lasts).to_string()
+}
+
+fn read<T: serde::de::DeserializeOwned>(file: &Path) -> T {
+    serde_json::from_slice(&fs::read(file).unwrap()).unwrap()
 }
 
 fn hex(bytes: &[u8]) -> String {

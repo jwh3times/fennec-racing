@@ -11,6 +11,8 @@ use super::*;
 
 const MINUTE: Duration = Duration::from_secs(60);
 const HOUR: Duration = Duration::from_secs(60 * 60);
+/// How long a sim has to have been gone, as the driver is told.
+const A_WHILE: Duration = Duration::from_secs(30);
 
 /// A PC with 0.1.0 installed, whose feed approves nothing yet.
 struct Pc {
@@ -191,6 +193,18 @@ fn an_update_is_downloaded_silently_and_installed_at_the_next_start() {
     assert_eq!(pc.run(&mut pc.start()), restart("0.2.0"));
 }
 
+/// The first look can come before the sim has been looked for.
+#[test]
+fn an_update_is_still_installed_when_the_sim_is_looked_for_late() {
+    let pc = Pc::with_update_waiting();
+    let mut app = pc.launch();
+    assert_eq!(pc.run(&mut app), []);
+
+    app.sim.heard(Poll::Disconnected);
+
+    assert_eq!(pc.run(&mut app), restart("0.2.0"));
+}
+
 #[test]
 fn it_checks_again_every_four_hours() {
     let mut pc = Pc::new();
@@ -254,7 +268,7 @@ fn a_session_stops_a_download_which_goes_on_once_it_has_been_over_a_while() {
 
     app.sim.heard(Poll::Disconnected);
     pc.run(&mut app);
-    pc.now += SETTLE - Duration::from_secs(1);
+    pc.now += A_WHILE - Duration::from_secs(1);
     pc.run(&mut app);
     assert_eq!(pc.requests(), before, "it may only be changing sessions");
     pc.now += Duration::from_secs(1);
@@ -291,7 +305,7 @@ fn a_check_waits_a_while_after_a_session_that_came_and_went() {
     pc.run(&mut app);
     assert_eq!(pc.requests(), before, "it may only be changing sessions");
     pc.promote("0.2.0");
-    pc.now += SETTLE;
+    pc.now += A_WHILE;
     pc.run(&mut app);
     assert!(pc.is_staged("0.2.0"));
 }
@@ -311,7 +325,7 @@ fn a_check_the_driver_asked_for_goes_on_after_a_session_stops_it() {
 
     app.sim.heard(Poll::Disconnected);
     pc.run(&mut app);
-    pc.now += SETTLE;
+    pc.now += A_WHILE;
     assert_told(&pc.run(&mut app), "Version 0.2.0 is ready");
 }
 
@@ -345,6 +359,26 @@ fn an_update_nobody_asked_for_is_left_alone_once_automatic_checks_are_off() {
     assert_eq!(pc.requests(), before);
 }
 
+/// Asking for one version isn't asking for the next.
+#[test]
+fn an_update_found_by_itself_after_the_one_asked_for_is_left_alone_too() {
+    let mut pc = Pc::with_update();
+    pc.automatic = false;
+    let mut app = pc.start();
+    app.updates.check_now();
+    assert_told(&pc.run(&mut app), "Version 0.2.0 is ready");
+    pc.promote("0.3.0");
+    pc.automatic = true;
+    pc.now += 4 * HOUR;
+    assert_eq!(pc.run(&mut app), []);
+    assert!(pc.is_staged("0.3.0"));
+    drop(app);
+
+    pc.automatic = false;
+
+    assert_eq!(pc.run(&mut pc.start()), []);
+}
+
 #[test]
 fn turning_automatic_checks_off_stops_one_that_is_running() {
     let mut pc = Pc::with_update();
@@ -369,7 +403,7 @@ fn a_check_asked_for_during_a_session_waits_until_it_ends() {
     assert_eq!(pc.run(&mut app), []);
     assert_eq!(pc.requests(), 0, "it may only be changing sessions");
 
-    pc.now += SETTLE;
+    pc.now += A_WHILE;
     assert_told(&pc.run(&mut app), "newest version");
     assert_eq!(app.updates.status(), Status::Idle);
 }
@@ -406,6 +440,32 @@ fn quitting_just_before_the_restart_installs_nothing() {
 
     // It would say so if it had been handed over before.
     assert_eq!(pc.run(&mut pc.start()), restart("0.2.0"));
+}
+
+#[test]
+fn quitting_does_not_wait_for_a_download() {
+    let pc = Pc::with_update();
+    let mut app = pc.start();
+    pc.run_into_a_stall(&mut app);
+
+    let quit = Instant::now();
+    drop(app);
+
+    // The server is quiet for 20 seconds.
+    assert!(quit.elapsed() < Duration::from_secs(10));
+}
+
+/// Nothing failed, so there is nothing to tell once it is over.
+#[test]
+fn a_session_that_starts_while_an_update_is_confirmed_is_not_a_failure() {
+    let pc = Pc::with_update_waiting();
+    let mut app = pc.start();
+    assert_eq!(app.updates.poll(pc.now, pc.automatic), None);
+    app.sim.heard(Poll::Unchanged);
+    assert_eq!(pc.run(&mut app), []);
+
+    app.sim.heard(Poll::Disconnected);
+    assert_eq!(pc.run(&mut app), []);
 }
 
 #[test]
@@ -487,7 +547,8 @@ fn a_failed_install_is_mentioned_and_not_repeated_until_asked() {
     assert_eq!(pc.run(&mut pc.start()), restart("0.2.0"));
 
     let mut app = pc.start();
-    assert_told(&pc.run(&mut app), "couldn't be installed");
+    let expected = "Version 0.2.0 couldn't be installed. Choose Check for updates";
+    assert_told(&pc.run(&mut app), expected);
     app.updates.check_now();
     assert_told(&pc.run(&mut app), "Version 0.2.0 is ready");
     drop(app);

@@ -195,6 +195,22 @@ fn a_version_that_did_not_install_is_not_restarted_into_again() {
     assert!(matches!(result, Err(Error::UpdateExe(_))), "{result:.200?}");
 }
 
+/// As an installed copy and an unpacked ZIP, which keep their state together.
+#[test]
+fn a_version_that_did_not_install_in_one_folder_is_tried_in_another() {
+    let pc = pc("two-copies");
+    hand_over(&pc, &["--restart"]);
+    let_it_install(&pc);
+    wait_for_the_updater(&pc);
+    let other = pc.folder.join("other-copy");
+    fs::create_dir(&other).unwrap();
+
+    let result = pc.updater_of(other).install_on_exit(Then::Restart);
+
+    // Reaches the next check, having no updater to start.
+    assert!(matches!(result, Err(Error::UpdateExe(_))), "{result:.200?}");
+}
+
 /// As when a live session starts while the approval is being fetched.
 #[test]
 fn nothing_is_handed_over_once_told_to_stop() {

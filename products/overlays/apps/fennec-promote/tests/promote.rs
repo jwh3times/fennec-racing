@@ -93,6 +93,7 @@ fn a_release_that_would_not_get_the_next_one_is_refused() {
     for (what, feed, root) in [
         ("another root", real, &other),
         ("another feed", "http://127.0.0.1:8080/", &ours),
+        ("a feed inside it", &format!("{real}beta/"), &ours),
     ] {
         let mut release = desk.release("0.2.0");
         release.update_from(feed, root);

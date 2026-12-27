@@ -143,3 +143,47 @@ fn wrong_keys_are_a_refusal() {
 
     assert!(error.is_refusal(), "{error:?}");
 }
+
+/// Puts something wrong with a feed, or with the root the app ships.
+type Spoil = fn(&mut Pc);
+
+/// Each is a different thing to get wrong. The name is `tough`'s for it.
+#[test]
+fn a_feed_that_makes_no_sense_is_a_refusal() {
+    let cases: [(&str, Spoil); 5] = [
+        ("ParseMetadata", |pc| pc.feed.replay(b"not metadata")),
+        ("MaxSizeExceeded", |pc| {
+            for file in std::fs::read_dir(pc.feed.targets()).unwrap() {
+                std::fs::write(file.unwrap().path(), [7; 300_000]).unwrap();
+            }
+        }),
+        ("VerifyTrustedMetadata", |pc| {
+            let root = String::from_utf8(pc.trusted_root.clone()).unwrap();
+            let changed = root.replace("\"version\": 1", "\"version\": 2");
+            assert_ne!(changed, root);
+            pc.trusted_root = changed.into_bytes();
+        }),
+        ("VersionMismatch", |pc| {
+            pc.feed.publish_snapshot(|snapshot| {
+                snapshot.version = snapshot.version.checked_add(1).unwrap();
+            });
+        }),
+        ("SnapshotRoleMissing", |pc| {
+            pc.feed.publish_snapshot(|snapshot| {
+                let more = snapshot.meta["targets.json"].clone();
+                snapshot.meta.insert("more.json".to_owned(), more);
+            });
+            pc.updater().stage().unwrap();
+            pc.feed.publish();
+        }),
+    ];
+    for (kind, spoil) in cases {
+        let mut pc = pc("spoiled");
+        spoil(&mut pc);
+
+        let error = pc.updater().stage().unwrap_err();
+
+        assert!(format!("{error:?}").contains(kind), "{kind}: {error:?}");
+        assert!(error.is_refusal(), "{kind}");
+    }
+}

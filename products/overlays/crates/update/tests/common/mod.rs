@@ -52,6 +52,11 @@ impl Pc {
 
     /// An updater as the installed app would make one, each time it starts.
     pub fn updater(&self) -> Updater {
+        self.updater_of(self.install())
+    }
+
+    /// The same, for a copy of the app installed in `install`.
+    pub fn updater_of(&self, install: PathBuf) -> Updater {
         let (metadata, targets) = match &self.server {
             Some(server) => (
                 server.url().join("metadata/").unwrap(),
@@ -66,7 +71,7 @@ impl Pc {
             installed: version("0.1.0"),
             trust: self.trust(),
             staging: self.staging(),
-            install: self.install(),
+            install,
             log: self.folder.join("update.log"),
             attempt: self.folder.join("attempt"),
         })
