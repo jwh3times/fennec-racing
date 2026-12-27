@@ -122,7 +122,8 @@ tests with `node --test scripts/check-cargo-version.test.mjs`. Use the
   `check-update.mjs`, which checks that only an approved package is ever installed, and
   `check-promotion.mjs`, which checks that they can be promoted. The package ID,
   `FennecRacing.Overlays`, is permanent.
-- `docs/`: architecture, numbered decisions and dated research.
+- `docs/`: architecture, the maintainer's promotion procedure, how a driver checks a download,
+  numbered decisions and dated research.
 - `assets/brand/favicon.ico`: the embedded tray icon for this snapshot.
 - `tapes/`: ignored local recordings for manual validation. Use synthetic
   data in tests and never commit recordings.

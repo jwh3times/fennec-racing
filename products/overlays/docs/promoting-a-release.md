@@ -62,7 +62,8 @@ replaced within its 365 days.
 
 1. Download the prerelease's installer, ZIP, `.nupkg` and `SHA256SUMS.txt` into one folder, and test
    those files. On the PC you tested on, compare `Get-FileHash *` with `SHA256SUMS.txt`, then note the
-   digest of `SHA256SUMS.txt` itself. It stands for all three files.
+   digest of `SHA256SUMS.txt` itself. It stands for all three files. `fennec-promote` doesn't check
+   the [performance budget](ARCHITECTURE.md#performance-budget), which a release has to meet too.
 2. Get the feed's current folder from the server. An old copy could bring back a withdrawn release,
    so the key refuses one.
 3. Approve those files by that digest. Without `--approve` nothing is signed.
@@ -106,10 +107,12 @@ would refuse it. Then copy the folder to the server in this order, so nobody see
 Leave older files on the server: a copy may be reading them. Only `targets/` and `metadata/` belong
 there. The installer and the ZIP are the website's.
 
-Publish again at least every 7 days, whether or not anything changed. Nothing does that by itself yet,
-and a job for it has to exist before the first promotion. It has to keep the key's record between
-runs. `fennec-promote check --feed
-feed --root root.json` says what a feed's folder approves, and needs no key.
+Publish again at least every 7 days, whether or not anything changed. Nothing does that by itself yet:
+[#117](https://github.com/jwh3times/fennec-racing/issues/117) adds a job for it, which has to exist
+before the first promotion and keep the key's record between runs.
+
+`fennec-promote check --feed feed --root root.json` says what a feed's folder approves, and needs no
+key.
 
 ## Withdrawing and renewing
 
