@@ -100,7 +100,8 @@ the Race Engineer Overlays program. Its old settings folder is yours to keep or 
 Start `fennec-overlays.exe` before or after iRacing, and leave it running: it waits for the sim, and
 shows its widgets only while you're in a session. It has no window. Its icon in the notification
 area has **Open settings folder**, which opens `%APPDATA%\Fennec Racing\Overlays\`, the
-[updates](#updates) and **Quit**, which stops it. Only one runs at a time: starting it again leaves the first one running.
+[updates](#updates) and **Quit**, which stops it. Only one runs at a time: starting it again leaves
+the first one running.
 
 Run iRacing in **borderless** or **windowed** mode. Exclusive fullscreen draws over every other
 window, overlays included, so Fennec Overlays can't show over it.
@@ -122,13 +123,14 @@ present, and its comments describe each one. A colour is `"#RRGGBB"`, or
 `{ rgb = "#RRGGBB", alpha = 0.94 }` to see through it. If the font isn't installed, the widgets are
 drawn in Segoe UI.
 
-`updates.toml`, in the same folder, holds whether it checks for updates by itself. The menu changes it.
-
-`fennec-overlays` reads both files at start, whenever a monitor is added or removed or changes
+`fennec-overlays` reads these two files at start, whenever a monitor is added or removed or changes
 resolution or scaling, and whenever you save one while it runs: the change shows within about half a
 second. A file it can't read, that doesn't parse, or of a version it doesn't know keeps the last
 layout or theme it could read (the shipped default, until it has read one), and the log says why.
 Both formats will change when edit mode arrives.
+
+`updates.toml`, in the same folder, holds whether it checks for updates by itself. The menu changes it,
+and so can you. If the file can't be read, it doesn't check by itself, and the log says why.
 
 ## The developer CLI, `fennec-cli`
 

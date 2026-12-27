@@ -76,7 +76,8 @@ The initial import changed only documentation after selection. Later changes are
 - `crates/update` and [check-update.mjs](packaging/check-update.mjs) are new, for
   [suite issue #46](https://github.com/jwh3times/fennec-racing/issues/46): they
   [prove](docs/research/trusted-update-install.md) that only an approved update package can be
-  installed. The app doesn't use the crate yet.
+  installed. For [suite issue #48](https://github.com/jwh3times/fennec-racing/issues/48) the app
+  [updates itself](docs/ARCHITECTURE.md#updates) with it.
 
 - `apps/fennec-promote` and [check-promotion.mjs](packaging/check-promotion.mjs) are new, for
   [suite issue #47](https://github.com/jwh3times/fennec-racing/issues/47): the maintainer's

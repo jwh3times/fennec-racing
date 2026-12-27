@@ -9,13 +9,11 @@ approved, after the app exits, and nothing else?
 ## Short answer
 
 Yes, if the app checks the package and then keeps it locked until the updater has finished. The
-updater checks nothing itself. `crates/update` does this. Since
-[#48](https://github.com/jwh3times/fennec-racing/issues/48) the app uses it, as
-[the architecture](../ARCHITECTURE.md#updates) describes.
+updater checks nothing itself. `crates/update` does this, and the shipped app doesn't use it yet.
 
-**A release isn't promoted unless `node packaging/check-update.mjs` passes** on its files:
-`fennec-promote` asks for the record it leaves. Run it too when `crates/update`, the app's start-up,
-the packaging or the pinned `vpk` version changes. CI doesn't run it.
+**Automatic installation stays off unless `node packaging/check-update.mjs` passes** on the build
+being released. Run it again when `crates/update`, the app's start-up, the packaging or the pinned
+`vpk` version changes. CI doesn't run it.
 
 ## Observed results
 
@@ -26,44 +24,24 @@ there and ready, and the check confirms that it never ran.
 | Case | Copy | Result |
 |---|---|---|
 | Control: the updater alone, given a package nobody approved | portable | **installed** |
-| Approved, staged, handed over while another program keeps trying to replace it | portable | 0.2.0 installed, every file identical to the package's; every swap refused until the updater ended (46 to 131 a run) |
+| Approved, staged, handed over while another program keeps trying to replace it | portable | 0.2.0 installed, every file identical to the package's; every swap refused until the updater ended (46 to 74 a run) |
 | Staged, then its bytes changed | portable | refused, nothing changed |
 | Staged, then its approval withdrawn | portable | nothing to install, nothing changed |
 | Staged, then the approval expired | portable | refused, nothing changed |
 | App started with an approved package staged, and a copy in Velopack's own `packages` folder | portable | 0.1.0 started, nothing changed |
 | Approved, staged, handed over with a restart | installed by `Setup.exe` | 0.2.0 installed, identical; shortcuts kept; Windows lists 0.2.0; the new version started; it uninstalled cleanly |
 
-### The app updating itself
-
-Added for #48 and run 2026-12-27 on the same PC. The packed app did the work itself, reading a feed
-served over HTTP on that PC. The control and the cases with a swapped, withdrawn or expired package
-ran again with the same results. The app's own restart replaced the last row above.
-
-| Case | Copy | Result |
-|---|---|---|
-| Nothing approved | portable | checked, kept running |
-| A higher version approved | portable | downloaded, not installed, kept running |
-| Started again with the feed out of reach | portable | 0.1.0 kept running, the download kept |
-| The download changed, half of another left over, and the feed's own file changed | portable | refused, all of it deleted, 0.1.0 kept running |
-| Started into a session (a synthetic tape), with an approved package waiting | portable | widget drawn, no request made to the feed, nothing installed |
-| Started twice | installed by `Setup.exe` | downloaded, then installed as it started; 0.2.0 started by itself, identical to the package; shortcuts and Windows' entry kept |
-| 0.2.0 started with the feed out of reach | installed by `Setup.exe` | ran; it uninstalled cleanly |
-
-The session case ran after the failures, so it also shows widgets being drawn after them.
-
 `cargo test -p fennec-update` covers the rest without the real updater:
 
 - **Not an update:** other products, channels, systems and architectures; delta packages; versions
   that aren't higher.
 - **Not believed:** wrong signatures, expired or replayed metadata and an unreachable feed.
-- **Not staged:** a download that differs from the approval in content or length, or was cut short.
-- **Stopped at once:** a check or a download, when a session starts or the app quits.
-- **Tried once:** a version the updater was handed and didn't install, until the driver asks again.
+- **Not staged:** a download that differs from the approval in content or length.
 - **After the app exits:** the staged file can't be written, deleted, replaced or moved, nor its
   folder renamed.
 
-Not tried: the real feed over HTTPS, a power cut during installation, antivirus software holding the
-package, a live iRacing session and Windows versions other than the one above.
+Not tried: a feed over HTTP, a power cut during installation, antivirus software holding the package,
+an install folder the driver can't write to, and Windows versions other than the one above.
 
 ## What the updater does
 
@@ -105,8 +83,13 @@ gaps left for #49 are listed below.
   `fennec_update::Release` fields with each package, and check that they match the package's own
   manifest. The client believes the signed fields and doesn't read the manifest.
 - **The app's updates ([#48](https://github.com/jwh3times/fennec-racing/issues/48)):**
-  done. An update still doesn't replace `Update.exe`, so a fix to the updater needs a new install, or
-  a step of its own.
+  - Make a release that installs updates by itself require a pass of `check-update.mjs`. Until then
+    only the docs say so, and nothing uses the crate.
+  - Exit promptly after the hand-off, because of the 60 seconds.
+  - `crates/update` reads only `file:` feeds until `tough`'s `http` feature is on.
+  - A failed clean-up of the staging folder fails that check, and the next one tries again.
+  - An update doesn't replace `Update.exe`, so a fix to the updater needs a new install, or a step
+    of its own.
 - **Recovery ([#49](https://github.com/jwh3times/fennec-racing/issues/49)):**
   - **Interrupted refresh:** `tough` rewrites its files in place. If the PC stops during that, the
     newest root or timestamp seen can be lost, and an older approval that hasn't expired would be

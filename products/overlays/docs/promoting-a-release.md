@@ -82,6 +82,7 @@ replaced within its 365 days.
 
    - the checksums match these three files and list no others;
    - `UPDATE-CHECK.txt` says that updating passed with these files;
+   - the app in them reads the real feed and believes `root.json`, so that it can be updated later;
    - the package's own manifest gives this product, version, channel, system and architecture;
    - the installer and the ZIP hold this same build;
    - the version is higher than every one ever approved, withdrawn ones included;
