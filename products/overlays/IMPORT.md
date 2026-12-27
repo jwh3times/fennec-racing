@@ -78,6 +78,10 @@ The initial import changed only documentation after selection. Later changes are
   [prove](docs/research/trusted-update-install.md) that only an approved update package can be
   installed. The app doesn't use the crate yet.
 
+- `apps/fennec-promote` and [check-promotion.mjs](packaging/check-promotion.mjs) are new, for
+  [suite issue #47](https://github.com/jwh3times/fennec-racing/issues/47): the maintainer's
+  [release promotion](docs/promoting-a-release.md). It doesn't ship.
+
 - [README](README.md) and [agent guidance](AGENTS.md) point to suite policy,
   describe the rehearsal and omit the legacy site and duplicate agent setup.
 - [Changelog](CHANGELOG.md) nests all 66 original versions under “Before Fennec Racing”.
@@ -136,6 +140,7 @@ and `cargo test --workspace --locked`. Capture the `--version` of
 To check the installer, the portable ZIP and updating, run `node packaging/pack.mjs`, then
 `node packaging/check-installer.mjs` and `node packaging/check-update.mjs`. The first and last need
 the .NET SDK. Both checks install and remove Fennec Overlays for the current user.
+`node packaging/check-promotion.mjs` rehearses promoting them, and installs nothing.
 
 For the historical replay, run `fennec-cli check <tape>` on a recording made before the rename,
 and on its copy from `fennec-cli record --tape <tape> --out <new>`. Everything but the timings and

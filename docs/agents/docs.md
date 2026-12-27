@@ -29,6 +29,10 @@
   cover release history and fragments. Preserve the pre-migration entries.
 - `products/overlays/docs/ARCHITECTURE.md` records the native architecture and budgets.
   Review when crate boundaries or performance goals change.
+- `products/overlays/docs/promoting-a-release.md` is the maintainer's procedure for keys, approvals
+  and the update feed. Update with `apps/fennec-promote`.
+- `products/overlays/docs/verifying-a-download.md` tells a driver how to check a first install.
+  Update with the signature format, the key reference or where it is published.
 - `products/overlays/docs/adr/*.md`, `products/overlays/docs/research/*.md` preserve
   numbered product decisions and dated research. Add new records for later findings.
 
