@@ -516,6 +516,36 @@ fn a_withdrawn_update_is_not_installed() {
     assert!(!pc.is_staged("0.2.0"));
 }
 
+/// Taking the feed's `timestamp.json` down stops every install at once, what
+/// was downloaded before included, and putting it back lets them go on.
+#[test]
+fn a_suspended_feed_installs_nothing_until_it_is_back() {
+    let pc = Pc::with_update_waiting();
+    let current = pc.feed.metadata().join("timestamp.json");
+    let timestamp = fs::read(&current).unwrap();
+    fs::remove_file(&current).unwrap();
+
+    assert_eq!(pc.run(&mut pc.start()), [], "and the driver isn't bothered");
+    assert!(pc.is_staged("0.2.0"));
+
+    fs::write(&current, timestamp).unwrap();
+    assert_eq!(pc.run(&mut pc.start()), restart("0.2.0"));
+}
+
+#[test]
+fn what_the_driver_has_to_know_waits_for_the_session_to_end() {
+    let pc = Pc::new();
+    let mut app = pc.launch();
+    app.updates.tell("Your layout was kept.".to_owned());
+    app.sim.heard(Poll::Unchanged);
+    assert_eq!(pc.run(&mut app), []);
+
+    app.sim.heard(Poll::Disconnected);
+
+    assert_told(&pc.run(&mut app), "Your layout was kept.");
+    assert_eq!(pc.run(&mut app), []);
+}
+
 #[test]
 fn a_refused_update_is_mentioned_once_and_never_during_a_session() {
     let mut pc = Pc::with_update();

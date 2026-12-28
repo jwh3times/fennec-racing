@@ -114,16 +114,25 @@ impl Transfer {
 
     /// Moves the copy to its destination, unless a file has come to be there.
     fn finish(&self) -> Result<()> {
-        let (from, to) = (
-            HSTRING::from(self.staged.as_os_str()),
-            HSTRING::from(self.destination.as_os_str()),
-        );
-        // Unlike `fs::rename`, this never replaces a file.
-        // SAFETY: moves a file between two paths that outlive the call.
-        match unsafe { MoveFileExW(&from, &to, MOVEFILE_WRITE_THROUGH) } {
-            Err(e) if e.code() == ERROR_ALREADY_EXISTS.to_hresult() => Ok(()),
-            moved => moved.with_context(|| format!("writing {}", self.destination.display())),
-        }
+        move_new(&self.staged, &self.destination)?;
+        Ok(())
+    }
+}
+
+/// Moves a file to where there is none, in one step. `false` if there is one.
+pub fn move_new(from: &Path, to: &Path) -> Result<bool> {
+    let destination = to.display();
+    let (from, to) = (
+        HSTRING::from(from.as_os_str()),
+        HSTRING::from(to.as_os_str()),
+    );
+    // Unlike `fs::rename`, this never replaces a file.
+    // SAFETY: moves a file between two paths that outlive the call.
+    match unsafe { MoveFileExW(&from, &to, MOVEFILE_WRITE_THROUGH) } {
+        Err(e) if e.code() == ERROR_ALREADY_EXISTS.to_hresult() => Ok(false),
+        moved => moved
+            .map(|()| true)
+            .with_context(|| format!("writing {destination}")),
     }
 }
 

@@ -14,6 +14,14 @@ pub enum Error {
     UnknownVersion { found: i64, reads: i64 },
 }
 
+/// The version of a file from a build newer than this one, which reads version
+/// `reads`, and what is in it.
+pub fn newer(text: &str, reads: i64) -> Option<(i64, toml::Table)> {
+    let table: toml::Table = text.parse().ok()?;
+    let version = table.get("version")?.as_integer()?;
+    (version > reads).then_some((version, table))
+}
+
 /// `text` read as a `T`, when it parses and its `version` is `version`.
 pub fn parse<T: serde::de::DeserializeOwned>(text: &str, version: i64) -> Result<T, Error> {
     let table: toml::Table = text.parse()?;

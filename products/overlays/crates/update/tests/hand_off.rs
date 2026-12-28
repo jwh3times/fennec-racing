@@ -134,10 +134,26 @@ fn a_package_changed_after_staging_is_not_installed() {
         let result = pc.updater().install_on_exit(Then::Stop);
 
         assert!(
-            matches!(result, Err(Error::Changed(_))),
+            matches!(result, Err(Error::Changed { .. })),
             "{what}: {result:.200?}"
         );
     }
+}
+
+/// A refused package is deleted, so the log is all there is to look into.
+#[test]
+fn a_changed_package_is_named_by_what_it_is_and_what_was_approved() {
+    let pc = pc("named");
+    fs::write(pc.staging().join(package("0.2.0")), b"bad").unwrap();
+
+    let error = pc.updater().install_on_exit(Then::Stop).err().unwrap();
+
+    // From `printf bad | sha256sum`, and the same for `two`.
+    let bad = "2f05d4b689d270cafb02285f35f44866f7dc8a2d368a3f9d1124373eeab31fb1";
+    let two = "3fc4ccfe745870e2c0d99f71f30ff0656c8dedd41cc1d7d3d376b0dbe685e2f3";
+    let expected = format!("its SHA-256 is {bad}, and {two} was approved");
+    let message = error.to_string();
+    assert!(message.contains(&expected), "{message}");
 }
 
 #[test]

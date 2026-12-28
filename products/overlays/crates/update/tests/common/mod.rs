@@ -81,6 +81,26 @@ impl Pc {
         self.folder.join("trust")
     }
 
+    /// The file that holds the newest metadata seen.
+    pub fn seen(&self) -> PathBuf {
+        self.trust().join("seen.json")
+    }
+
+    /// One of the files kept there, by the name the client gives it.
+    pub fn read_seen(&self, name: &str) -> String {
+        let seen: serde_json::Value =
+            serde_json::from_slice(&fs::read(self.seen()).unwrap()).unwrap();
+        seen["files"][name].as_str().unwrap().to_owned()
+    }
+
+    pub fn edit_seen(&self, name: &str, text: &str) {
+        self.read_seen(name);
+        let mut seen: serde_json::Value =
+            serde_json::from_slice(&fs::read(self.seen()).unwrap()).unwrap();
+        seen["files"][name] = text.into();
+        fs::write(self.seen(), seen.to_string()).unwrap();
+    }
+
     pub fn staging(&self) -> PathBuf {
         self.folder.join("staged")
     }

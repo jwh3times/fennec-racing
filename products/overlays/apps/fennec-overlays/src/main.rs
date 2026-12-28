@@ -39,6 +39,8 @@ mod instance;
 #[cfg(windows)]
 mod logs;
 #[cfg(windows)]
+mod newer;
+#[cfg(windows)]
 mod settings;
 #[cfg(windows)]
 mod sim;
@@ -322,6 +324,9 @@ mod app {
         let mut updates_changes = Changes::new(updates_file.clone());
         let mut automatic = settings::automatic_updates(updates_file.as_deref());
         let mut updates = Updates::new(find_updates(), sim);
+        if let Some(notice) = &files.notice {
+            updates.tell(notice.clone());
+        }
         let overlay = fennec_overlay::spawn(Snapshots(reader), load_settings(files), wake);
         let overlay = match overlay {
             Ok(overlay) => overlay,

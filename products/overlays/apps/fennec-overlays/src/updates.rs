@@ -27,7 +27,7 @@ pub const DEFAULT: &str = include_str!("../../../data/updates.toml");
 pub const FILE: &str = "updates.toml";
 
 /// The settings format this build reads.
-const VERSION: i64 = 1;
+pub const VERSION: i64 = 1;
 
 /// How long after one automatic check the next one is due.
 const EVERY: Duration = Duration::from_secs(4 * 60 * 60);
@@ -223,6 +223,11 @@ impl Updates {
         self.asked = self.config.is_some();
     }
 
+    /// Has the driver told `what`, once no session is live.
+    pub fn tell(&mut self, what: String) {
+        self.untold = Some(what);
+    }
+
     /// Starts what is due and answers what has come of it. Call it a few times
     /// a second, with the time and whether checks are automatic.
     pub fn poll(&mut self, now: Instant, automatic: bool) -> Option<Event> {
@@ -337,7 +342,7 @@ impl Updates {
                     "Version {version} couldn't be installed. Choose Check for updates to try \
                      again at the next start."
                 ),
-                Error::Changed(_) => REFUSED.to_owned(),
+                Error::Changed { .. } => REFUSED.to_owned(),
                 _ => NOT_INSTALLED.to_owned(),
             });
         }
@@ -433,7 +438,7 @@ fn work(updater: &Updater, config: &Config, todo: &Todo) -> Report {
             // What the driver asked for is no longer approved, or isn't what is
             // here. With automatic checks off, nothing else would look again.
             Ok(None) => check |= todo.requested,
-            Err(e @ Error::Changed(_)) => {
+            Err(e @ Error::Changed { .. }) => {
                 check |= todo.requested;
                 report.not_installed = Some(e);
             }
