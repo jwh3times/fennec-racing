@@ -202,6 +202,11 @@ The approvals and approved packages that installed copies read, kept apart from 
 downloads.
 _Avoid_: channel (Velopack's word for a stream of releases), update server
 
+**Suspended feed**:
+An update feed whose proof of freshness has been taken away, so that no installed copy installs
+anything until it is back. No approval is withdrawn.
+_Avoid_: paused, disabled
+
 **Root**:
 The signed file every copy ships with, which says whose approvals to believe. Its key is kept
 offline.

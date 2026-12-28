@@ -17,13 +17,12 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 import {
-  CHECKED, FEED, ID, INSTALLER, PORTABLE, SOURCE, SUMS, release, root, sha256, writeSums,
+  CHECKED, FEED, ID, INSTALLER, PORTABLE, PROMOTE, REHEARSAL, SOURCE, SUMS, release, root, sha256,
+  writeSums,
 } from "./packages.mjs";
 import { run, step, succeed } from "./this-pc.mjs";
 import { repack } from "./vpk.mjs";
 
-const PROMOTE = path.join(root, "target", "release", "fennec-promote.exe");
-const REHEARSAL = path.join(root, "target", "release", "update-rehearsal.exe");
 const VERSION = readFileSync(path.join(root, "VERSION"), "utf8").trim();
 const PACKAGE = `${ID}-${VERSION}-full.nupkg`;
 const FILES = [INSTALLER, PORTABLE, PACKAGE, SUMS];

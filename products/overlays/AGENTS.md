@@ -67,6 +67,10 @@ node packaging/check-update.mjs
 # Rehearse promoting them with throwaway keys. Not in CI. It installs nothing. Run it after changing
 # apps/fennec-promote, packaging/ or the vpk version.
 node packaging/check-promotion.mjs
+# Rehearse withdrawing a bad version and recovering from it, with throwaway keys and a real install,
+# then clean up. Same conditions as check-update.mjs. Run it after changing crates/update,
+# apps/fennec-promote, newer.rs, packaging/ or the vpk version.
+node packaging/check-recovery.mjs
 ```
 
 `rust-toolchain.toml` pins the compiler (Rust 1.100, the same as `rust-version` in `Cargo.toml`);
@@ -108,7 +112,8 @@ tests with `node --test scripts/check-cargo-version.test.mjs`. Use the
 - `apps/fennec-overlays`: the end-user app (`fennec-overlays`): wires the adapter (or a tape, for
   development), the service, the overlay runtime and the widgets together, and reads the driver's
   layout and theme files from `%APPDATA%\Fennec Racing\Overlays\`, again whenever one is saved. On
-  its first run `import.rs` copies them from Race Engineer Overlays' folder. `updates.rs` checks for
+  its first run `import.rs` copies them from Race Engineer Overlays' folder, and at each start
+  `newer.rs` sets aside those from a newer version. `updates.rs` checks for
   updates, downloads them and installs them at the next start, and does nothing while `sim.rs` says
   a sim is connected or may be. A windowless tray app,
   one instance at a time; it logs everything written to stderr, with a counters line about once a
@@ -116,7 +121,8 @@ tests with `node --test scripts/check-cargo-version.test.mjs`. Use the
 - `apps/fennec-cli`: developer CLI (`fennec-cli`).
 - `apps/fennec-promote`: the maintainer's release promotion (`fennec-promote`), never shipped: signs
   the approval of one tested package and keeps the update feed
-  ([the procedure](docs/promoting-a-release.md)). Never run it with real keys, and never write a
+  ([promoting](docs/promoting-a-release.md),
+  [recovering](docs/recovering-from-a-bad-release.md)). Never run it with real keys, and never write a
   private key inside a checkout. Its tests make their own.
 - `data/`: the data files Fennec Overlays ships, embedded in `fennec-overlays`: the default layout
   (`layout.toml`), the default theme (`theme.toml`) and the updates' settings (`updates.toml`), each
@@ -125,10 +131,11 @@ tests with `node --test scripts/check-cargo-version.test.mjs`. Use the
   the app. Without it a build never updates itself.
 - `packaging/`: `pack.mjs`, which makes the Velopack installer and the portable ZIP with the `vpk`
   version pinned in `dotnet-tools.json`, `check-installer.mjs`, which tries them out,
-  `check-update.mjs`, which checks that only an approved package is ever installed, and
-  `check-promotion.mjs`, which checks that they can be promoted. The package ID,
+  `check-update.mjs`, which checks that only an approved package is ever installed,
+  `check-promotion.mjs`, which checks that they can be promoted, and `check-recovery.mjs`, which
+  recovers from a bad one. The package ID,
   `FennecRacing.Overlays`, is permanent.
-- `docs/`: architecture, the maintainer's promotion procedure, how a driver checks a download,
+- `docs/`: architecture, the maintainer's promotion and recovery procedures, how a driver checks a download,
   numbered decisions and dated research.
 - `assets/brand/favicon.ico`: the embedded tray icon for this snapshot.
 - `tapes/`: ignored local recordings for manual validation. Use synthetic

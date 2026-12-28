@@ -55,7 +55,7 @@ export function listed(file) {
 }
 
 /** The names of the programs running on this PC. `tasklist` can take a minute on a busy one. */
-export function programs() {
+function programs() {
   return powershell("(Get-Process).Name");
 }
 
@@ -84,9 +84,9 @@ export function checkInstalled() {
   for (const target of targets) assert.equal(target.toLowerCase(), app.toLowerCase());
 }
 
-/** Runs Setup, which `env` keeps away from the driver's settings. */
-export function install(env) {
-  succeed(path.join(release, INSTALLER), ["--silent"], { env });
+/** Runs a release's Setup, which `env` keeps away from the driver's settings. */
+export function install(env, folder = release) {
+  succeed(path.join(folder, INSTALLER), ["--silent"], { env });
   checkInstalled();
 }
 
@@ -102,6 +102,13 @@ export function uninstall(env) {
 export function cleanUp(env) {
   const updater = path.join(installed, "Update.exe");
   if (existsSync(updater)) run(updater, ["--silent", "uninstall"], { env });
+}
+
+export function refuseDuringASession() {
+  assert.ok(
+    !programs().some(name => /^iRacingSim/i.test(name)),
+    "Leave iRacing first: nothing updates during a session.",
+  );
 }
 
 export function refuseUnlessClear() {

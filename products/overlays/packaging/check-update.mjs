@@ -19,41 +19,28 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import {
-  copyFileSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync,
-  rmSync, writeFileSync,
+  copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync,
+  writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
+import { Copy, Server, session } from "./copies.mjs";
 import {
-  APP, CHECKED, ID, PORTABLE, SOURCE, SUMS, TITLE, release, root, sha256,
+  CHECKED, ID, PORTABLE, REHEARSAL, SOURCE, SUMS, TITLE, release, root, sha256,
 } from "./packages.mjs";
 import {
-  checkInstalled, cleanUp, install, installed, listed, powershell, programs, refuseUnlessClear,
+  checkInstalled, cleanUp, install, installed, listed, refuseDuringASession, refuseUnlessClear,
   registered, run, sleep, step, succeed, uninstall, unzip, wait,
 } from "./this-pc.mjs";
 import { repack } from "./vpk.mjs";
 
-const REHEARSAL = path.join(root, "target", "release", "update-rehearsal.exe");
 const VERSION = readFileSync(path.join(root, "VERSION"), "utf8").trim();
 const [major, minor] = VERSION.split(".").map(Number);
 const NEXT = `${major}.${minor + 1}.0`;
 const PACKAGE = `${ID}-${NEXT}-full.nupkg`;
 /** Long enough for an updater that shouldn't have started to install something. */
 const SETTLE = 3_000;
-/**
- * A synthetic session of four seconds, played slowly enough to last twenty, that starts after some
- * seconds. The app logs every two what it has drawn.
- */
-const session = after => [
-  "--tape", path.join(root, "crates", "tape", "tests", "fixtures", "reo-tape-v1.bin"),
-  "--speed", "0.2", "--tape-after", String(after), "--counters", "2",
-];
-
-/** Waits up to `seconds` for something that has to happen. `problem` says what is wrong if not. */
-function until(problem, done, seconds = 30) {
-  if (!wait(done, seconds)) assert.fail(problem());
-}
 
 /** Approves a package in the feed kept in a folder. */
 function approve(feed, file) {
@@ -93,36 +80,14 @@ function whenInstalled(scratch, file) {
 }
 
 /** The web server of a feed that approves nothing yet. */
-class Feed {
+class Feed extends Server {
   constructor(folder) {
-    this.folder = path.join(folder, "feed");
-    this.log = path.join(folder, "requests.log");
-    mkdirSync(this.folder, { recursive: true });
-    succeed(REHEARSAL, ["publish", this.folder]);
-    this.serve(0);
-    const root = readFileSync(path.join(this.folder, "metadata", "1.root.json"), "utf8");
+    const feed = path.join(folder, "feed");
+    mkdirSync(feed, { recursive: true });
+    succeed(REHEARSAL, ["publish", feed]);
+    super(feed, path.join(folder, "requests.log"));
+    const root = readFileSync(path.join(feed, "metadata", "1.root.json"), "utf8");
     this.source = JSON.stringify({ feed: this.url, root });
-  }
-
-  serve(port, ...options) {
-    this.server = spawn(REHEARSAL, ["serve", this.folder, String(port), ...options], {
-      stdio: ["pipe", openSync(this.log, "w"), "inherit"], windowsHide: true,
-    });
-    until(() => "the feed isn't served", () => readFileSync(this.log, "utf8").includes("\n"));
-    this.url = readFileSync(this.log, "utf8").split("\n")[0].trim();
-  }
-
-  /** What copies have asked for since it was last served. */
-  get requests() {
-    return readFileSync(this.log, "utf8").trim().split("\n").slice(1);
-  }
-
-  goOffline() {
-    this.server.kill();
-  }
-
-  comeBack(...options) {
-    this.serve(new URL(this.url).port, ...options);
   }
 
   approve(file) {
@@ -136,85 +101,29 @@ class Feed {
   }
 }
 
-/** An installed copy, the feed it updates from, and the app's folders on its PC. */
-class Install {
-  constructor(folder, where) {
+/**
+ * An installed copy that the update-rehearsal program can play too, with a feed and folders of its
+ * own for that.
+ */
+class Install extends Copy {
+  constructor(folder, where = path.join(folder, "Sim racing Zürich")) {
+    super(folder, where);
     this.feed = path.join(folder, "feed");
     this.pc = path.join(folder, "José Müller");
-    this.where = where ?? path.join(folder, "Sim racing Zürich");
     this.staged = path.join(this.pc, "staged", PACKAGE);
     this.log = path.join(this.pc, "update.log");
-    const local = path.join(folder, "Local");
-    this.appFolder = path.join(local, "Fennec Racing", "Overlays");
-    this.appLog = path.join(this.appFolder, "logs", "fennec-overlays.log");
-    this.env = { ...process.env, APPDATA: path.join(folder, "Roaming"), LOCALAPPDATA: local };
-    for (const made of [this.feed, this.pc, this.env.APPDATA, local]) {
-      mkdirSync(made, { recursive: true });
-    }
+    for (const made of [this.feed, this.pc]) mkdirSync(made);
   }
 
   static portable(folder) {
     const copy = new Install(folder);
-    mkdirSync(copy.where);
-    unzip(path.join(release, PORTABLE), copy.where);
+    copy.unpack(path.join(release, PORTABLE));
     return copy;
   }
 
-  /** The process IDs of the app running from this copy. */
-  running() {
-    const exe = path.join(this.current, APP).replaceAll("'", "''");
-    return powershell(
-      `Get-Process ${path.parse(APP).name} -ErrorAction SilentlyContinue |
-        Where-Object Path -eq '${exe}' | ForEach-Object Id; exit 0`,
-    ).map(Number);
-  }
-
-  /** What the app has logged since it last started. */
-  get logged() {
-    return existsSync(this.appLog) ? readFileSync(this.appLog, "utf8") : "";
-  }
-
-  /** Starts the app and waits until it has logged `expected`. It has to be running still. */
-  start(expected, args = []) {
-    rmSync(this.appLog, { force: true });
-    spawn(path.join(this.current, APP), args, { env: this.env, stdio: "ignore" });
-    until(() => `it didn't log ${expected}:\n${this.logged}`, () => expected.test(this.logged));
-    assert.equal(this.running().length, 1, `it stopped:\n${this.logged}`);
-  }
-
-  /**
-   * How many frames the app has drawn, but for its first counters line, which has the blank one it
-   * starts with. A session draws one as it starts and one as it ends, and the others are widgets
-   * that changed. How many reached the screen isn't counted: none do while the monitors sleep.
-   */
-  get drawn() {
-    const lines = this.logged.split("\n").filter(line => line.includes("presented/shown")).slice(1);
-    const frames = lines.flatMap(line => [...line.matchAll(/ (\d+)\/\d+[,;]/g)]);
-    return frames.reduce((sum, [, presented]) => sum + Number(presented), 0);
-  }
-
-  /** Waits until the app has drawn a widget that changes, in a session that has started. */
-  draws(seconds = 30) {
-    until(() => `it drew only ${this.drawn} frames:\n${this.logged}`, () => this.drawn > 2, seconds);
-  }
-
-  /** Starts the app, and checks that it draws a widget once `problem` has been logged. */
-  drawsAfter(problem, seconds) {
-    this.start(problem, session(seconds));
-    assert.equal(this.drawn, 0, "the session started before that");
-    this.draws(seconds + 30);
-    this.stop();
-  }
-
-  /** Ends the app as Windows shutting down does, with no chance to do anything more. */
-  stop() {
-    for (const id of this.running()) process.kill(id);
-    until(() => "the app is still running", () => this.running().length === 0);
-  }
-
   /** The package the app itself has downloaded. */
-  get downloaded() {
-    return path.join(this.appFolder, "updates", "staged", PACKAGE);
+  get download() {
+    return path.join(this.downloads, PACKAGE);
   }
 
   approve(file) {
@@ -227,20 +136,6 @@ class Install {
 
   stage() {
     assert.equal(succeed(REHEARSAL, this.arguments("stage"), { env: this.env }).trim(), NEXT);
-  }
-
-  get current() {
-    return path.join(this.where, "current");
-  }
-
-  /** The version Velopack has recorded, or null while it swaps the folder. */
-  get version() {
-    try {
-      const nuspec = readFileSync(path.join(this.current, "sq.version"), "utf8");
-      return /<version>(.+?)<\/version>/.exec(nuspec)[1];
-    } catch {
-      return null;
-    }
   }
 
   /**
@@ -301,13 +196,13 @@ function troubles(copy, feed, approved, other) {
   feed.goOffline();
   feed.comeBack("--cut");
   copy.drawsAfter(/the update check failed/, 15);
-  assert.deepEqual(readdirSync(path.dirname(copy.downloaded)), []);
+  assert.deepEqual(copy.downloaded, []);
   step("a download that is cut off leaves nothing, and the widget is drawn after it");
 
   feed.goOffline();
   feed.comeBack();
   copy.start(/is ready, and installs at the next start/);
-  assert.equal(sha256(copy.downloaded), sha256(approved));
+  assert.equal(sha256(copy.download), sha256(approved));
   assert.equal(copy.version, VERSION);
   copy.stop();
   step("the app downloads an approved update by itself, and leaves it for the next start");
@@ -318,12 +213,12 @@ function troubles(copy, feed, approved, other) {
   step("offline, the update that is waiting isn't installed, and the widget is drawn");
 
   feed.comeBack();
-  writeFileSync(copy.downloaded, other);
+  writeFileSync(copy.download, other);
   const served = feed.package;
   writeFileSync(served, other);
   copy.drawsAfter(/changed after it was downloaded[^]*the update check failed/, 15);
   assert.equal(copy.version, VERSION);
-  assert.deepEqual(readdirSync(path.dirname(copy.downloaded)), []);
+  assert.deepEqual(copy.downloaded, []);
   step("a changed package and a changed feed install nothing, and the widget is drawn");
 
   copyFileSync(approved, served);
@@ -337,12 +232,8 @@ function upgrade(real, feed, expected) {
   writeFileSync(path.join(real.current, SOURCE), feed.source);
   real.start(/is ready, and installs at the next start/);
   real.stop();
-  const first = real.logged;
-  spawn(path.join(real.current, APP), [], { env: real.env, stdio: "ignore" });
-  until(() => `it wasn't installed:\n${real.logged}`, () => real.version === NEXT);
-  until(() => `the new version didn't start:\n${real.logged}`, () => real.logged !== first
-    && /there is no update/.test(real.logged));
-  assert.equal(real.running().length, 1);
+  real.startsAs(NEXT);
+  assert.match(real.logged, /there is no update/);
   assert.deepEqual(contents(real.current), expected);
   checkInstalled();
   assert.match(registered("HKCU"), new RegExp(`DisplayVersion\\s+REG_SZ\\s+${NEXT}\\s`));
@@ -366,10 +257,7 @@ function checkSums() {
 
 async function main() {
   refuseUnlessClear();
-  assert.ok(
-    !programs().some(name => /^iRacingSim/i.test(name)),
-    "Leave iRacing first: nothing updates during a session.",
-  );
+  refuseDuringASession();
   const scratch = mkdtempSync(path.join(tmpdir(), "fennec-update-check-"));
   const portable = name => {
     mkdirSync(path.join(scratch, name));
@@ -410,7 +298,7 @@ async function main() {
 
     const refusals = {
       "a package changed after staging": [
-        copy => writeFileSync(copy.staged, other), /^Error: Changed\(/,
+        copy => writeFileSync(copy.staged, other), /^Error: Changed \{/,
       ],
       "a withdrawn package": [
         copy => {

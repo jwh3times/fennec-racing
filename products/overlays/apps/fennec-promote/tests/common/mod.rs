@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
 use fennec_update::{Config, Error, Updater};
+use semver::Version;
 use tempfile::TempDir;
 use url::Url;
 
@@ -145,25 +146,51 @@ impl Desk {
     /// offered one. It is a new PC each time.
     pub fn offered(&self, installed: &str) -> Option<(String, Vec<u8>)> {
         let pc = TempDir::with_prefix("fennec-promote-pc-").unwrap();
-        let feed = |part| Url::from_directory_path(self.path("feed").join(part)).unwrap();
-        let updater = Updater::new(Config {
-            root: std::fs::read(self.path("root.json")).unwrap(),
-            metadata: feed("metadata"),
-            targets: feed("targets"),
-            installed: installed.parse().unwrap(),
-            trust: pc.path().join("trust"),
-            staging: pc.path().join("staged"),
-            install: pc.path().join("install"),
-            log: pc.path().join("update.log"),
-            attempt: pc.path().join("attempt"),
-        });
-        let version = match updater.stage() {
+        let version = match self.stage_on(pc.path(), "root.json", installed) {
             Ok(version) => version?.to_string(),
             Err(Error::Unconfirmed(_)) => return None,
             Err(e) => panic!("{e:?}"),
         };
         let staged = pc.path().join("staged").join(package(&version));
         Some((version, std::fs::read(staged).unwrap()))
+    }
+
+    /// What an installed copy stages from the feed on the PC called `pc`, which
+    /// remembers what it saw before. Its app ships `root`.
+    pub fn stage(&self, pc: &str, root: &str, installed: &str) -> Result<Option<Version>, Error> {
+        self.stage_on(&self.path("pcs").join(pc), root, installed)
+    }
+
+    fn stage_on(&self, pc: &Path, root: &str, installed: &str) -> Result<Option<Version>, Error> {
+        let feed = |part| Url::from_directory_path(self.path("feed").join(part)).unwrap();
+        let updater = Updater::new(Config {
+            root: std::fs::read(self.path(root)).unwrap(),
+            metadata: feed("metadata"),
+            targets: feed("targets"),
+            installed: installed.parse().unwrap(),
+            trust: pc.join("trust"),
+            staging: pc.join("staged"),
+            install: pc.join("install"),
+            log: pc.join("update.log"),
+            attempt: pc.join("attempt"),
+        });
+        updater.stage()
+    }
+
+    /// Whether `signature` is the promotion key's in `reference`, for
+    /// `description`, as a driver checks it.
+    pub fn verify_download(&self, description: &Path, signature: &Path, reference: &Path) -> bool {
+        Command::new("ssh-keygen")
+            .args(["-Y", "verify", "-I", "fennec-racing"])
+            .args(["-n", "fennec-overlays-release", "-f"])
+            .arg(reference)
+            .arg("-s")
+            .arg(signature)
+            .stdin(std::fs::File::open(description).unwrap())
+            .output()
+            .unwrap()
+            .status
+            .success()
     }
 
     /// Runs `ssh-keygen`, which comes with Windows and has to succeed.

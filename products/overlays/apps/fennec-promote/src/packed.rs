@@ -21,7 +21,7 @@ const FEED: &str = "https://updates.fennecracing.com/overlays/";
 
 /// The file beside the app that says which feed it reads and whose approvals it
 /// believes.
-const SOURCE: &str = "update-feed.json";
+pub const SOURCE: &str = "update-feed.json";
 
 /// The files in an archive, by their path there.
 type Files = BTreeMap<String, Vec<u8>>;
@@ -90,9 +90,9 @@ impl Packed {
         Ok(files.into_iter().collect())
     }
 
-    /// Checks that a copy of it can be updated later: that it reads the real
-    /// feed, and believes `root`.
-    pub fn check_source(&self, root: &[u8]) -> Result<()> {
+    /// Checks that a copy of it reads the real feed, and answers the root it
+    /// believes.
+    pub fn source_root(&self) -> Result<Vec<u8>> {
         #[derive(serde::Deserialize)]
         struct Source {
             feed: String,
@@ -110,12 +110,7 @@ impl Packed {
             wrong(),
             source.feed
         );
-        ensure!(
-            source.root.as_bytes() == root,
-            "{}: it doesn't believe the root given with --root",
-            wrong()
-        );
-        Ok(())
+        Ok(source.root.into_bytes())
     }
 
     /// Checks that the checksums are for these three files, and no others.
@@ -243,6 +238,6 @@ pub fn sha256(bytes: &[u8]) -> String {
     hex(digest(&SHA256, bytes).as_ref())
 }
 
-fn hex(bytes: &[u8]) -> String {
+pub fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }

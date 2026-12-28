@@ -16,7 +16,7 @@ pub const DEFAULT: &str = include_str!("../../../data/layout.toml");
 pub const FILE: &str = "layout.toml";
 
 /// The layout format this build reads.
-const VERSION: i64 = 1;
+pub const VERSION: i64 = 1;
 
 /// How many cars Relative shows on each side of the driver unless the layout
 /// says otherwise.

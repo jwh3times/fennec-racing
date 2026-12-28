@@ -8,10 +8,14 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 use fennec_ui::Style;
+use windows::Win32::Foundation::ERROR_ALREADY_EXISTS;
+use windows::Win32::Storage::FileSystem::{MOVEFILE_WRITE_THROUGH, MoveFileExW};
+use windows::core::HSTRING;
 
 use crate::changes::{self, Stamp};
 use crate::import;
 use crate::layout::{self, Layout};
+use crate::newer;
 use crate::theme;
 use crate::updates;
 
@@ -62,20 +66,40 @@ pub fn file(folder: &Path, name: &str, default: &str) -> Result<PathBuf> {
     Ok(path)
 }
 
+/// Moves a file to where there is none, in one step. `false` if there is one.
+pub fn move_new(from: &Path, to: &Path) -> Result<bool> {
+    let destination = to.display();
+    let (from, to) = (
+        HSTRING::from(from.as_os_str()),
+        HSTRING::from(to.as_os_str()),
+    );
+    // Unlike `fs::rename`, this never replaces a file.
+    // SAFETY: moves a file between two paths that outlive the call.
+    match unsafe { MoveFileExW(&from, &to, MOVEFILE_WRITE_THROUGH) } {
+        Err(e) if e.code() == ERROR_ALREADY_EXISTS.to_hresult() => Ok(false),
+        moved => moved
+            .map(|()| true)
+            .with_context(|| format!("writing {destination}")),
+    }
+}
+
 /// The files in the driver's settings folder.
 pub struct Files {
     /// `None` when it can't be had, which leaves its default in use.
     pub layout: Option<PathBuf>,
     pub theme: Option<PathBuf>,
     pub updates: Option<PathBuf>,
+    /// What to tell the driver about them.
+    pub notice: Option<String>,
 }
 
 impl Files {
-    /// Each file in the settings folder. A missing one is first copied from
-    /// Race Engineer Overlays' settings, or else from the shipped default. One
-    /// that can't be had is logged.
+    /// Each file in the settings folder. One from a newer version is first set
+    /// aside. A missing one is copied from Race Engineer Overlays' settings, or
+    /// else from the shipped default. One that can't be had is logged.
     pub fn find() -> Self {
         let folder = folder();
+        let notice = folder.as_ref().ok().and_then(|f| newer::set_aside(f));
         let held = match (appdata(), &folder) {
             (Ok(appdata), Ok(folder)) => import::run(&appdata.join("reo"), folder),
             _ => Vec::new(),
@@ -97,6 +121,7 @@ impl Files {
             layout: find(layout::FILE, layout::DEFAULT),
             theme: find(theme::FILE, theme::DEFAULT),
             updates: find(updates::FILE, updates::DEFAULT),
+            notice,
         }
     }
 

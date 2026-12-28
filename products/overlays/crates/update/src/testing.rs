@@ -19,7 +19,7 @@ use tough::key_source::{KeySource, LocalKeySource};
 use tough::schema::{KeyHolder, RoleKeys, RoleType, Root, Signed, Snapshot, Target, Timestamp};
 use url::Url;
 
-use crate::Release;
+use crate::{Release, hex};
 
 mod server;
 
@@ -69,7 +69,7 @@ impl Feed {
         for key in [ROOT, PROMOTION, ONLINE] {
             feed.make_key(key);
         }
-        feed.write_root();
+        feed.write_root(None);
         feed
     }
 
@@ -181,8 +181,38 @@ impl Feed {
     /// Replaces the key that signs the timestamp and snapshot, in a new root.
     /// The next publication uses it.
     pub fn change_online_key(&mut self) {
-        self.make_key(ONLINE);
-        self.write_root();
+        self.change_keys(&[ONLINE]);
+    }
+
+    /// Replaces every key, the root's too, in a new root that the old root key
+    /// signs as well.
+    pub fn change_every_key(&mut self) {
+        self.change_keys(&[ROOT, PROMOTION, ONLINE]);
+    }
+
+    fn change_keys(&mut self, names: &[&str]) {
+        let old = self.folder.join("keys").join("old-root");
+        fs::copy(self.key(ROOT).path, &old).unwrap();
+        for name in names {
+            self.make_key(name);
+        }
+        self.write_root(Some(old));
+    }
+
+    /// Starts again from a root that no earlier key vouches for, as when the
+    /// root key is lost. It leaves a version out, so that copies which trust the
+    /// old root never come across it, and the other two keys stay.
+    pub fn replace_lost_root(&mut self) {
+        self.make_key(ROOT);
+        self.state.root_version += 1;
+        self.write_root(None);
+    }
+
+    /// Skips to publication `version`, as a thief might so that nothing the
+    /// maintainer signs later is ever newer.
+    pub fn skip_to(&mut self, version: u64) {
+        self.state.version = version - 1;
+        self.publish();
     }
 
     /// The file that says which publication is current.
@@ -201,8 +231,10 @@ impl Feed {
             .join(format!("{}.root.json", self.state.root_version))
     }
 
-    /// Writes the next root, naming the keys as they are now.
-    fn write_root(&mut self) {
+    /// Writes the next root, naming the keys as they are now. The old root key,
+    /// if there is one, signs it too.
+    fn write_root(&mut self, old_key: Option<PathBuf>) {
+        let old_root = old_key.map(|key| (key, read::<Signed<Root>>(&self.root_file())));
         self.state.root_version += 1;
         let signed = block_on(async {
             let mut keys = HashMap::new();
@@ -234,9 +266,21 @@ impl Feed {
                 roles,
                 _extra: HashMap::new(),
             };
+            let random = SystemRandom::new();
             let holder = KeyHolder::Root(root.clone());
-            SignedRole::new(root, &holder, &self.keys(&[ROOT]), &SystemRandom::new())
+            let signed = SignedRole::new(root.clone(), &holder, &self.keys(&[ROOT]), &random)
                 .await
+                .unwrap();
+            let Some((path, old_root)) = old_root else {
+                return signed;
+            };
+            let holder = KeyHolder::Root(old_root.signed);
+            let old_key: Box<dyn KeySource> = Box::new(LocalKeySource { path });
+            let by_old = SignedRole::new(root, &holder, &[old_key], &random)
+                .await
+                .unwrap();
+            signed
+                .add_old_signatures(by_old.signed().signatures.clone())
                 .unwrap()
         });
         fs::write(self.root_file(), signed.buffer()).unwrap();
@@ -274,10 +318,6 @@ fn after(lasts: Duration) -> String {
 
 fn read<T: serde::de::DeserializeOwned>(file: &Path) -> T {
     serde_json::from_slice(&fs::read(file).unwrap()).unwrap()
-}
-
-fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
 fn block_on<F: Future>(future: F) -> F::Output {

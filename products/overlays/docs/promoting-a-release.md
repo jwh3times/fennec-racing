@@ -20,12 +20,11 @@ No real key or feed exists yet. Until the launch, use throwaway keys, as
   secret store. `make-key` refuses to write inside a Git checkout.
 - **Keep a key's record with it.** `promotion.key.last` and `online.key.last` say what each key signed
   last, so that it refuses to go on from an old copy of the feed. The record isn't secret. If one is
-  lost, the next command says how to make it again, after you check that your feed is the one on the
-  server.
+  lost, the next command says how to make it again, after you check that this is your newest feed.
 - **When something lapses,** installed copies keep working and stop updating until it is signed
   again. `fennec-promote check` prints all three dates.
-- **A stolen online key** can't approve anything. It can show a new install an older set of
-  approvals until those lapse, and it can keep copies from hearing about newer ones.
+- **When a key is stolen or lost,** follow
+  [Recovering from a bad release](recovering-from-a-bad-release.md).
 
 ## Starting a feed
 
@@ -55,9 +54,8 @@ Once, for the feed's whole life. Do the root's steps on a PC that is offline.
    Commit `root.json` as `products/overlays/data/root.json`: `packaging/pack.mjs` ships it with the
    app. A build without it can't update itself, so it can't be promoted.
 
-Replacing a root or a key isn't supported yet:
-[#49](https://github.com/jwh3times/fennec-racing/issues/49) adds it. The first root has to be
-replaced within its 365 days.
+The root has to be [replaced](recovering-from-a-bad-release.md#replacing-the-root-or-a-key) within its
+365 days, and before then if a key changes.
 
 ## Promoting
 
@@ -84,7 +82,10 @@ replaced within its 365 days.
 
    - the checksums match these three files and list no others;
    - `UPDATE-CHECK.txt` says that updating passed with these files;
-   - the app in them reads the real feed and believes `root.json`, so that it can be updated later;
+   - the app in them reads the real feed and believes `root.json`, so that it can be updated later.
+     A release approved before the root was replaced may still ship the root of its day, unless that
+     root's key was [lost](recovering-from-a-bad-release.md#a-lost-root-key);
+   - `root.json` is the feed's newest root;
    - the package's own manifest gives this product, version, channel, system and architecture;
    - the installer and the ZIP hold this same build;
    - the version is higher than every one ever approved, withdrawn ones included;
@@ -95,6 +96,8 @@ replaced within its 365 days.
 4. Attach the new `release.json`, `release.json.sig` and `INSTALL.md` to the release, and put
    `INSTALL.md`'s text in its notes.
 5. Publish the feed, as below.
+6. Keep both folders. After a theft yours is the only feed you can trust, and the release's folder
+   lets you [offer it again](recovering-from-a-bad-release.md#signing-the-last-good-release-again).
 
 If it stops part way, run the same command again. That also mends a damaged package in the feed.
 
@@ -113,7 +116,8 @@ would refuse it. Then copy the folder to the server in this order, so nobody see
 2. `metadata/`, except `timestamp.json`
 3. `metadata/timestamp.json`
 
-Leave older files on the server: a copy may be reading them. Only `targets/` and `metadata/` belong
+Leave older files on the server: a copy may be reading them. Only after
+[a theft](recovering-from-a-bad-release.md#a-stolen-key) delete what isn't yours. Only `targets/` and `metadata/` belong
 there. The installer and the ZIP are the website's.
 
 Publish again at least every 7 days, whether or not anything changed. Nothing does that by itself yet:
@@ -133,6 +137,6 @@ fennec-promote renew --feed feed --root root.json --key promotion.key
 ```
 
 Publish afterwards. Withdrawing stops further installs. It doesn't change a copy that already
-updated, or take back a signed `release.json`, so take the downloads down as well. To replace a
-withdrawn release, promote a higher version. Promoting, withdrawing and renewing each let every
+updated, or take back a signed `release.json`, so take the downloads down as well.
+[Recovering from a bad release](recovering-from-a-bad-release.md) has the rest. Promoting, withdrawing and renewing each let every
 remaining approval last 90 days from then.

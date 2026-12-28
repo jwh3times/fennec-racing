@@ -17,7 +17,7 @@ pub const DEFAULT: &str = include_str!("../../../data/theme.toml");
 pub const FILE: &str = "theme.toml";
 
 /// The theme format this build reads.
-const VERSION: i64 = 1;
+pub const VERSION: i64 = 1;
 
 /// The largest size a theme may set, in device-independent pixels: wider
 /// than any monitor, and far short of overflowing a surface's size.

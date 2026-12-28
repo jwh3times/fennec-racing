@@ -28,7 +28,7 @@ use tough::{IntoVec, RepositoryLoader};
 use url::Url;
 
 use crate::keys::{PublicKey, SecretKey};
-use crate::packed::{self, Artifact, Packed};
+use crate::packed::{self, Artifact, Packed, SOURCE};
 
 /// The TUF specification the metadata follows.
 const SPEC: &str = "1.0.0";
@@ -43,13 +43,66 @@ pub struct Keys {
     pub online: PublicKey,
 }
 
+/// The keys to replace in the next root. The others stay.
+pub struct NewKeys<'a> {
+    /// The file the new root key is in.
+    pub root_key: Option<&'a Path>,
+    /// The new promotion key, and where to write its reference.
+    pub promotion: Option<(PublicKey, &'a Path)>,
+    pub online: Option<PublicKey>,
+}
+
 /// Starts a feed in `folder`, with a first root that lasts `days`, and writes
 /// the promotion key's `reference`.
-pub fn start(folder: &Path, keys: &Keys, reference: &Path, days: u32) -> Result<()> {
+///
+/// With `replaces`, the feed goes on from that root instead, whose key is lost.
+/// Nobody can sign the root after it, so a version is left out: copies that
+/// believe the old root stop there, and go on with it until it lapses.
+pub fn start(
+    folder: &Path,
+    keys: &Keys,
+    reference: &Path,
+    replaces: Option<&Path>,
+    days: u32,
+) -> Result<()> {
     let metadata = folder.join("metadata");
-    let file = metadata.join("1.root.json");
-    ensure!(!file.exists(), "{} already has a root", folder.display());
+    let version = match replaces {
+        None => {
+            let first = metadata.join(file_name(1, RoleType::Root));
+            ensure!(!first.exists(), "{} already has a root", folder.display());
+            NonZeroU64::MIN
+        }
+        Some(replaces) => {
+            let feed = Feed::open(folder, replaces)?;
+            feed.check_newest_root()?;
+            ensure!(
+                feed.key(RoleType::Root)? != SecretKey::read(&keys.root_key)?.public(),
+                "that root key isn't lost. Replace the root with change-root, which installed \
+                 copies follow."
+            );
+            ensure!(
+                feed.key(RoleType::Targets)? == keys.promotion
+                    && feed.key(RoleType::Timestamp)? == keys.online,
+                "keep the promotion and online keys. Installed copies believe no others until \
+                 they have updated."
+            );
+            feed.root.version.saturating_add(2)
+        }
+    };
+    let root = new_root(version, keys, days)?;
+    let signed = sign(root.clone(), &root, &keys.root_key)?;
+    fs::create_dir_all(folder.join("targets"))?;
+    fs::create_dir_all(&metadata)?;
+    write(reference, keys.promotion.reference().as_bytes())?;
+    // Last, because it can't be done again.
+    write(
+        &metadata.join(file_name(version.get(), RoleType::Root)),
+        signed.buffer(),
+    )
+}
 
+/// A root that gives each role its key, and lasts `days`.
+fn new_root(version: NonZeroU64, keys: &Keys, days: u32) -> Result<Root> {
     let root = SecretKey::read(&keys.root_key)?.public();
     let roles = [
         (RoleType::Root, &root),
@@ -75,21 +128,15 @@ pub fn start(folder: &Path, keys: &Keys, reference: &Path, days: u32) -> Result<
         };
         holders.insert(role, holder);
     }
-    let root = Root {
+    Ok(Root {
         spec_version: SPEC.to_owned(),
         consistent_snapshot: true,
-        version: NonZeroU64::MIN,
+        version,
         expires: in_days(days).parse()?,
         keys: named,
         roles: holders,
         _extra: HashMap::new(),
-    };
-    let signed = sign(root.clone(), &root, &keys.root_key)?;
-    fs::create_dir_all(folder.join("targets"))?;
-    fs::create_dir_all(&metadata)?;
-    write(reference, keys.promotion.reference().as_bytes())?;
-    // Last, because it can't be done again.
-    write(&file, signed.buffer())
+    })
 }
 
 /// A feed that has been started, and the root its signatures are checked with.
@@ -131,6 +178,18 @@ struct Approvals {
     targets: BTreeMap<String, Target>,
 }
 
+impl fmt::Display for Approvals {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        for (name, target) in &self.targets {
+            writeln!(f, "  {}  {name}", packed::hex(&target.hashes.sha256))?;
+        }
+        match &self.highest {
+            Some(highest) => writeln!(f, "and the highest version ever approved is {highest}."),
+            None => writeln!(f, "nothing."),
+        }
+    }
+}
+
 impl Feed {
     /// Opens the feed in `folder`, trusting the root in `trusted` and not the
     /// feed's own copy.
@@ -148,6 +207,82 @@ impl Feed {
         })
     }
 
+    /// Writes the root after this one, which lasts `days`, and answers its file.
+    /// Installed copies follow it, because `key`, this root's own, signs it too.
+    pub fn change_root(&self, key: &Path, new: NewKeys, days: u32) -> Result<PathBuf> {
+        self.check_newest_root()?;
+        self.check_key(key, RoleType::Root)?;
+        let (promotion, reference) = match new.promotion {
+            Some((key, reference)) => (key, Some(reference)),
+            None => (self.key(RoleType::Targets)?, None),
+        };
+        let keys = Keys {
+            root_key: new.root_key.unwrap_or(key).to_owned(),
+            promotion,
+            online: match new.online {
+                Some(key) => key,
+                None => self.key(RoleType::Timestamp)?,
+            },
+        };
+        let version = self.root.version.saturating_add(1);
+        let root = new_root(version, &keys, days)?;
+        let by_old = sign(root.clone(), &self.root, key)?;
+        let signed = sign(root.clone(), &root, &keys.root_key)?
+            .add_old_signatures(by_old.signed().signatures.clone())?;
+        self.root.verify_role(signed.signed())?;
+        root.verify_role(signed.signed())?;
+
+        if let Some(reference) = reference {
+            write(reference, keys.promotion.reference().as_bytes())?;
+        }
+        let file = self.metadata_file(version.get(), RoleType::Root);
+        // Last, because it can't be done again.
+        write(&file, signed.buffer())?;
+        Ok(file)
+    }
+
+    /// Whether a copy that ships the root `shipped` gets from it to the one
+    /// trusted, through each root between them.
+    fn leads_on_from(&self, shipped: &[u8]) -> Result<bool> {
+        let mut root: Signed<Root> = serde_json::from_slice(shipped)?;
+        let first = root.signed.version.get();
+        let newest = self.root.version.get();
+        if first > newest {
+            return Ok(false);
+        }
+        for version in first..=newest {
+            let file = self.metadata_file(version, RoleType::Root);
+            if !file.exists() {
+                return Ok(false);
+            }
+            let next: Signed<Root> = parse(&file, &fs::read(&file)?)?;
+            if root.signed.verify_role(&next).is_err() || next.signed.verify_role(&next).is_err() {
+                return Ok(false);
+            }
+            root = next;
+        }
+        Ok(true)
+    }
+
+    /// The key this root gives `role`.
+    fn key(&self, role: RoleType) -> Result<PublicKey> {
+        let key = self.root.keys(role).next();
+        PublicKey::from_tuf(key.with_context(|| format!("the root names no {role} key"))?)
+    }
+
+    /// Checks that this feed has no root after the one trusted.
+    fn check_newest_root(&self) -> Result<()> {
+        let newest = self.newest(RoleType::Root)?;
+        ensure!(
+            newest == self.root.version.get()
+                && fs::read(self.metadata_file(newest, RoleType::Root))? == self.trusted,
+            "the root given, version {}, isn't the newest root in {}",
+            self.root.version,
+            self.folder.display()
+        );
+        Ok(())
+    }
+
     /// Approves a release's package, and lets every approval last `days` from
     /// now. It counts once the feed is published. Approving a release again
     /// finishes whatever stopped before.
@@ -158,6 +293,8 @@ impl Feed {
             version.build.is_empty(),
             "{version} has build metadata, which doesn't make a version newer"
         );
+        self.check_newest_root()?;
+        let ships = packed.source_root()?;
         let mut approvals = self.current_approvals(key)?;
         let target = Target {
             length: bytes.len() as u64,
@@ -168,7 +305,14 @@ impl Feed {
             },
             _extra: HashMap::new(),
         };
-        if approvals.targets.get(name) != Some(&target) {
+        let is_new = approvals.targets.get(name) != Some(&target);
+        // One that is approved already may be from before the root was replaced.
+        ensure!(
+            ships == self.trusted || (!is_new && self.leads_on_from(&ships)?),
+            "its {SOURCE} would keep it from updating again: it doesn't believe the root given \
+             with --root"
+        );
+        if is_new {
             if let Some(highest) = &approvals.highest {
                 ensure!(
                     version > highest,
@@ -199,6 +343,42 @@ impl Feed {
     /// Lets the approvals last `days` from now.
     pub fn renew(&self, key: &Path, days: u32) -> Result<()> {
         self.sign_approvals(self.current_approvals(key)?, key, days)
+    }
+
+    /// Has `key` sign what a promotion key it replaced approved. The root
+    /// `previous` named that one.
+    ///
+    /// The key may have been stolen, and this makes whatever it signed count, so
+    /// the maintainer has to name the approvals by their digest, `approved`.
+    pub fn sign_again(
+        &self,
+        key: &Path,
+        previous: &Path,
+        approved: Option<&str>,
+        days: u32,
+    ) -> Result<()> {
+        self.check_key(key, RoleType::Targets)?;
+        if self.approvals_under(&self.root).is_ok() {
+            // It was signed again before.
+            return self.renew(key, days);
+        }
+        let approvals = self.approvals_under(&Self::open(&self.folder, previous)?.root)?;
+        let file = self.metadata_file(approvals.version, RoleType::Targets);
+        let digest = packed::sha256(&fs::read(&file)?);
+        match approved {
+            None => bail!(
+                "nothing is signed yet. {} approves\n{approvals}If that is exactly what you \
+                 approved, sign it again with\n  --approve {digest}\nThe replaced key's .last file \
+                 ends with the same digest, unless somebody else has used the key.",
+                file.display()
+            ),
+            Some(approved) => ensure!(
+                approved.eq_ignore_ascii_case(&digest),
+                "these aren't the approvals you named: the SHA-256 of {} is {digest}",
+                file.display()
+            ),
+        }
+        self.sign_approvals(approvals, key, days)
     }
 
     /// Makes the newest approvals current, for `days`, if an installed copy
@@ -296,25 +476,30 @@ impl Feed {
         })?
     }
 
+    /// Checks that `key` may sign `role`.
+    fn check_key(&self, key: &Path, role: RoleType) -> Result<()> {
+        ensure!(
+            self.key(role)? == SecretKey::read(key)?.public(),
+            "{} can't sign the {role} role",
+            key.display()
+        );
+        Ok(())
+    }
+
     /// Checks that `key` may sign `role`, and that this is the feed it signed
     /// last. An installed copy accepts metadata of a version it has seen, so
     /// going on from an old copy of the feed could bring back what was
     /// withdrawn since.
     fn check_current(&self, key: &Path, role: RoleType) -> Result<()> {
-        let public = SecretKey::read(key)?.public().tuf();
-        ensure!(
-            self.root.keys(role).any(|key| *key == public),
-            "{} can't sign the {role} role",
-            key.display()
-        );
+        self.check_key(key, role)?;
         let newest = self.newest(role)?;
         let file = record_file(key);
         let record = match fs::read_to_string(&file) {
             Ok(record) => record,
             Err(e) if e.kind() == ErrorKind::NotFound && newest == 0 => return Ok(()),
             Err(e) if e.kind() == ErrorKind::NotFound => bail!(
-                "{} is missing. It says what this key signed last. Only if {} is the feed on the \
-                 server, and not an older copy, make it again with this line:\n{}",
+                "{} is missing. It says what this key signed last. Only if {} is your newest feed, \
+                 and nobody else can have changed it, make it again with this line:\n{}",
                 file.display(),
                 self.folder.display(),
                 self.describe_newest(role)?
@@ -371,6 +556,13 @@ impl Feed {
 
     /// The newest approvals, published or not.
     fn approvals(&self) -> Result<Approvals> {
+        self.approvals_under(&self.root).context(
+            "if the promotion key was replaced, sign them again with renew --previous-root",
+        )
+    }
+
+    /// The newest approvals, signed by the promotion key that `root` names.
+    fn approvals_under(&self, root: &Root) -> Result<Approvals> {
         let version = self.newest(RoleType::Targets)?;
         if version == 0 {
             return Ok(Approvals {
@@ -381,8 +573,7 @@ impl Feed {
         }
         let file = self.metadata_file(version, RoleType::Targets);
         let signed: Signed<Targets> = parse(&file, &fs::read(&file)?)?;
-        self.root
-            .verify_role(&signed)
+        root.verify_role(&signed)
             .with_context(|| format!("{} isn't signed by the promotion key", file.display()))?;
         let highest = signed.signed._extra.get(HIGHEST);
         let highest =

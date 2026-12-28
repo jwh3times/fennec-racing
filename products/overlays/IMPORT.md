@@ -77,11 +77,16 @@ The initial import changed only documentation after selection. Later changes are
   [suite issue #46](https://github.com/jwh3times/fennec-racing/issues/46): they
   [prove](docs/research/trusted-update-install.md) that only an approved update package can be
   installed. For [suite issue #48](https://github.com/jwh3times/fennec-racing/issues/48) the app
-  [updates itself](docs/ARCHITECTURE.md#updates) with it.
+  [updates itself](docs/ARCHITECTURE.md#updates) with it. For
+  [suite issue #49](https://github.com/jwh3times/fennec-racing/issues/49) it saves what it has seen of
+  the feed in one step, and the app sets settings files from a newer version aside.
 
 - `apps/fennec-promote` and [check-promotion.mjs](packaging/check-promotion.mjs) are new, for
   [suite issue #47](https://github.com/jwh3times/fennec-racing/issues/47): the maintainer's
-  [release promotion](docs/promoting-a-release.md). It doesn't ship.
+  [release promotion](docs/promoting-a-release.md). It doesn't ship. For
+  [suite issue #49](https://github.com/jwh3times/fennec-racing/issues/49) it also
+  [recovers from a bad release](docs/recovering-from-a-bad-release.md), as
+  [check-recovery.mjs](packaging/check-recovery.mjs) rehearses.
 
 - [README](README.md) and [agent guidance](AGENTS.md) point to suite policy,
   describe the rehearsal and omit the legacy site and duplicate agent setup.
@@ -120,7 +125,7 @@ These old names are deliberate, and permanent.
 | --- | --- | --- |
 | `%APPDATA%\reo\` | [settings.rs](apps/fennec-overlays/src/settings.rs), the app's tests and `packaging/` | Where Race Engineer Overlays kept a driver's layout and theme. The first run copies them from there and never writes to it. |
 | `Local\reo-app` | [instance.rs](apps/fennec-overlays/src/instance.rs) and the app's tests | The instance lock the old app holds. This app claims it before its own, `Local\FennecRacing.Overlays`, so the two never run at once. |
-| `reo-app.exe` | [this-pc.mjs](packaging/this-pc.mjs) | The old app's program. The installer and update checks won't start while it runs. |
+| `reo-app.exe` | [this-pc.mjs](packaging/this-pc.mjs) | The old app's program. The installer, update and recovery checks won't start while it runs. |
 | `.reo-tape`, `REO-TAPE`, `REOINDEX`, `Format::LegacyReo` | [the tape crate](crates/tape/src/format.rs), its tests and the ignore rules | Identify recordings made before Fennec Racing, which stay readable. |
 | [reo-tape-v1.bin](crates/tape/tests/fixtures/reo-tape-v1.bin), and "reo" inside the version 1 [layout](apps/fennec-overlays/fixtures/layout-v1.toml) and [theme](apps/fennec-overlays/fixtures/theme-v1.toml) | Test fixtures | Frozen copies of what the old app wrote. |
 
@@ -139,8 +144,8 @@ and `cargo test --workspace --locked`. Capture the `--version` of
 `fennec-overlays.exe` and `fennec-cli.exe` through a pipe and compare with `VERSION`.
 
 To check the installer, the portable ZIP and updating, run `node packaging/pack.mjs`, then
-`node packaging/check-installer.mjs` and `node packaging/check-update.mjs`. Both checks install and
-remove Fennec Overlays for the current user. `node packaging/check-promotion.mjs` rehearses promoting
+`node packaging/check-installer.mjs`, `node packaging/check-update.mjs` and
+`node packaging/check-recovery.mjs`. All three install and remove Fennec Overlays for the current user. `node packaging/check-promotion.mjs` rehearses promoting
 them, and installs nothing. All but `check-installer.mjs` need the .NET SDK.
 
 For the historical replay, run `fennec-cli check <tape>` on a recording made before the rename,

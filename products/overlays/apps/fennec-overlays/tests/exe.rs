@@ -190,6 +190,25 @@ fn no_default_takes_the_place_of_an_old_file_still_to_be_copied() {
     assert_eq!(text(&pc.settings().join("theme.toml")), OLD_THEME);
 }
 
+/// A driver who went back to an older version, with their old files still there.
+#[test]
+fn a_newer_versions_layout_is_kept_and_the_default_used() {
+    let pc = Pc::new("went-back");
+    pc.run(NO_TAPE);
+    let old = pc.appdata().join("reo");
+    std::fs::create_dir(&old).unwrap();
+    std::fs::write(old.join("layout.toml"), OLD_LAYOUT).unwrap();
+    let newer = "version = 2\nanything = \"else\"\n";
+    std::fs::write(pc.settings().join("layout.toml"), newer).unwrap();
+
+    let log = stderr(&pc.run(NO_TAPE));
+
+    let kept = "layout.version-2.toml";
+    assert!(log.contains(&format!("kept it as {kept}")), "{log}");
+    assert_eq!(text(&pc.settings().join(kept)), newer);
+    assert_eq!(text(&pc.settings().join("layout.toml")), SHIPPED_LAYOUT);
+}
+
 /// Velopack starts the app with these while it installs, updates and
 /// uninstalls it, and waits for it to finish.
 #[test]

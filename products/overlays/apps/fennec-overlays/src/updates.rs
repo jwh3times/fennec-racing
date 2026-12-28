@@ -27,7 +27,7 @@ pub const DEFAULT: &str = include_str!("../../../data/updates.toml");
 pub const FILE: &str = "updates.toml";
 
 /// The settings format this build reads.
-const VERSION: i64 = 1;
+pub const VERSION: i64 = 1;
 
 /// How long after one automatic check the next one is due.
 const EVERY: Duration = Duration::from_secs(4 * 60 * 60);
@@ -192,8 +192,11 @@ enum Done {
 }
 
 impl Updates {
-    /// `config` as [`find`] gives it. Without one, nothing ever happens.
+    /// `config` as [`find`] gives it. Without one, it never checks or installs.
     pub fn new(config: Option<Config>, sim: Arc<Sim>) -> Self {
+        if let Some(config) = &config {
+            forget_wanted_once_installed(config);
+        }
         Self {
             config,
             sim,
@@ -221,6 +224,11 @@ impl Updates {
     /// automatic.
     pub fn check_now(&mut self) {
         self.asked = self.config.is_some();
+    }
+
+    /// Has the driver told `what`, once no session is live.
+    pub fn tell(&mut self, what: String) {
+        self.untold = Some(what);
     }
 
     /// Starts what is due and answers what has come of it. Call it a few times
@@ -337,7 +345,7 @@ impl Updates {
                     "Version {version} couldn't be installed. Choose Check for updates to try \
                      again at the next start."
                 ),
-                Error::Changed(_) => REFUSED.to_owned(),
+                Error::Changed { .. } => REFUSED.to_owned(),
                 _ => NOT_INSTALLED.to_owned(),
             });
         }
@@ -433,7 +441,7 @@ fn work(updater: &Updater, config: &Config, todo: &Todo) -> Report {
             // What the driver asked for is no longer approved, or isn't what is
             // here. With automatic checks off, nothing else would look again.
             Ok(None) => check |= todo.requested,
-            Err(e @ Error::Changed(_)) => {
+            Err(e @ Error::Changed { .. }) => {
                 check |= todo.requested;
                 report.not_installed = Some(e);
             }
@@ -474,6 +482,16 @@ fn read_wanted(config: &Config) -> Option<Version> {
 
 fn write_wanted(config: &Config, version: &Version) -> io::Result<()> {
     fs::write(wanted_file(config), version.to_string())
+}
+
+/// Forgets what the driver asked for once they have it. If they go back to an
+/// older version, they didn't ask for it again.
+fn forget_wanted_once_installed(config: &Config) {
+    if read_wanted(config).is_some_and(|wanted| wanted <= config.installed)
+        && let Err(e) = fs::remove_file(wanted_file(config))
+    {
+        eprintln!("fennec-overlays: {}: {e}", wanted_file(config).display());
+    }
 }
 
 /// Logs an error with what caused it, which says what caused that.

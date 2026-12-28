@@ -9,14 +9,12 @@
 use std::ffi::OsStr;
 use std::fs::{self, File};
 use std::io;
-use std::num::NonZeroU64;
 use std::path::PathBuf;
 use std::pin::pin;
 use std::time::Duration;
 
 use aws_lc_rs::digest::{Context, SHA256};
 pub use semver::Version;
-use tough::schema::{Root, Signed};
 use tough::{
     DefaultTransport, HttpTransportBuilder, Prefix, Repository, RepositoryLoader, TargetName,
 };
@@ -26,10 +24,12 @@ use url::Url;
 mod install;
 mod release;
 pub mod testing;
+mod trust;
 
 #[cfg(windows)]
 use install::LockedPackage;
 pub use release::Release;
+use trust::Trust;
 
 /// How often an [`Updater`] at work asks whether to stop.
 const ASK: Duration = Duration::from_millis(100);
@@ -87,8 +87,15 @@ pub enum Error {
     #[error("the approved package couldn't be downloaded")]
     Download(#[source] Box<tough::error::Error>),
     /// The staged package isn't the one approved any more.
-    #[error("{} changed after it was downloaded", .0.display())]
-    Changed(PathBuf),
+    #[error(
+        "{} changed after it was downloaded: its SHA-256 is {actual}, and {approved} was approved",
+        path.display()
+    )]
+    Changed {
+        path: PathBuf,
+        actual: String,
+        approved: String,
+    },
     /// It was told to stop before it had changed anything.
     #[error("stopped, to go on another time")]
     Stopped,
@@ -112,7 +119,7 @@ impl Error {
     /// of date. Trying again later is all the others need.
     pub fn is_refusal(&self) -> bool {
         match self {
-            Self::Changed(_) => true,
+            Self::Changed { .. } => true,
             Self::Unconfirmed(e) | Self::Download(e) => is_refused(e.as_ref()),
             _ => false,
         }
@@ -153,11 +160,10 @@ pub struct Confirmed {
     then: Then,
 }
 
-/// A package the feed approves, and what its bytes have to be.
+/// A package the feed approves, and the digest its bytes have to have.
 struct Approved {
     name: TargetName,
     version: Version,
-    length: u64,
     sha256: Vec<u8>,
 }
 
@@ -249,8 +255,9 @@ impl Updater {
             Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
             Err(e) => return Err(e.into()),
         };
-        if !approved.matches(package.file())? {
-            return Err(Error::Changed(path));
+        let actual = sha256(package.file())?;
+        if actual != approved.sha256 {
+            return Err(self.changed(&approved, &actual));
         }
         if then == Then::Restart && self.was_tried(&approved.version)? {
             return Err(Error::TriedBefore(approved.version));
@@ -337,38 +344,21 @@ impl Updater {
 
     /// The feed's current approval.
     async fn refresh(&self) -> Result<Repository, Error> {
-        fs::create_dir_all(&self.config.trust)?;
-        let root = self.root()?;
+        let trust = Trust::open(&self.config.trust, &self.config.root)?;
         let http = HttpTransportBuilder::new()
             .connect_timeout(CONNECT)
             .timeout(FETCH);
-        RepositoryLoader::new(
-            &root,
+        let feed = RepositoryLoader::new(
+            &trust.root(),
             self.config.metadata.clone(),
             self.config.targets.clone(),
         )
         .transport(DefaultTransport::new_with_http_settings(http))
-        .datastore(&self.config.trust)
+        .datastore(trust.work())
         .load()
-        .await
-        .map_err(|e| Error::Unconfirmed(Box::new(e)))
-    }
-
-    /// The root to start from: the one kept from last time, unless the app ships
-    /// a newer one or the kept one is damaged.
-    ///
-    /// The client can walk from the shipped root every time, but once a key has
-    /// changed since that root it then forgets the newest metadata seen, on
-    /// every refresh, and would take a withdrawn approval back.
-    fn root(&self) -> io::Result<Vec<u8>> {
-        let kept = match fs::read(self.config.trust.join("root.json")) {
-            Ok(kept) => kept,
-            Err(e) if e.kind() == io::ErrorKind::NotFound => Vec::new(),
-            Err(e) => return Err(e),
-        };
-        let shipped = &self.config.root;
-        let newer = root_version(&kept) > root_version(shipped);
-        Ok(if newer { kept } else { shipped.clone() })
+        .await;
+        trust.save(feed.is_ok())?;
+        feed.map_err(|e| Error::Unconfirmed(Box::new(e)))
     }
 
     /// The newest package `feed` approves for this app, if it is an update.
@@ -385,7 +375,6 @@ impl Updater {
                 ours.then(|| Approved {
                     name: name.clone(),
                     version: release.version,
-                    length: target.length,
                     sha256: target.hashes.sha256.to_vec(),
                 })
             })
@@ -410,9 +399,26 @@ impl Updater {
 
     fn is_staged(&self, approved: &Approved) -> io::Result<bool> {
         match File::open(self.path(approved)) {
-            Ok(file) => approved.matches(&file),
+            Ok(file) => {
+                let actual = sha256(&file)?;
+                let same = actual == approved.sha256;
+                if !same {
+                    eprintln!("fennec-update: {}", self.changed(approved, &actual));
+                }
+                Ok(same)
+            }
             Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(false),
             Err(e) => Err(e),
+        }
+    }
+
+    /// The staged package isn't the one that was `approved`: its digest is
+    /// `actual`.
+    fn changed(&self, approved: &Approved, actual: &[u8]) -> Error {
+        Error::Changed {
+            path: self.path(approved),
+            actual: hex(actual),
+            approved: hex(&approved.sha256),
         }
     }
 
@@ -422,16 +428,10 @@ impl Updater {
     }
 }
 
-impl Approved {
-    /// Whether `file` holds exactly the approved bytes.
-    fn matches(&self, mut file: &File) -> io::Result<bool> {
-        if file.metadata()?.len() != self.length {
-            return Ok(false);
-        }
-        let mut digest = Sha256(Context::new(&SHA256));
-        io::copy(&mut file, &mut digest)?;
-        Ok(digest.0.finish().as_ref() == self.sha256)
-    }
+fn sha256(mut file: &File) -> io::Result<Vec<u8>> {
+    let mut digest = Sha256(Context::new(&SHA256));
+    io::copy(&mut file, &mut digest)?;
+    Ok(digest.0.finish().as_ref().to_vec())
 }
 
 /// A digest that takes whatever is written to it.
@@ -448,11 +448,8 @@ impl io::Write for Sha256 {
     }
 }
 
-/// The version of a root that is signed by its own keys.
-fn root_version(root: &[u8]) -> Option<NonZeroU64> {
-    let root: Signed<Root> = serde_json::from_slice(root).ok()?;
-    root.signed.verify_role(&root).ok()?;
-    Some(root.signed.version)
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
 fn runtime() -> io::Result<tokio::runtime::Runtime> {

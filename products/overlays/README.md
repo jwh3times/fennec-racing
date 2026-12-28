@@ -76,6 +76,20 @@ There is no update feed before the launch, so the menu says **This copy can't up
 to a newer version, quit the app, then run the new installer or replace the ZIP's folder. That also
 works if an update can't be installed, as in a folder you can't write to.
 
+### Going back to an older version
+
+If a new version causes trouble, quit the app and run the older version's installer, or replace the
+ZIP's folder with the older one. A version Fennec Racing has withdrawn isn't installed again. If the
+one you are leaving hasn't been withdrawn, turn off **Check automatically**, or it comes back.
+
+Settings the older version can't read are kept beside the new ones in
+`%APPDATA%\Fennec Racing\Overlays\`, with the version of their format in the name, such as
+`layout.version-2.toml`, and a notification says so. The older version starts from its defaults, but
+never turns **Check automatically** back on. Once you are on a newer version again, quit the app,
+delete or rename `layout.toml`, and give the kept file its old name back.
+
+### Uninstalling
+
 To uninstall, quit the app and remove **Fennec Overlays** in Windows' **Installed apps**, or delete
 the ZIP's folder. Your settings and logs stay, as does a downloaded update, and installing again uses
 them.
@@ -182,9 +196,11 @@ node packaging/pack.mjs               # the installer, the ZIP and SHA256SUMS.tx
 node packaging/check-installer.mjs    # installs, uninstalls and reinstalls it on this PC, then cleans up
 node packaging/check-update.mjs       # updates copies of it and a real install, then cleans up
 node packaging/check-promotion.mjs    # promotes it with throwaway keys in a scratch folder
+node packaging/check-recovery.mjs     # withdraws a bad version and recovers from it on this PC, then cleans up
 ```
 
-[Promoting a release](docs/promoting-a-release.md) is how the maintainer offers one to drivers.
+[Promoting a release](docs/promoting-a-release.md) is how the maintainer offers one to drivers, and
+[Recovering from a bad release](docs/recovering-from-a-bad-release.md) is how they take one back.
 
 ## Contributing
 
