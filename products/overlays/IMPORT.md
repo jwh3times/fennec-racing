@@ -53,6 +53,11 @@ The initial import changed only documentation after selection. Later changes are
   [Overlays issue #136](https://github.com/jwh3times/RaceEngineerOverlays/issues/136)
   on the next refresh. This adaptation changes no runtime code.
 
+- The [poll allocation tests](crates/iracing/src/parser/poll_allocations.rs) run inside
+  the parser's test module so they can control when its worker takes a revision. The
+  buffer reuse test now forces a pending revision to be displaced before measuring
+  the next poll. Run them with `cargo test --locked -p fennec-iracing --lib poll_allocations`.
+
 - New recordings are `.fennec-tape` files, for
   [suite issue #34](https://github.com/jwh3times/fennec-racing/issues/34). `.reo-tape` files stay
   readable and are never written to. In a tape with an index, a block whose kind is damaged is now
