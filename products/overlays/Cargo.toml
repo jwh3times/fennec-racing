@@ -23,7 +23,7 @@ fennec-update = { path = "crates/update" }
 
 anyhow = "1.0.105"
 aws-lc-rs = "1.20.0"
-base64 = "0.22.1"
+base64 = "0.23.1"
 clap = { version = "4.6.10", features = ["derive"] }
 ctrlc = "3.5.4"
 encoding_rs = "0.8.44"
