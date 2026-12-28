@@ -84,9 +84,9 @@ one you are leaving hasn't been withdrawn, turn off **Check automatically**, or 
 
 Settings the older version can't read are kept beside the new ones in
 `%APPDATA%\Fennec Racing\Overlays\`, with the version of their format in the name, such as
-`layout.version-2.toml`, and a notification says so. The older version starts from its defaults. Once
-you are on a newer version again, quit the app, delete or rename `layout.toml`, and give the kept file
-its old name back.
+`layout.version-2.toml`, and a notification says so. The older version starts from its defaults, but
+never turns **Check automatically** back on. Once you are on a newer version again, quit the app,
+delete or rename `layout.toml`, and give the kept file its old name back.
 
 ### Uninstalling
 

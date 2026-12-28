@@ -12,9 +12,9 @@ Installed copies keep working through every step here. At worst they stop updati
 1. **Suspend the feed** if you need time to decide. Stop the job that publishes it, then take
    `metadata/timestamp.json` off the server, and out of any cache in front of it. Copies confirm an
    approval each time they start, so this stops every install, downloaded ones included. To resume,
-   put the file back, or publish again if it has expired.
+   put the file back, or publish again if it has expired. Then start the job again.
 2. **Withdraw the version,** then publish and copy the feed to the server. That also ends a
-   suspension.
+   suspension, so start the job again if you stopped it.
 
    ```bash
    fennec-promote withdraw 0.3.0 --feed feed --root root.json --key promotion.key
@@ -28,7 +28,7 @@ Installed copies keep working through every step here. At worst they stop updati
 4. **Tell drivers** how to go back by hand: the README's
    [going back to an older version](../README.md#going-back-to-an-older-version).
 5. **Promote a fixed version with a higher number** than the bad one. `fennec-promote` refuses any
-   other. Every copy gets it, from whichever version it is on.
+   other. Every copy that checks for updates gets it, from whichever version it is on.
 
 ## Replacing the root or a key
 
@@ -57,8 +57,8 @@ Then:
    `feed/metadata/2.root.json`, and commit that as `products/overlays/data/root.json`. New releases
    have to ship it.
 2. If the promotion key changed, publish the new `release-key.txt` wherever
-   [Verifying a download](verifying-a-download.md) says it is, and have the new key sign what is
-   approved:
+   [Verifying a download](verifying-a-download.md) says it is, with the fingerprint `change-root`
+   printed, and have the new key sign what is approved:
 
    ```bash
    fennec-promote renew --feed feed --root root.json --key new-promotion.key \
@@ -70,8 +70,8 @@ Then:
    If it differs, somebody else has used the key, or this isn't your newest feed. If it is right, run
    the command again with `--approve <digest>`.
 3. Publish the feed with the online key now in use. A new online key has no record of what it signed
-   last, so the first time it refuses and prints the line to save. Save it only if this is your newest
-   feed and nobody else can have changed it.
+   last, so the first time it refuses and prints the line to save beside the key, as
+   `new-online.key.last`. Save it only if this is your newest feed and nobody else can have changed it.
 
 If `renew` stopped part way, run it again. If it then says that the new key's record is missing, the
 approvals are signed, and the line it prints is the record to save.
@@ -84,7 +84,7 @@ Assume that the thief has changed the feed on the server.
 2. **Start from your own copy of the feed,** the folder you last promoted or withdrew from, never the
    server's. If you have none, download the server's and delete every `metadata/<number>.root.json`
    above the root in `data/root.json`. The next steps show whether the rest is yours.
-3. **Replace the keys** as above, all in one `change-root`:
+3. **Replace the keys** as above, all in one `change-root`, but publish only in step 5:
    - The promotion or the online key was stolen: replace both. The new online key is what lets copies
      take your feed again, though the thief may have published higher version numbers.
    - The root key was stolen: replace all three.
@@ -93,7 +93,8 @@ Assume that the thief has changed the feed on the server.
    If the list is wrong, this isn't your newest feed. Find that, rather than withdrawing what the
    thief added: a version number they ran up can't be taken back.
 5. **Delete every file on the server** in `metadata/` and `targets/` that isn't in your folder, then
-   publish. A root the thief left there stops every copy that reaches it, new installs included.
+   publish, and start the job again with the new online key. A root the thief left there stops every
+   copy that reaches it, new installs included.
 
 What the thief could do, and who else has to act:
 
@@ -121,8 +122,9 @@ fennec-promote make-root --feed feed --replaces root.json --root-key E:/new-root
 It skips a version number on purpose, so that installed copies stay on the old root and don't stumble
 over one they can't check. Never fill the gap.
 
-1. Commit the new root as `products/overlays/data/root.json`, and promote a release that ships it.
-   Copies on the old root update to it, and believe the new root from then on.
+1. Replace your `root.json` with the new root, the highest-numbered `<number>.root.json` in
+   `feed/metadata/`. Commit that as `products/overlays/data/root.json`, and promote a release that ships
+   it. Copies on the old root update to it, and believe the new root from then on.
 2. Do it well before the old root lapses. A copy that hasn't updated by then has to be reinstalled.
 3. Keep the promotion and online keys until then. The old root can't name others, so replacing either
    cuts off every copy that still depends on it.

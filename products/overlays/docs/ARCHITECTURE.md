@@ -125,7 +125,7 @@ The convention: libraries go in `crates/<name>` as package `fennec-<name>`, and 
 | `crates/widgets` (`fennec-widgets`) | Every widget, one module each; Relative so far. Each builds a view from the service's `Snapshot` and draws it with `fennec-ui`. Depends on `fennec-model`, `fennec-service` and `fennec-ui`; never on a sim crate or on `fennec-overlay`. | exists |
 | `apps/fennec-overlays` (`fennec-overlays`) | The end-user app: wires the iRacing adapter, the service, the runtime and the widgets together, per-monitor DPI aware and below normal priority. It builds the widgets from the driver's layout file, `%APPDATA%\Fennec Racing\Overlays\layout.toml`, and draws them in the driver's theme file, `theme.toml` beside it, each copied from its default in `data/` (embedded in the exe) on first run. Before any default is written, `import.rs` copies a Race Engineer Overlays driver's files from `%APPDATA%\reo\`: both are copied beside their places, read back and parsed before either is moved into place, a move never replaces a file, and `import-complete` is written once nothing is left to copy. An old file that can't be read is held: its default is used but not written, and the next start tries again. Both are versioned TOML, checked by the same version check (`versioned.rs`). It reads them at start, on every display change, and when one is saved: the main thread's 250 ms check polls each file's modified time and length, and once a change has stayed the same for one poll, it calls `Running::reload`, so a save shows within about half a second. A file unchanged since it was last read isn't read again. A file it can't read or parse, or of a version it doesn't read, is logged and keeps the last value it gave, or its shipped default until one has been read. Hidden developer flags, `--tape <file> --speed N`, play a tape instead of the live sim (`--tape-after` and `--counters` time it for `check-update.mjs` and `check-recovery.mjs` in `packaging/`). A windowless tray app: its notification-area icon opens the settings folder, checks for updates, switches automatic checks and quits (`updates.rs` runs [the updates](#updates), told by `sim.rs` whether a sim is connected, and `updates.toml` in the settings folder holds the switch), and two named mutexes, claimed in order before any file is opened (Race Engineer Overlays' `Local\reo-app`, then `Local\FennecRacing.Overlays`), keep it to one instance and never beside the old app, a second start printing "already running" and exiting. Everything written to stderr, by fennec-overlays and every crate it runs, goes through a pipe to its `fennec-log` thread, which stamps each line with the local time into `%LOCALAPPDATA%\Fennec Racing\Overlays\logs\fennec-overlays.log`, keeping the previous run's as `fennec-overlays.1.log`; about once a minute it logs a counters line (frames presented and shown per surface, CPU per thread, private memory). Started from a terminal, it writes there too and Ctrl+C stops it. It needs Windows 10 22H2 (build 19045) or Windows 11, and otherwise logs why and exits. The original repository's release zip carries it as `reo-app.exe` beside the CLI's `reo.exe`; the installer here ships them as `fennec-overlays.exe` and `fennec-cli.exe`. The names are settled as `fennec-overlays` and `fennec-cli`. | exists |
 | `crates/update` (`fennec-update`) | Trusted updates: `Updater::stage` downloads the newest package the maintainer approved, checked with TUF metadata from a root the app ships, and `Updater::install_on_exit` checks it again and hands it to Velopack's `Update.exe`, locked against changes until the updater ends. Full packages only. Its `testing` module is a signed feed on disk and a web server for it, and its `update-rehearsal` program plays the app and the feed for the tests and the `packaging/` rehearsals; neither ships. | exists |
-| `apps/fennec-promote` (`fennec-promote`) | The maintainer's [release promotion](promoting-a-release.md). It checks that a packed release's files are the ones the maintainer tested, are one build, are what the package's manifest says and [can be updated later](#updates), signs the package's approval, and keeps the update feed, a folder of TUF metadata and approved packages, checking each publication as an installed copy would. From 1.0 every program needs the publisher's Windows signature. It never builds, uploads or ships. | exists |
+| `apps/fennec-promote` (`fennec-promote`) | The maintainer's [release promotion](promoting-a-release.md). It checks that a packed release's files are the ones the maintainer tested, are one build, are what the package's manifest says and [can be updated later](#updates), signs the package's approval, and keeps the update feed, a folder of TUF metadata and approved packages, checking each publication as an installed copy would. It also makes the feed's root and keys, and [replaces them](recovering-from-a-bad-release.md). From 1.0 every program needs the publisher's Windows signature. It never builds, uploads or ships. | exists |
 | `crates/lmudata`, `crates/lmu` | LMU's reader and adapter, mirroring iRacing's pair. | after 1.0 |
 | `crates/feed` | The optional localhost feed. | after 1.0 |
 
@@ -145,7 +145,8 @@ The emblem pack itself goes in its own repository.
 
 `updates.rs` in `fennec-overlays` decides when, and `crates/update` what
 ([the hand-off's proof](research/trusted-update-install.md),
-[the app's](research/automatic-updates.md)).
+[the app's](research/automatic-updates.md),
+[recovery's](research/update-recovery.md)).
 
 - **Never during a session.** Nothing starts until the service has polled the sim and found none. A sim
   that is there but can't be read (`Poll::Unreadable`) counts as one, since it may be in a session.
@@ -175,17 +176,18 @@ The emblem pack itself goes in its own repository.
   the install folder, so uninstalling leaves it.
 - **What it has seen of the feed** is one file, `trust\seen.json`, replaced in one step, so losing
   power can't bring a withdrawn approval back. The latest time seen is kept only when the feed was
-  believed, so a clock that was far ahead does no lasting harm. A copy starts from
-  the newest root it has followed. If the app ships a root whose root key is new to this PC, it starts
-  from that one instead, which is how a driver recovers from a stolen root key. Versions of the app
-  that ship different root keys each remember their own, so one can't undo what another has seen.
+  believed, so a clock that was far ahead does no lasting harm. A copy starts from the newest root it
+  has followed, or the one it ships if that is newer. If the app ships a root whose root key is new to
+  this PC, it starts from that one instead, which is how a driver recovers from a stolen root key.
+  Versions of the app that ship different root keys each remember their own, so one can't undo what
+  another has seen.
 - **Withdrawing and recovering** are the maintainer's, in
   [Recovering from a bad release](recovering-from-a-bad-release.md).
   `packaging/check-recovery.mjs` rehearses them.
 - **Settings from a newer version are set aside.** A driver who goes back to an older version may have
-  files it can't read. At start `newer.rs` renames each, for example to `layout.version-2.toml`, never
-  replacing a file. The default takes its place, except that automatic checks stay off if they were.
-  The driver is told once no session is live.
+  files it can't read. At start `newer.rs` keeps each under another name, such as
+  `layout.version-2.toml`, never replacing a file. The default takes its place, except that automatic
+  checks are on only if the newer file has them on. The driver is told once no session is live.
 - **`Update.exe` isn't updated.** An update leaves the installed one in place. If it ever needs a fix,
   drivers have to run the new installer, and the release's notes have to say so.
 - **A release has to pass `packaging/check-update.mjs`.** It leaves a record beside the files, and
