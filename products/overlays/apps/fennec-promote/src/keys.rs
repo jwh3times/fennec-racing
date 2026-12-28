@@ -70,6 +70,14 @@ impl PublicKey {
         format!("SHA256:{}", STANDARD_NO_PAD.encode(digest))
     }
 
+    /// A key that a root names.
+    pub fn from_tuf(key: &Key) -> Result<Self> {
+        match key {
+            Key::Ed25519 { keyval, .. } => Ok(Self(keyval.public.to_vec())),
+            _ => bail!("the root names a key that isn't Ed25519"),
+        }
+    }
+
     /// The key as a root names it.
     pub fn tuf(&self) -> Key {
         Key::Ed25519 {

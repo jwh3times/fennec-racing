@@ -43,6 +43,10 @@ enum Command {
         /// The feed's folder.
         #[arg(long)]
         feed: PathBuf,
+        /// The feed's newest root, if every copy of its key is lost. The feed
+        /// goes on from a new one, which copies get with their next update.
+        #[arg(long)]
+        replaces: Option<PathBuf>,
         /// The root's private key.
         #[arg(long)]
         root_key: PathBuf,
@@ -60,6 +64,32 @@ enum Command {
         #[arg(long)]
         reference: PathBuf,
         /// How many days the root lasts.
+        #[arg(long, default_value_t = 365)]
+        days: u32,
+    },
+    /// Replace the root before it lapses, or any of the keys. Done offline.
+    ChangeRoot {
+        #[command(flatten)]
+        feed: Feed,
+        /// The root's private key.
+        #[arg(long)]
+        root_key: PathBuf,
+        /// The private key that takes the root key's place.
+        #[arg(long, requires = "backup")]
+        new_root_key: Option<PathBuf>,
+        /// A second copy of the new root key, kept somewhere else.
+        #[arg(long, requires = "new_root_key")]
+        backup: Option<PathBuf>,
+        /// The public key that will approve releases from now on.
+        #[arg(long, requires = "reference")]
+        promotion_key: Option<PathBuf>,
+        /// Where to write the new promotion key's reference.
+        #[arg(long, requires = "promotion_key")]
+        reference: Option<PathBuf>,
+        /// The public key that will keep the feed fresh from now on.
+        #[arg(long)]
+        online_key: Option<PathBuf>,
+        /// How many days the root lasts from now.
         #[arg(long, default_value_t = 365)]
         days: u32,
     },
@@ -96,6 +126,10 @@ enum Command {
         feed: Feed,
         #[command(flatten)]
         signing: Signing,
+        /// The root that named the last promotion key, if it was replaced since
+        /// these approvals were signed.
+        #[arg(long)]
+        previous_root: Option<PathBuf>,
     },
     /// Read a feed as an installed copy would, and say what it approves.
     Check {
@@ -149,6 +183,7 @@ fn main() -> Result<()> {
         }
         Command::MakeRoot {
             feed,
+            replaces,
             root_key,
             backup,
             promotion_key,
@@ -164,8 +199,35 @@ fn main() -> Result<()> {
                 promotion,
                 online: keys::PublicKey::read(&online_key)?,
             };
-            feed::start(&feed, &keys, &reference, days)?;
+            feed::start(&feed, &keys, &reference, replaces.as_deref(), days)?;
             println!("The promotion key is {fingerprint}");
+        }
+        Command::ChangeRoot {
+            feed,
+            root_key,
+            new_root_key,
+            backup,
+            promotion_key,
+            reference,
+            online_key,
+            days,
+        } => {
+            if let (Some(key), Some(backup)) = (&new_root_key, &backup) {
+                check_backup(key, backup)?;
+            }
+            let read = |path: &PathBuf| keys::PublicKey::read(path);
+            let promotion = promotion_key.as_ref().map(read).transpose()?;
+            let fingerprint = promotion.as_ref().map(keys::PublicKey::fingerprint);
+            let new = feed::NewKeys {
+                root_key: new_root_key.as_deref(),
+                promotion: promotion.zip(reference.as_deref()),
+                online: online_key.as_ref().map(read).transpose()?,
+            };
+            let root = feed.open()?.change_root(&root_key, new, days)?;
+            if let Some(fingerprint) = fingerprint {
+                println!("The promotion key is {fingerprint}");
+            }
+            println!("The next release has to ship {}", root.display());
         }
         Command::Promote {
             version,
@@ -180,7 +242,6 @@ fn main() -> Result<()> {
             check_publisher(&packed, publisher)?;
             check_approval(&packed, approve.as_deref())?;
             check_updates(&release, &packed)?;
-            packed.check_source(&fs::read(&feed.root)?)?;
             feed.open()?.approve(&packed, &key, days)?;
             let key = keys::SecretKey::read(&key)?;
             downloads::write(&release, &packed, publisher, &key)?;
@@ -193,7 +254,8 @@ fn main() -> Result<()> {
         Command::Renew {
             feed,
             signing: Signing { key, days },
-        } => feed.open()?.renew(&key, days)?,
+            previous_root,
+        } => feed.open()?.renew(&key, previous_root.as_deref(), days)?,
         Command::Publish { feed, key, days } => println!("{}", feed.open()?.publish(&key, days)?),
         Command::Check { feed } => println!("{}", feed.open()?.check()?),
     }
