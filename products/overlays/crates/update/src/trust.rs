@@ -20,16 +20,20 @@ const ROOT: &str = "root.json";
 const TIME: &str = "latest_known_time.json";
 
 pub struct Trust {
-    /// Where [`Seen`] is saved.
+    /// Where every [`Seen`] is saved, the latest last.
     saved: PathBuf,
     /// The client's folder.
     work: PathBuf,
     seen: Seen,
+    /// What apps that ship a root with other root keys have seen.
+    others: Vec<Seen>,
     /// The root to start from.
     root: Vec<u8>,
 }
 
-#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
+/// What an app has seen. Two versions of it can be in use on one PC, and each
+/// goes on from its own, because neither may believe the other's root.
+#[derive(Clone, Default, Serialize, Deserialize)]
 struct Seen {
     /// Who could sign the next root, as the root the app shipped had it.
     root_keys: Vec<String>,
@@ -43,12 +47,13 @@ impl Trust {
     pub fn open(folder: &Path, shipped: &[u8]) -> io::Result<Self> {
         let saved = folder.join("seen.json");
         let work = folder.join("work");
-        let mut seen: Seen = match fs::read(&saved) {
+        let mut others: Vec<Seen> = match fs::read(&saved) {
             Ok(seen) => serde_json::from_slice(&seen).unwrap_or_default(),
-            Err(e) if e.kind() == io::ErrorKind::NotFound => Seen::default(),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => Vec::new(),
             Err(e) => return Err(e),
         };
-        let root = seen.start_from(shipped);
+        let (seen, root) = start_from(&others, shipped);
+        others.retain(|other| other.root_keys != seen.root_keys);
 
         match fs::remove_dir_all(&work) {
             Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
@@ -65,6 +70,7 @@ impl Trust {
             saved,
             work,
             seen,
+            others,
             root,
         })
     }
@@ -78,9 +84,9 @@ impl Trust {
         &self.work
     }
 
-    /// Saves what the client left, and whether it `believed` the feed.
+    /// Saves what the client left. `believed` says whether it believed the feed.
     ///
-    /// The time only counts if it did. A clock that is far ahead finds every
+    /// The time is only kept if it did. A clock that is far ahead finds every
     /// signature expired, and once put right it would seem to have gone back.
     pub fn save(mut self, believed: bool) -> io::Result<()> {
         let mut files = BTreeMap::new();
@@ -94,43 +100,51 @@ impl Trust {
             files.remove(TIME);
             files.extend(self.seen.files.remove_entry(TIME));
         }
-        let seen = Seen {
+        self.others.push(Seen {
             root_keys: self.seen.root_keys,
             files,
-        };
-        write_whole(&self.saved, &serde_json::to_vec(&seen)?)
+        });
+        write_whole(&self.saved, &serde_json::to_vec(&self.others)?)
     }
 }
 
-impl Seen {
-    /// The root to start from: the one kept from last time, unless the app ships
-    /// a newer one, or one the kept one doesn't descend from.
-    ///
-    /// The client can walk from the shipped root every time, but once a key has
-    /// changed since that root it then forgets the newest metadata seen, on
-    /// every refresh, and would take a withdrawn approval back.
-    ///
-    /// A shipped root with other root keys replaces the kept one whatever their
-    /// versions, because the kept one may be a thief's. What else was seen can
-    /// stay: the client ignores what the root's keys didn't sign.
-    fn start_from(&mut self, shipped: &[u8]) -> Vec<u8> {
-        // The client says what is wrong with it.
-        let Some((shipped_version, root_keys)) = describe(shipped) else {
-            return shipped.to_owned();
-        };
-        let kept = self.files.get(ROOT).map(|kept| kept.as_bytes().to_owned());
-        let newer = kept.filter(|kept| {
-            describe(kept).is_some_and(|(version, keys)| {
-                version > shipped_version && (self.root_keys == root_keys || keys == root_keys)
-            })
-        });
-        self.root_keys = root_keys;
-        newer.unwrap_or_else(|| shipped.to_owned())
-    }
+/// What an app that ships the root `shipped` goes on from, and the root it starts
+/// with: the one kept from last time, unless the app ships a newer one, or one
+/// that no kept root has the root keys of.
+///
+/// The client can walk from the shipped root every time, but once a key has
+/// changed since that root it then forgets the newest metadata seen, on every
+/// refresh, and would take a withdrawn approval back.
+///
+/// A root with root keys never seen here replaces the kept one whatever their
+/// versions, because the kept one may be a thief's. The rest of what was seen
+/// last can stay: the client ignores what the root's keys didn't sign.
+fn start_from(all: &[Seen], shipped: &[u8]) -> (Seen, Vec<u8>) {
+    let last = || all.last().cloned().unwrap_or_default();
+    // The client says what is wrong with it.
+    let Some((shipped_version, root_keys)) = version_and_root_keys(shipped) else {
+        return (last(), shipped.to_owned());
+    };
+    // Either the same app's, or that of one which has followed the feed to the
+    // root keys this one ships.
+    let known = all.iter().rev().find_map(|seen| {
+        let kept = seen.files.get(ROOT)?;
+        let (version, keys) = version_and_root_keys(kept.as_bytes())?;
+        (seen.root_keys == root_keys || keys == root_keys).then_some((seen, version, kept))
+    });
+    let (mut seen, root) = match known {
+        Some((seen, version, kept)) if version > shipped_version => {
+            (seen.clone(), kept.clone().into_bytes())
+        }
+        Some((seen, ..)) => (seen.clone(), shipped.to_owned()),
+        None => (last(), shipped.to_owned()),
+    };
+    seen.root_keys = root_keys;
+    (seen, root)
 }
 
 /// The version of a root that is signed by its own keys, and which those are.
-fn describe(root: &[u8]) -> Option<(NonZeroU64, Vec<String>)> {
+fn version_and_root_keys(root: &[u8]) -> Option<(NonZeroU64, Vec<String>)> {
     let root: Signed<Root> = serde_json::from_slice(root).ok()?;
     root.signed.verify_role(&root).ok()?;
     let ids = &root.signed.roles.get(&RoleType::Root)?.keyids;

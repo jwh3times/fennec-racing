@@ -257,11 +257,7 @@ impl Updater {
         };
         let actual = sha256(package.file())?;
         if actual != approved.sha256 {
-            return Err(Error::Changed {
-                path,
-                actual: hex(&actual),
-                approved: hex(&approved.sha256),
-            });
+            return Err(self.changed(&approved, &actual));
         }
         if then == Then::Restart && self.was_tried(&approved.version)? {
             return Err(Error::TriedBefore(approved.version));
@@ -403,9 +399,26 @@ impl Updater {
 
     fn is_staged(&self, approved: &Approved) -> io::Result<bool> {
         match File::open(self.path(approved)) {
-            Ok(file) => Ok(sha256(&file)? == approved.sha256),
+            Ok(file) => {
+                let actual = sha256(&file)?;
+                let same = actual == approved.sha256;
+                if !same {
+                    eprintln!("fennec-update: {}", self.changed(approved, &actual));
+                }
+                Ok(same)
+            }
             Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(false),
             Err(e) => Err(e),
+        }
+    }
+
+    /// The staged package isn't the one that was `approved`: its digest is
+    /// `actual`.
+    fn changed(&self, approved: &Approved, actual: &[u8]) -> Error {
+        Error::Changed {
+            path: self.path(approved),
+            actual: hex(actual),
+            approved: hex(&approved.sha256),
         }
     }
 

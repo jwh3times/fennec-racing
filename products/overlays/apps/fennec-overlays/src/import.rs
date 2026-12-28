@@ -9,10 +9,8 @@ use std::io::{ErrorKind, Write as _};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, ensure};
-use windows::Win32::Foundation::ERROR_ALREADY_EXISTS;
-use windows::Win32::Storage::FileSystem::{MOVEFILE_WRITE_THROUGH, MoveFileExW};
-use windows::core::HSTRING;
 
+use crate::settings::move_new;
 use crate::{layout, theme};
 
 /// Whether this build reads a settings file holding this.
@@ -116,23 +114,6 @@ impl Transfer {
     fn finish(&self) -> Result<()> {
         move_new(&self.staged, &self.destination)?;
         Ok(())
-    }
-}
-
-/// Moves a file to where there is none, in one step. `false` if there is one.
-pub fn move_new(from: &Path, to: &Path) -> Result<bool> {
-    let destination = to.display();
-    let (from, to) = (
-        HSTRING::from(from.as_os_str()),
-        HSTRING::from(to.as_os_str()),
-    );
-    // Unlike `fs::rename`, this never replaces a file.
-    // SAFETY: moves a file between two paths that outlive the call.
-    match unsafe { MoveFileExW(&from, &to, MOVEFILE_WRITE_THROUGH) } {
-        Err(e) if e.code() == ERROR_ALREADY_EXISTS.to_hresult() => Ok(false),
-        moved => moved
-            .map(|()| true)
-            .with_context(|| format!("writing {destination}")),
     }
 }
 

@@ -25,9 +25,9 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { Copy, REHEARSAL, Server, session } from "./copies.mjs";
+import { Copy, Server, session } from "./copies.mjs";
 import {
-  CHECKED, ID, PORTABLE, SOURCE, SUMS, TITLE, release, root, sha256,
+  CHECKED, ID, PORTABLE, REHEARSAL, SOURCE, SUMS, TITLE, release, root, sha256,
 } from "./packages.mjs";
 import {
   checkInstalled, cleanUp, install, installed, listed, refuseDuringASession, refuseUnlessClear,

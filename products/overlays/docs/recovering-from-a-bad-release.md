@@ -2,7 +2,8 @@
 
 What the maintainer does when a promoted release turns out to be unsafe, or a key is stolen or lost.
 [Promoting a release](promoting-a-release.md) explains the keys, the feed and `fennec-promote`.
-`node packaging/check-recovery.mjs` rehearses all of this on one PC with throwaway keys.
+`node packaging/check-recovery.mjs` rehearses most of this on one PC with throwaway keys. The tests of
+`fennec-promote` and `crates/update` cover the thefts.
 
 Installed copies keep working through every step here. At worst they stop updating for a while.
 
@@ -31,8 +32,13 @@ Installed copies keep working through every step here. At worst they stop updati
 
 ## Replacing the root or a key
 
-Do this offline, with the feed's current folder and the root key. The root has to be replaced before
-its 365 days are over, even if no key changes. `fennec-promote check` prints the date.
+The root has to be replaced before its 365 days are over, even if no key changes.
+`fennec-promote check` prints the date. After a theft, read [A stolen key](#a-stolen-key) first: it
+changes which feed you start from.
+
+Do this offline, with the feed's current folder and the root key. Make any new key with `make-key`
+first, as in [Starting a feed](promoting-a-release.md#starting-a-feed). A new root key has to be on
+two drives before it can be used.
 
 ```bash
 fennec-promote change-root --feed feed --root root.json --root-key E:/root.key
@@ -47,43 +53,64 @@ Add what changes:
 
 Then:
 
-1. Replace `root.json` with the file it names, such as `feed/metadata/2.root.json`, and commit it as
-   `products/overlays/data/root.json`. Keep the old one until you have finished. New releases have to
-   ship the new one.
+1. Keep the old `root.json` as `old-root.json`. Replace it with the file the command names, such as
+   `feed/metadata/2.root.json`, and commit that as `products/overlays/data/root.json`. New releases
+   have to ship it.
 2. If the promotion key changed, publish the new `release-key.txt` wherever
-   [Verifying a download](verifying-a-download.md) says it is, and sign the approvals again:
+   [Verifying a download](verifying-a-download.md) says it is, and have the new key sign what is
+   approved:
 
    ```bash
    fennec-promote renew --feed feed --root root.json --key new-promotion.key \
      --previous-root old-root.json
    ```
 
-3. Publish the feed with the online key now in use.
+   It signs nothing yet. It lists the approved packages and the highest version ever approved, and
+   prints the digest to approve them by. That digest is also in the old key's `promotion.key.last`.
+   If it differs, somebody else has used the key, or this isn't your newest feed. If it is right, run
+   the command again with `--approve <digest>`.
+3. Publish the feed with the online key now in use. A new online key has no record of what it signed
+   last, so the first time it refuses and prints the line to save. Save it only if this is your newest
+   feed and nobody else can have changed it.
 
-A new key has no record of what it signed last, so its first command refuses and prints the line to
-save. Save it only once you know that your feed is the one on the server.
+If `renew` stopped part way, run it again. If it then says that the new key's record is missing, the
+approvals are signed, and the line it prints is the record to save.
 
 ## A stolen key
 
-Suspend the feed first. Replace the key as above, and every other key that was kept with it.
+Assume that the thief has changed the feed on the server.
 
-- **Online:** the thief can hide newer approvals or bring back an older set until it lapses, but can't
-  approve anything.
-- **Promotion:** the thief can approve anything, but copies only see it if the thief can also publish.
-  Run `fennec-promote check` on what the server has, and withdraw what you didn't approve. Drivers who
+1. **Suspend the feed,** and stop the job that publishes it.
+2. **Start from your own copy of the feed,** the folder you last promoted or withdrew from, never the
+   server's. If you have none, download the server's and delete every `metadata/<number>.root.json`
+   above the root in `data/root.json`. The next steps show whether the rest is yours.
+3. **Replace the keys** as above, all in one `change-root`:
+   - The promotion or the online key was stolen: replace both. The new online key is what lets copies
+     take your feed again, though the thief may have published higher version numbers.
+   - The root key was stolen: replace all three.
+4. **Read what `renew` lists** before you approve it. Every digest has to be in the `SHA256SUMS.txt` of
+   a release you promoted, no withdrawn version may be there, and the highest version has to be yours.
+   If the list is wrong, this isn't your newest feed. Find that, rather than withdrawing what the
+   thief added: a version number they ran up can't be taken back.
+5. **Delete every file on the server** in `metadata/` and `targets/` that isn't in your folder, then
+   publish. A root the thief left there stops every copy that reaches it, new installs included.
+
+What the thief could do, and who else has to act:
+
+- **Online:** hide newer approvals, or bring back an older set until it lapses. They can't approve
+  anything.
+- **Promotion:** approve anything, though copies only see it if the thief can also publish. Drivers who
   trust the old `release-key.txt` could be fooled by a download the thief signed, so say publicly that
   it was replaced.
-- **Root:** the thief can name keys of their own. Replace every key, the root's too. A copy that has
-  already followed the thief's root never comes back by itself. Its driver has to run the installer
-  of a release that ships the new root, which then counts whatever the copy believed before.
-
-Replacing the online key also undoes version numbers the thief ran up so that nothing newer would be
-believed.
+- **Root:** name keys of their own. A copy that has already followed the thief's root never comes back
+  by itself. Its driver has to run the installer of a release that ships your new root. From then on
+  the copy believes that root, whatever it believed before.
 
 ## A lost root key
 
 If one of the two copies is left, copy it again, or replace the key as above. With both gone, nobody
-can sign the next root, so start a new one that takes the old one's place:
+can sign the next root, so start a new one that takes the old one's place. Make the new root key with
+`make-key` and copy it to the second drive first.
 
 ```bash
 fennec-promote make-root --feed feed --replaces root.json --root-key E:/new-root.key \
@@ -106,6 +133,10 @@ over one they can't check. Never fill the gap.
 Its `release.json` is signed with the promotion key of its day. After that key has been replaced,
 promote the same files again with the new key. This works only while the version is still approved,
 and it changes none of the files drivers download.
+
+Use the folder it was promoted from. If you only have the downloads, `UPDATE-CHECK.txt` is missing:
+run `check-update.mjs` on them again, as in [Promoting](promoting-a-release.md#promoting). From 1.0
+add `--publisher`, as then.
 
 ```bash
 fennec-promote promote 0.2.0 --release release --feed feed --root root.json \

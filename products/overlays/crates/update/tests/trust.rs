@@ -164,10 +164,7 @@ fn what_is_left_of_an_unfinished_check_is_not_believed() {
 fn a_saved_name_that_leads_elsewhere_is_ignored() {
     let pc = pc("elsewhere");
     pc.updater().stage().unwrap();
-    let mut seen: serde_json::Value =
-        serde_json::from_slice(&fs::read(pc.seen()).unwrap()).unwrap();
-    seen["files"]["../planted"] = "anything".into();
-    fs::write(pc.seen(), seen.to_string()).unwrap();
+    pc.add_seen("../planted", "anything");
 
     pc.updater().stage().unwrap();
 
@@ -259,6 +256,38 @@ fn an_update_that_ships_a_new_root_key_forgets_nothing() {
     pc.feed.replay(&before);
 
     assert_unconfirmed(&pc);
+}
+
+/// An installed copy and an older one from the ZIP share what they have seen.
+/// Each goes on from where it was, though the root key changed between them.
+#[test]
+fn two_versions_of_the_app_forget_nothing_between_them() {
+    let mut pc = pc("two-versions");
+    let old = pc.trusted_root.clone();
+    pc.feed.change_every_key();
+    let new = pc.feed.root();
+    pc.promote("0.3.0", b"three");
+    pc.feed.publish();
+    let stage_with = |pc: &mut Pc, root: &[u8]| {
+        pc.trusted_root = root.to_vec();
+        pc.updater().stage().unwrap()
+    };
+    for root in [&old, &new] {
+        assert_eq!(stage_with(&mut pc, root), Some(version("0.3.0")));
+    }
+    let before = pc.feed.timestamp();
+    pc.feed.withdraw(&package("0.3.0"));
+    pc.feed.publish();
+    for root in [&old, &new] {
+        assert_eq!(stage_with(&mut pc, root), Some(version("0.2.0")));
+    }
+
+    pc.feed.replay(&before);
+
+    for root in [&old, &new, &old] {
+        pc.trusted_root = root.clone();
+        assert_unconfirmed(&pc);
+    }
 }
 
 /// As when a copy hasn't been started for long, and is updated by hand.

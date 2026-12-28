@@ -8,6 +8,9 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 use fennec_ui::Style;
+use windows::Win32::Foundation::ERROR_ALREADY_EXISTS;
+use windows::Win32::Storage::FileSystem::{MOVEFILE_WRITE_THROUGH, MoveFileExW};
+use windows::core::HSTRING;
 
 use crate::changes::{self, Stamp};
 use crate::import;
@@ -61,6 +64,23 @@ pub fn file(folder: &Path, name: &str, default: &str) -> Result<PathBuf> {
         Err(e) => return Err(e).with_context(|| format!("creating {}", path.display())),
     }
     Ok(path)
+}
+
+/// Moves a file to where there is none, in one step. `false` if there is one.
+pub fn move_new(from: &Path, to: &Path) -> Result<bool> {
+    let destination = to.display();
+    let (from, to) = (
+        HSTRING::from(from.as_os_str()),
+        HSTRING::from(to.as_os_str()),
+    );
+    // Unlike `fs::rename`, this never replaces a file.
+    // SAFETY: moves a file between two paths that outlive the call.
+    match unsafe { MoveFileExW(&from, &to, MOVEFILE_WRITE_THROUGH) } {
+        Err(e) if e.code() == ERROR_ALREADY_EXISTS.to_hresult() => Ok(false),
+        moved => moved
+            .map(|()| true)
+            .with_context(|| format!("writing {destination}")),
+    }
 }
 
 /// The files in the driver's settings folder.

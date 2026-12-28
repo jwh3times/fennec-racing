@@ -43,7 +43,14 @@ tried.
   that shipped a first root with another key.
 - **Stolen promotion and online keys,** with version numbers run up to a million. Once the keys were
   replaced, copies took the maintainer's low numbers again.
-- **A replaced promotion key** signs nothing it hasn't been asked to, and the old key stops working.
+- **A replaced promotion key** stops working. The new one signs what the old one approved only once the
+  maintainer names it by its digest, after `renew` lists it.
+- **A thief who can also change the server.** Going on from the server's copy would have listed the
+  thief's version. Going on from the maintainer's own copy, installed copies returned to 0.2.0.
+- **A thief's root left on the server** stopped a new install from reading the feed until it was
+  deleted.
+- **Two versions of the app on one PC** that ship different root keys share the saved file. Each kept
+  its own memory of the feed, and neither took a withdrawn approval back.
 
 Not tried: the real feed over HTTPS and any cache in front of it, real keys on offline drives, a power
 cut on a real PC, a live iRacing session, and Windows versions other than the one above.

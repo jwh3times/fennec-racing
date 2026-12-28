@@ -38,11 +38,6 @@ impl Pc {
         let server = Server::start(&folder.path().join("feed"), 0).unwrap();
         let current = folder.path().join("install").join("current");
         fs::create_dir_all(&current).unwrap();
-        fs::write(
-            current.join("sq.version"),
-            "<package><metadata><version>0.1.0</version></metadata></package>",
-        )
-        .unwrap();
         let source = serde_json::json!({
             "feed": server.url(),
             "root": String::from_utf8(feed.first_root()).unwrap(),
@@ -55,13 +50,24 @@ impl Pc {
             folder.path().join("install").join("Update.exe"),
         )
         .unwrap();
-        Self {
+        let pc = Self {
             folder,
             feed,
             server,
             now: Instant::now(),
             automatic: true,
-        }
+        };
+        pc.install("0.1.0");
+        pc
+    }
+
+    /// Has the installed app be `version`, whichever it was.
+    fn install(&self, version: &str) {
+        fs::write(
+            self.exe().with_file_name("sq.version"),
+            format!("<package><metadata><version>{version}</version></metadata></package>"),
+        )
+        .unwrap();
     }
 
     /// The same, once the feed approves 0.2.0.
@@ -584,6 +590,19 @@ fn a_failed_install_is_mentioned_and_not_repeated_until_asked() {
     drop(app);
 
     assert_eq!(pc.run(&mut pc.start()), restart("0.2.0"));
+}
+
+/// A driver who asked for a version, got it, and went back because of it.
+#[test]
+fn a_version_the_driver_asked_for_and_then_left_does_not_come_back() {
+    let pc = Pc::with_update_asked_for();
+    assert_eq!(pc.run(&mut pc.start()), restart("0.2.0"));
+    pc.install("0.2.0");
+    assert_eq!(pc.run(&mut pc.start()), []);
+
+    pc.install("0.1.0");
+
+    assert_eq!(pc.run(&mut pc.start()), []);
 }
 
 #[test]

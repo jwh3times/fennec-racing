@@ -154,6 +154,18 @@ fn a_changed_package_is_named_by_what_it_is_and_what_was_approved() {
     let expected = format!("its SHA-256 is {bad}, and {two} was approved");
     let message = error.to_string();
     assert!(message.contains(&expected), "{message}");
+
+    // A check replaces it without failing, so it has to log it.
+    let check = Command::new(REHEARSAL)
+        .arg("stage")
+        .args([pc.folder.join("feed"), pc.folder.clone(), pc.install()])
+        .arg("0.1.0")
+        .output()
+        .unwrap();
+    assert_eq!(String::from_utf8_lossy(&check.stdout).trim(), "0.2.0");
+    let log = String::from_utf8_lossy(&check.stderr);
+    assert!(log.contains(&expected), "{log}");
+    assert_eq!(pc.read_staged("0.2.0"), b"two");
 }
 
 #[test]

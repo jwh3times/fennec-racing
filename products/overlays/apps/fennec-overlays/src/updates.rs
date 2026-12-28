@@ -192,8 +192,11 @@ enum Done {
 }
 
 impl Updates {
-    /// `config` as [`find`] gives it. Without one, nothing ever happens.
+    /// `config` as [`find`] gives it. Without one, it never checks or installs.
     pub fn new(config: Option<Config>, sim: Arc<Sim>) -> Self {
+        if let Some(config) = &config {
+            forget_wanted_once_installed(config);
+        }
         Self {
             config,
             sim,
@@ -479,6 +482,16 @@ fn read_wanted(config: &Config) -> Option<Version> {
 
 fn write_wanted(config: &Config, version: &Version) -> io::Result<()> {
     fs::write(wanted_file(config), version.to_string())
+}
+
+/// Forgets what the driver asked for once they have it. If they go back to an
+/// older version, they didn't ask for it again.
+fn forget_wanted_once_installed(config: &Config) {
+    if read_wanted(config).is_some_and(|wanted| wanted <= config.installed)
+        && let Err(e) = fs::remove_file(wanted_file(config))
+    {
+        eprintln!("fennec-overlays: {}: {e}", wanted_file(config).display());
+    }
 }
 
 /// Logs an error with what caused it, which says what caused that.

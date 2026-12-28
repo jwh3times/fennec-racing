@@ -3,7 +3,8 @@
 //! It never builds, downloads or uploads anything. It checks files that already
 //! exist, signs that they are approved, and keeps the update feed in a folder
 //! that is copied to the server as it is. `docs/promoting-a-release.md` has the
-//! whole procedure.
+//! procedure, and `docs/recovering-from-a-bad-release.md` what to do when a
+//! release or a key goes bad.
 
 mod downloads;
 mod feed;
@@ -38,7 +39,8 @@ enum Command {
         /// The private key's new file, outside every Git checkout.
         key: PathBuf,
     },
-    /// Start a feed, with a root that names who may sign. Done once, offline.
+    /// Start a feed, with a root that names who may sign. Done offline, once, and
+    /// again if the root key is lost.
     MakeRoot {
         /// The feed's folder.
         #[arg(long)]
@@ -130,6 +132,9 @@ enum Command {
         /// these approvals were signed.
         #[arg(long)]
         previous_root: Option<PathBuf>,
+        /// The SHA-256 of the approvals to sign again, with --previous-root.
+        #[arg(long, requires = "previous_root")]
+        approve: Option<String>,
     },
     /// Read a feed as an installed copy would, and say what it approves.
     Check {
@@ -154,7 +159,7 @@ struct Feed {
     /// The feed's folder.
     #[arg(long)]
     feed: PathBuf,
-    /// The root the app ships. The feed's own copy isn't trusted.
+    /// The feed's newest root, from your own copy. The feed's isn't trusted.
     #[arg(long)]
     root: PathBuf,
 }
@@ -255,7 +260,14 @@ fn main() -> Result<()> {
             feed,
             signing: Signing { key, days },
             previous_root,
-        } => feed.open()?.renew(&key, previous_root.as_deref(), days)?,
+            approve,
+        } => {
+            let feed = feed.open()?;
+            match previous_root {
+                None => feed.renew(&key, days)?,
+                Some(previous) => feed.sign_again(&key, &previous, approve.as_deref(), days)?,
+            }
+        }
         Command::Publish { feed, key, days } => println!("{}", feed.open()?.publish(&key, days)?),
         Command::Check { feed } => println!("{}", feed.open()?.check()?),
     }

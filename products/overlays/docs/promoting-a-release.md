@@ -20,8 +20,7 @@ No real key or feed exists yet. Until the launch, use throwaway keys, as
   secret store. `make-key` refuses to write inside a Git checkout.
 - **Keep a key's record with it.** `promotion.key.last` and `online.key.last` say what each key signed
   last, so that it refuses to go on from an old copy of the feed. The record isn't secret. If one is
-  lost, the next command says how to make it again, after you check that your feed is the one on the
-  server.
+  lost, the next command says how to make it again, after you check that this is your newest feed.
 - **When something lapses,** installed copies keep working and stop updating until it is signed
   again. `fennec-promote check` prints all three dates.
 - **When a key is stolen or lost,** follow
@@ -96,6 +95,8 @@ The root has to be [replaced](recovering-from-a-bad-release.md#replacing-the-roo
 4. Attach the new `release.json`, `release.json.sig` and `INSTALL.md` to the release, and put
    `INSTALL.md`'s text in its notes.
 5. Publish the feed, as below.
+6. Keep both folders. After a theft yours is the only feed you can trust, and the release's folder
+   lets you [offer it again](recovering-from-a-bad-release.md#signing-the-last-good-release-again).
 
 If it stops part way, run the same command again. That also mends a damaged package in the feed.
 
@@ -114,7 +115,8 @@ would refuse it. Then copy the folder to the server in this order, so nobody see
 2. `metadata/`, except `timestamp.json`
 3. `metadata/timestamp.json`
 
-Leave older files on the server: a copy may be reading them. Only `targets/` and `metadata/` belong
+Leave older files on the server: a copy may be reading them. Only after
+[a theft](recovering-from-a-bad-release.md#a-stolen-key) delete what isn't yours. Only `targets/` and `metadata/` belong
 there. The installer and the ZIP are the website's.
 
 Publish again at least every 7 days, whether or not anything changed. Nothing does that by itself yet:

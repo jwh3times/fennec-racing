@@ -21,9 +21,9 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { Copy, REHEARSAL, Server, session } from "./copies.mjs";
+import { Copy, Server, session } from "./copies.mjs";
 import {
-  CHECKED, FEED, ID, PORTABLE, SOURCE, SUMS, release, root, sha256, writeSums,
+  CHECKED, FEED, ID, PORTABLE, PROMOTE, REHEARSAL, SOURCE, SUMS, release, root, sha256, writeSums,
 } from "./packages.mjs";
 import {
   checkInstalled, cleanUp, install, installed, refuseDuringASession, refuseUnlessClear, registered,
@@ -31,7 +31,6 @@ import {
 } from "./this-pc.mjs";
 import { repack } from "./vpk.mjs";
 
-const PROMOTE = path.join(root, "target", "release", "fennec-promote.exe");
 const GOOD = readFileSync(path.join(root, "VERSION"), "utf8").trim();
 const [major, minor] = GOOD.split(".").map(Number);
 const BAD = `${major}.${minor + 1}.0`;
@@ -50,7 +49,7 @@ class Desk {
     this.keys = {};
     this.makeKeys("first", ["root", "promotion", "online"]);
     this.root = "1.root.json";
-    this.promote([
+    this.command([
       "make-root", "--feed", "feed", "--root-key", this.keys.root,
       "--backup", `safe/${this.keys.root}`, "--promotion-key", `${this.keys.promotion}.pub`,
       "--online-key", `${this.keys.online}.pub`, "--reference", "release-key.txt",
@@ -61,14 +60,14 @@ class Desk {
     return path.join(this.folder, name);
   }
 
-  promote(args) {
+  command(args) {
     return succeed(PROMOTE, args, { cwd: this.folder });
   }
 
   makeKeys(which, roles) {
     for (const role of roles) {
       const key = `${which}-${role}.key`;
-      this.promote(["make-key", key]);
+      this.command(["make-key", key]);
       if (role === "root") copyFileSync(this.at(key), this.at(`safe/${key}`));
       this.keys[role] = key;
     }
@@ -86,16 +85,36 @@ class Desk {
     return ["--feed", "feed", "--root", this.rootFile(), "--key", this.keys[role]];
   }
 
+  /** Runs a command that has to refuse, and returns why. */
+  refused(args) {
+    const { status, stderr } = run(PROMOTE, args, { cwd: this.folder });
+    assert.notEqual(status, 0, `${args[0]} wasn't refused`);
+    return stderr.trim();
+  }
+
   /**
-   * Has a key that replaced another sign something, which it does only once the maintainer has
-   * confirmed that this is the current feed.
+   * Has the new promotion key sign what `oldKey` approved, which it does only once the maintainer
+   * has read what that is and named it.
    */
-  firstTime(role, args) {
-    const refused = run(PROMOTE, args, { cwd: this.folder });
-    assert.notEqual(refused.status, 0, "a new key signed without a record");
-    assert.match(refused.stderr, /\.last is missing/);
-    writeFileSync(this.at(`${this.keys[role]}.last`), refused.stderr.trim().split(/\r?\n/).at(-1));
-    this.promote(args);
+  signAgain(oldKey, oldRoot) {
+    const renew = ["renew", ...this.signing("promotion"), "--previous-root", this.rootFile(oldRoot)];
+    const listed = this.refused(renew);
+    assert.match(listed, new RegExp(packageOf(GOOD)));
+    assert.doesNotMatch(listed, new RegExp(packageOf(BAD)));
+    const [, digest] = readFileSync(this.at(`${oldKey}.last`), "utf8").trim().split(" ");
+    assert.match(listed, new RegExp(`--approve ${digest}`));
+    this.command([...renew, "--approve", digest]);
+  }
+
+  /**
+   * Publishes with a new online key, which it does only once the maintainer has confirmed that this
+   * is the newest feed.
+   */
+  publishFirst() {
+    const why = this.refused(["publish", ...this.signing("online")]);
+    assert.match(why, /\.last is missing/);
+    writeFileSync(this.at(`${this.keys.online}.last`), why.split(/\r?\n/).at(-1));
+    this.publish();
   }
 
   /** Packs the release's files again as `version`, which ships the newest root. */
@@ -110,15 +129,15 @@ class Desk {
     return packed;
   }
 
-  release(version, folder) {
-    this.promote([
+  promote(version, folder) {
+    this.command([
       "promote", version, "--release", folder, ...this.signing("promotion"),
       "--approve", sha256(path.join(folder, SUMS)),
     ]);
   }
 
   publish() {
-    this.promote(["publish", ...this.signing("online")]);
+    this.command(["publish", ...this.signing("online")]);
   }
 
   /** Whether the promotion key in `reference` signed the description of a download. */
@@ -133,19 +152,17 @@ class Desk {
 
 /** Replaces every key, as after a theft, and has the new ones sign what was approved. */
 function replaceEveryKey(desk) {
-  const [oldRoot, oldKey] = [desk.root, desk.keys.root];
+  const [oldRoot, old] = [desk.root, { ...desk.keys }];
   desk.makeKeys("second", ["root", "promotion", "online"]);
-  desk.promote([
-    "change-root", "--feed", "feed", "--root", desk.rootFile(), "--root-key", oldKey,
+  desk.command([
+    "change-root", "--feed", "feed", "--root", desk.rootFile(), "--root-key", old.root,
     "--new-root-key", desk.keys.root, "--backup", `safe/${desk.keys.root}`,
     "--promotion-key", `${desk.keys.promotion}.pub`, "--reference", "second-release-key.txt",
     "--online-key", `${desk.keys.online}.pub`,
   ]);
   desk.root = "2.root.json";
-  desk.firstTime("promotion", [
-    "renew", ...desk.signing("promotion"), "--previous-root", desk.rootFile(oldRoot),
-  ]);
-  desk.firstTime("online", ["publish", ...desk.signing("online")]);
+  desk.signAgain(old.promotion, oldRoot);
+  desk.publishFirst();
 }
 
 async function main() {
@@ -158,7 +175,7 @@ async function main() {
   try {
     const desk = new Desk(path.join(scratch, "desk"));
     const [good, bad] = await Promise.all([GOOD, BAD].map(version => desk.pack(version)));
-    desk.release(GOOD, good);
+    desk.promote(GOOD, good);
     desk.publish();
     server = new Server(desk.at("feed"), path.join(scratch, "requests.log"));
     const first = desk.rootText();
@@ -171,7 +188,7 @@ async function main() {
     waiting = new Copy(path.join(scratch, "waiting"), path.join(scratch, "waiting", "app"));
     waiting.unpack(path.join(good, PORTABLE));
     for (const copy of [real, waiting]) copy.updateFrom(server.url, first);
-    desk.release(BAD, bad);
+    desk.promote(BAD, bad);
     desk.publish();
     for (const copy of [real, waiting]) {
       copy.start(READY);
@@ -192,7 +209,7 @@ async function main() {
     renameSync(desk.at("timestamp.json"), timestamp);
     step("with the feed suspended, what was downloaded isn't installed, and the app runs");
 
-    desk.promote(["withdraw", BAD, ...desk.signing("promotion")]);
+    desk.command(["withdraw", BAD, ...desk.signing("promotion")]);
     desk.publish();
     waiting.start(NO_UPDATE);
     waiting.stop();
@@ -210,7 +227,7 @@ async function main() {
     }
     step("every key is replaced, and both copies follow to the new ones");
 
-    desk.release(GOOD, good);
+    desk.promote(GOOD, good);
     desk.publish();
     assert.ok(desk.describes(good, "second-release-key.txt"));
     assert.ok(!desk.describes(good, "release-key.txt"));
@@ -234,7 +251,7 @@ async function main() {
     step(`installing ${GOOD} over ${BAD} keeps the newer layout aside, and the widget is drawn`);
 
     const fixed = await desk.pack(FIXED);
-    desk.release(FIXED, fixed);
+    desk.promote(FIXED, fixed);
     desk.publish();
     for (const copy of [real, waiting]) {
       copy.start(READY);
@@ -249,7 +266,7 @@ async function main() {
     step(`both copies update themselves to ${FIXED}, and the layout is still aside`);
 
     desk.makeKeys("third", ["root"]);
-    desk.promote([
+    desk.command([
       "make-root", "--feed", "feed", "--replaces", desk.rootFile(), "--root-key", desk.keys.root,
       "--backup", `safe/${desk.keys.root}`, "--promotion-key", `${desk.keys.promotion}.pub`,
       "--online-key", `${desk.keys.online}.pub`, "--reference", "second-release-key.txt",

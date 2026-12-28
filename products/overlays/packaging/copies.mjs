@@ -8,10 +8,8 @@ import {
 } from "node:fs";
 import path from "node:path";
 
-import { APP, SOURCE, root } from "./packages.mjs";
+import { APP, REHEARSAL, SOURCE, root } from "./packages.mjs";
 import { powershell, unzip, wait } from "./this-pc.mjs";
-
-export const REHEARSAL = path.join(root, "target", "release", "update-rehearsal.exe");
 
 /**
  * A synthetic session of four seconds, played slowly enough to last twenty, that starts after some

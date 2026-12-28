@@ -89,7 +89,7 @@ pub fn start(
             feed.root.version.saturating_add(2)
         }
     };
-    let root = name_keys(version, keys, days)?;
+    let root = new_root(version, keys, days)?;
     let signed = sign(root.clone(), &root, &keys.root_key)?;
     fs::create_dir_all(folder.join("targets"))?;
     fs::create_dir_all(&metadata)?;
@@ -102,7 +102,7 @@ pub fn start(
 }
 
 /// A root that gives each role its key, and lasts `days`.
-fn name_keys(version: NonZeroU64, keys: &Keys, days: u32) -> Result<Root> {
+fn new_root(version: NonZeroU64, keys: &Keys, days: u32) -> Result<Root> {
     let root = SecretKey::read(&keys.root_key)?.public();
     let roles = [
         (RoleType::Root, &root),
@@ -178,6 +178,18 @@ struct Approvals {
     targets: BTreeMap<String, Target>,
 }
 
+impl fmt::Display for Approvals {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        for (name, target) in &self.targets {
+            writeln!(f, "  {}  {name}", packed::hex(&target.hashes.sha256))?;
+        }
+        match &self.highest {
+            Some(highest) => writeln!(f, "and the highest version ever approved is {highest}."),
+            None => writeln!(f, "nothing."),
+        }
+    }
+}
+
 impl Feed {
     /// Opens the feed in `folder`, trusting the root in `trusted` and not the
     /// feed's own copy.
@@ -213,7 +225,7 @@ impl Feed {
             },
         };
         let version = self.root.version.saturating_add(1);
-        let root = name_keys(version, &keys, days)?;
+        let root = new_root(version, &keys, days)?;
         let by_old = sign(root.clone(), &self.root, key)?;
         let signed = sign(root.clone(), &root, &keys.root_key)?
             .add_old_signatures(by_old.signed().signatures.clone())?;
@@ -328,14 +340,44 @@ impl Feed {
         self.sign_approvals(approvals, key, days)
     }
 
-    /// Lets the approvals last `days` from now. Those signed with a promotion key
-    /// that has been replaced need the root that named it, `previous`.
-    pub fn renew(&self, key: &Path, previous: Option<&Path>, days: u32) -> Result<()> {
-        self.check_current(key, RoleType::Targets)?;
-        let approvals = match previous {
-            Some(previous) => self.approvals_under(&Self::open(&self.folder, previous)?.root)?,
-            None => self.approvals()?,
-        };
+    /// Lets the approvals last `days` from now.
+    pub fn renew(&self, key: &Path, days: u32) -> Result<()> {
+        self.sign_approvals(self.current_approvals(key)?, key, days)
+    }
+
+    /// Has `key` sign what a promotion key it replaced approved. The root
+    /// `previous` named that one.
+    ///
+    /// The key may have been stolen, and this makes whatever it signed count, so
+    /// the maintainer has to name the approvals by their digest, `approved`.
+    pub fn sign_again(
+        &self,
+        key: &Path,
+        previous: &Path,
+        approved: Option<&str>,
+        days: u32,
+    ) -> Result<()> {
+        self.check_key(key, RoleType::Targets)?;
+        if self.approvals_under(&self.root).is_ok() {
+            // It was signed again before.
+            return self.renew(key, days);
+        }
+        let approvals = self.approvals_under(&Self::open(&self.folder, previous)?.root)?;
+        let file = self.metadata_file(approvals.version, RoleType::Targets);
+        let digest = packed::sha256(&fs::read(&file)?);
+        match approved {
+            None => bail!(
+                "nothing is signed yet. {} approves\n{approvals}If that is exactly what you \
+                 approved, sign it again with\n  --approve {digest}\nThe replaced key's .last file \
+                 ends with the same digest, unless somebody else has used the key.",
+                file.display()
+            ),
+            Some(approved) => ensure!(
+                approved.eq_ignore_ascii_case(&digest),
+                "these aren't the approvals you named: the SHA-256 of {} is {digest}",
+                file.display()
+            ),
+        }
         self.sign_approvals(approvals, key, days)
     }
 
@@ -456,8 +498,8 @@ impl Feed {
             Ok(record) => record,
             Err(e) if e.kind() == ErrorKind::NotFound && newest == 0 => return Ok(()),
             Err(e) if e.kind() == ErrorKind::NotFound => bail!(
-                "{} is missing. It says what this key signed last. Only if {} is the feed on the \
-                 server, and not an older copy, make it again with this line:\n{}",
+                "{} is missing. It says what this key signed last. Only if {} is your newest feed, \
+                 and nobody else can have changed it, make it again with this line:\n{}",
                 file.display(),
                 self.folder.display(),
                 self.describe_newest(role)?

@@ -8,6 +8,10 @@ export const root = path.resolve(import.meta.dirname, "..");
 export const packaging = path.join(root, "target", "packaging");
 export const release = path.join(packaging, "release");
 
+/** The maintainer's program, and the one that plays the feed and the app. Neither ships. */
+export const PROMOTE = path.join(root, "target", "release", "fennec-promote.exe");
+export const REHEARSAL = path.join(root, "target", "release", "update-rehearsal.exe");
+
 // Permanent: an installed copy only ever updates to packages with the same ID.
 export const ID = "FennecRacing.Overlays";
 export const TITLE = "Fennec Overlays";

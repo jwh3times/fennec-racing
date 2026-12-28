@@ -77,7 +77,9 @@ The initial import changed only documentation after selection. Later changes are
   [suite issue #46](https://github.com/jwh3times/fennec-racing/issues/46): they
   [prove](docs/research/trusted-update-install.md) that only an approved update package can be
   installed. For [suite issue #48](https://github.com/jwh3times/fennec-racing/issues/48) the app
-  [updates itself](docs/ARCHITECTURE.md#updates) with it.
+  [updates itself](docs/ARCHITECTURE.md#updates) with it. For
+  [suite issue #49](https://github.com/jwh3times/fennec-racing/issues/49) it saves what it has seen of
+  the feed in one step, and the app sets settings files from a newer version aside.
 
 - `apps/fennec-promote` and [check-promotion.mjs](packaging/check-promotion.mjs) are new, for
   [suite issue #47](https://github.com/jwh3times/fennec-racing/issues/47): the maintainer's
@@ -123,7 +125,7 @@ These old names are deliberate, and permanent.
 | --- | --- | --- |
 | `%APPDATA%\reo\` | [settings.rs](apps/fennec-overlays/src/settings.rs), the app's tests and `packaging/` | Where Race Engineer Overlays kept a driver's layout and theme. The first run copies them from there and never writes to it. |
 | `Local\reo-app` | [instance.rs](apps/fennec-overlays/src/instance.rs) and the app's tests | The instance lock the old app holds. This app claims it before its own, `Local\FennecRacing.Overlays`, so the two never run at once. |
-| `reo-app.exe` | [this-pc.mjs](packaging/this-pc.mjs) | The old app's program. The installer and update checks won't start while it runs. |
+| `reo-app.exe` | [this-pc.mjs](packaging/this-pc.mjs) | The old app's program. The installer, update and recovery checks won't start while it runs. |
 | `.reo-tape`, `REO-TAPE`, `REOINDEX`, `Format::LegacyReo` | [the tape crate](crates/tape/src/format.rs), its tests and the ignore rules | Identify recordings made before Fennec Racing, which stay readable. |
 | [reo-tape-v1.bin](crates/tape/tests/fixtures/reo-tape-v1.bin), and "reo" inside the version 1 [layout](apps/fennec-overlays/fixtures/layout-v1.toml) and [theme](apps/fennec-overlays/fixtures/theme-v1.toml) | Test fixtures | Frozen copies of what the old app wrote. |
 
