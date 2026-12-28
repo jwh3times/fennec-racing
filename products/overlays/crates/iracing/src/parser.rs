@@ -382,6 +382,9 @@ fn decode_and_parse(req: &Request) -> Parsed {
 }
 
 #[cfg(test)]
+mod poll_allocations;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 

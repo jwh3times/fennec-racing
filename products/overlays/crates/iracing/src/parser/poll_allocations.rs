@@ -1,12 +1,12 @@
-//! AGENTS.md rule 2: no allocation per tick on hot paths. This binary counts
-//! heap allocations made by the polling thread, so it has its own global allocator.
+//! AGENTS.md rule 2: count only allocations made by the polling thread.
 
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use fennec_iracing::{Connection, IRacingSource};
+use super::{Mailbox, Worker, run};
+use crate::{Connection, IRacingSource};
 use fennec_irsdk::testing::{Image, ImageBuilder};
 use fennec_irsdk::{Client, SharedMemory, VarType};
 use fennec_model::{Poll, Telemetry, TelemetrySource};
@@ -218,33 +218,38 @@ fn a_failed_session_read_keeps_the_copy_buffer() {
 #[test]
 fn a_displaced_revision_keeps_its_copy_buffer() {
     let mut rig = Rig::warm();
-    // A large session keeps the worker parsing while the next revisions arrive.
-    let mut big = String::from(YAML);
-    for idx in 1..3000 {
-        big.push_str(&format!(
-            " - CarIdx: {idx}\n   UserName: Driver {idx}\n   CarNumber: \"{idx}\"\n"
-        ));
-    }
-    rig.publish(Some((&big, 4)));
+
+    // Control when the worker takes a request. A large YAML document slows
+    // parsing but cannot guarantee which revision the worker starts on.
+    let inbox = Arc::new(Mailbox::default());
+    let (outbox, results) = std::sync::mpsc::channel();
+    rig.src.parser.worker = Some(Worker {
+        mailbox: Arc::clone(&inbox),
+        results: Some(results),
+        thread: None,
+    });
+
+    // Hold 4 in flight so 6 must displace 5. Its buffer is the only one
+    // available to the poll thread when it copies 7.
+    rig.publish(Some((YAML, 4)));
     rig.poll();
-    // The worker is parsing 4: 5 waits for it, and 6 displaces 5.
+    let in_flight = inbox.lock().request.take().unwrap();
+    assert_eq!(in_flight.revision, 4);
     for rev in [5, 6] {
-        rig.publish(Some((&big, rev)));
+        rig.publish(Some((YAML, rev)));
         rig.poll();
     }
 
-    rig.publish(Some((&big, 7)));
+    rig.publish(Some((YAML, 7)));
     assert_eq!(
         rig.counted_poll(),
         0,
         "the hand-off after a displaced revision allocated"
     );
+    // Let the real worker process the surviving request.
+    rig.src.parser.worker.as_mut().unwrap().thread =
+        Some(std::thread::spawn(move || run(&inbox, &outbox)));
     assert!(rig.src.wait_for_session(WAIT));
     assert_eq!(rig.revision(), Some(7));
-    // Without a displacement the test proves nothing: each revision would parse.
-    let stats = rig.src.session_stats();
-    assert!(
-        stats.applied < stats.revisions,
-        "no revision was displaced: {stats:?}"
-    );
+    assert_eq!(rig.src.session_stats().applied, 4); // 1, 2, 3 and 7
 }
