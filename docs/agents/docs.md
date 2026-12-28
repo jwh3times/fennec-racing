@@ -31,6 +31,9 @@
   Review when crate boundaries or performance goals change.
 - `products/overlays/docs/promoting-a-release.md` is the maintainer's procedure for keys, approvals
   and the update feed. Update with `apps/fennec-promote`.
+- `products/overlays/docs/recovering-from-a-bad-release.md` is the maintainer's procedure for
+  withdrawing a release and for stolen or lost keys. Update with `apps/fennec-promote` and
+  `crates/update`.
 - `products/overlays/docs/verifying-a-download.md` tells a driver how to check a first install.
   Update with the signature format, the key reference or where it is published.
 - `products/overlays/docs/adr/*.md`, `products/overlays/docs/research/*.md` preserve

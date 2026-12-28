@@ -173,6 +173,18 @@ The emblem pack itself goes in its own repository.
   it can change the program beside it.
 - **What it downloads and remembers** is in `%LOCALAPPDATA%\Fennec Racing\Overlays\updates\`, outside
   the install folder, so uninstalling leaves it.
+- **What it has seen of the feed** is one file, `trust\seen.json`, replaced in one step, so losing
+  power can't bring a withdrawn approval back. The latest time seen is kept only when the feed was
+  believed, so a clock that was far ahead does no lasting harm. What was seen counts for as long as
+  the app ships a root with the same root key. A release that ships another starts afresh, which is
+  how a driver recovers from a stolen one.
+- **Withdrawing and recovering** are the maintainer's, in
+  [Recovering from a bad release](recovering-from-a-bad-release.md).
+  `packaging/check-recovery.mjs` rehearses them.
+- **Settings from a newer version are set aside.** A driver who goes back to an older version may have
+  files it can't read. At start `newer.rs` renames each, for example to `layout.version-2.toml`, never
+  replacing a file. The default takes its place, except that automatic checks stay off if they were.
+  The driver is told once no session is live.
 - **`Update.exe` isn't updated.** An update leaves the installed one in place. If it ever needs a fix,
   drivers have to run the new installer, and the release's notes have to say so.
 - **A release has to pass `packaging/check-update.mjs`.** It leaves a record beside the files, and

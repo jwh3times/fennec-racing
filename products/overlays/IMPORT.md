@@ -81,7 +81,10 @@ The initial import changed only documentation after selection. Later changes are
 
 - `apps/fennec-promote` and [check-promotion.mjs](packaging/check-promotion.mjs) are new, for
   [suite issue #47](https://github.com/jwh3times/fennec-racing/issues/47): the maintainer's
-  [release promotion](docs/promoting-a-release.md). It doesn't ship.
+  [release promotion](docs/promoting-a-release.md). It doesn't ship. For
+  [suite issue #49](https://github.com/jwh3times/fennec-racing/issues/49) it also
+  [recovers from a bad release](docs/recovering-from-a-bad-release.md), as
+  [check-recovery.mjs](packaging/check-recovery.mjs) rehearses.
 
 - [README](README.md) and [agent guidance](AGENTS.md) point to suite policy,
   describe the rehearsal and omit the legacy site and duplicate agent setup.
@@ -139,8 +142,8 @@ and `cargo test --workspace --locked`. Capture the `--version` of
 `fennec-overlays.exe` and `fennec-cli.exe` through a pipe and compare with `VERSION`.
 
 To check the installer, the portable ZIP and updating, run `node packaging/pack.mjs`, then
-`node packaging/check-installer.mjs` and `node packaging/check-update.mjs`. Both checks install and
-remove Fennec Overlays for the current user. `node packaging/check-promotion.mjs` rehearses promoting
+`node packaging/check-installer.mjs`, `node packaging/check-update.mjs` and
+`node packaging/check-recovery.mjs`. All three install and remove Fennec Overlays for the current user. `node packaging/check-promotion.mjs` rehearses promoting
 them, and installs nothing. All but `check-installer.mjs` need the .NET SDK.
 
 For the historical replay, run `fennec-cli check <tape>` on a recording made before the rename,
