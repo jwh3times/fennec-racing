@@ -76,7 +76,7 @@ public class SignInProtectionTests(PostgreSqlFixture postgres)
         var options = throttleOptions ?? TestThrottleOptions;
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["APP_BASE_URL"] = "https://test.apexracers.gg",
+            ["APP_BASE_URL"] = "https://insights.example",
         }).Build();
         return new SignInProtection(
             provider.GetRequiredService<UserManager<ApplicationUser>>(), db, config,

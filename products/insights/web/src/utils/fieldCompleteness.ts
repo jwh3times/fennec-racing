@@ -1,5 +1,5 @@
 /**
- * A race's classified field and the results ApexRacers can store are not always the same set.
+ * A race's classified field and the results Fennec Insights can store are not always the same set.
  *
  * A Race Result names exactly one Driver, so two kinds of entry produce none: a **team entry**,
  * which raced under a team's identity rather than one Customer ID, and an **AI entry**, which holds

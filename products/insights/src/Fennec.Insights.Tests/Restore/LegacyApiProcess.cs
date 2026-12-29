@@ -26,7 +26,7 @@ internal sealed class LegacyApiProcess(Process child, HttpClient client) : IAsyn
     private static async Task<string> BuildAsync()
     {
         using var buildProbe = FixtureCostProbe.Begin("legacy.cold-build");
-        var root = Path.Combine(Path.GetTempPath(), "apexracers_restore_legacy_" + Guid.NewGuid().ToString("N"));
+        var root = Path.Combine(Path.GetTempPath(), "fennec_insights_restore_legacy_" + Guid.NewGuid().ToString("N"));
         buildDirectory = root;
         Directory.CreateDirectory(root);
         var archive = Path.Combine(root, "source.tar");
@@ -80,7 +80,7 @@ internal sealed class LegacyApiProcess(Process child, HttpClient client) : IAsyn
     {
         using var readyProbe = FixtureCostProbe.Begin("legacy.host-ready");
         var target = new Npgsql.NpgsqlConnectionStringBuilder(database);
-        if (target.Host is not ("127.0.0.1" or "localhost") || target.Database?.StartsWith("apexracers_restore_legacy_", StringComparison.Ordinal) != true)
+        if (target.Host is not ("127.0.0.1" or "localhost") || target.Database?.StartsWith("fennec_insights_restore_legacy_", StringComparison.Ordinal) != true)
             throw new InvalidOperationException("Only a disposable loopback restore database may host the pinned legacy binary.");
         // Use the same compiled module path as the test host. Loading an identical second copy
         // from the API output corrupts the collector's combined module counters.

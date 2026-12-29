@@ -155,8 +155,8 @@ internal sealed class LifecycleTopology(
         deadline.CancelAfter(TimeSpan.FromMinutes(3));
         var ct = deadline.Token;
         var started = DateTimeOffset.UtcNow;
-        var primary = await CreateDatabaseAsync(fixture, "apexracers_lifecycle_primary_", ct);
-        var journal = await CreateDatabaseAsync(fixture, "apexracers_lifecycle_journal_", ct);
+        var primary = await CreateDatabaseAsync(fixture, "fennec_insights_life_primary_", ct);
+        var journal = await CreateDatabaseAsync(fixture, "fennec_insights_life_journal_", ct);
         await using (var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(primary).Options))
         {
             await FixtureCostProbe.MeasureAsync("schema.migrations", () => db.Database.MigrateAsync(ct));

@@ -185,7 +185,7 @@ public sealed class AccountDeletionServiceTests(PostgreSqlFixture postgres)
         // The User gets the same email and cancel link a self-service request sends.
         var requested = Assert.Single(h.Emails.Sent);
         Assert.Equal((user.Email, "Your ApexRacers account is scheduled for deletion"), (requested.To, requested.Subject));
-        Assert.StartsWith($"https://test.apexracers.gg/cancel-deletion?request={request.Id:D}&token=", LinkIn(requested));
+        Assert.StartsWith($"https://insights.example/cancel-deletion?request={request.Id:D}&token=", LinkIn(requested));
         Assert.Equal(AccountDeletionLinkOutcome.Cancelled,
             await h.Service.CancelByLinkAsync(request.Id, EmailLinks.TokenFrom(requested), Ct));
         Assert.Null(await h.Service.PendingDueAtAsync(user.Id, Ct));
@@ -353,7 +353,7 @@ public sealed class AccountDeletionServiceTests(PostgreSqlFixture postgres)
         Assert.Contains("8 December 2026 at 12:00 UTC", requested.TextBody);
         var request = await h.Db.AccountDeletionRequests.AsNoTracking().SingleAsync(Ct);
         Assert.StartsWith(
-            $"https://test.apexracers.gg/cancel-deletion?request={request.Id:D}&token=",
+            $"https://insights.example/cancel-deletion?request={request.Id:D}&token=",
             LinkIn(requested));
 
         h.Clock.Advance(TimeSpan.FromDays(3));
@@ -517,12 +517,12 @@ public sealed class AccountDeletionServiceTests(PostgreSqlFixture postgres)
 
         var cancelled = Assert.Single(h.Emails.Sent);
         Assert.Equal((user.Email, "Your ApexRacers account deletion was cancelled"), (cancelled.To, cancelled.Subject));
-        Assert.Contains("https://test.apexracers.gg/login", cancelled.TextBody);
+        Assert.Contains("https://insights.example/login", cancelled.TextBody);
     }
 
     private static string LinkIn(Api.Services.Email.OutboundEmail email) =>
         email.TextBody.Split((char[])['\n', ' '], StringSplitOptions.RemoveEmptyEntries)
-            .Single(word => word.StartsWith("https://test.apexracers.gg/cancel-deletion", StringComparison.Ordinal));
+            .Single(word => word.StartsWith("https://insights.example/cancel-deletion", StringComparison.Ordinal));
 
     [Fact]
     public async Task A_cancelled_request_ends_Pending_Deletion_and_is_never_acted_on()
@@ -777,7 +777,7 @@ public sealed class AccountDeletionServiceTests(PostgreSqlFixture postgres)
         var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var emails = new FakeEmailSender();
         var config = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> { ["APP_BASE_URL"] = "https://test.apexracers.gg/" })
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["APP_BASE_URL"] = "https://insights.example/" })
             .Build();
         return new Harness(provider, scope, db, users, clock, tokens, emails,
             new AccountDeletionService(db, users, tokens, devices, new ImmediateEmailQueue(emails), config, clock));

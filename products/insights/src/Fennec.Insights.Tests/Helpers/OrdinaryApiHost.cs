@@ -71,7 +71,7 @@ internal sealed class OrdinaryApiHost(Process child, HttpClient client, string c
         listener.Stop();
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (root.Parent is not null && !File.Exists(Path.Combine(root.FullName, "global.json"))) root = root.Parent;
-        var drop = Path.Combine(Path.GetTempPath(), "apexracers-ordinary-http-" + Guid.NewGuid().ToString("N"));
+        var drop = Path.Combine(Path.GetTempPath(), "fennec-insights-ordinary-http-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(drop);
         var info = new ProcessStartInfo("dotnet")
         {

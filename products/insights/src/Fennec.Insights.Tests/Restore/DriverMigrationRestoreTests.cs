@@ -23,7 +23,7 @@ public sealed class DriverMigrationRestoreTests(PostgreSqlFixture fixture) : IAs
     public async Task Actual_legacy_binary_cannot_read_uploaded_laps_after_the_real_upgrade_chain()
     {
         using var rootProbe = FixtureCostProbe.Begin("legacy-upgrade.case");
-        var database = "apexracers_restore_legacy_" + Guid.NewGuid().ToString("N");
+        var database = "fennec_insights_restore_legacy_" + Guid.NewGuid().ToString("N");
         await using (var connection = new NpgsqlConnection(fixture.Container.GetConnectionString()))
         {
             using var createProbe = FixtureCostProbe.Begin("database.create");

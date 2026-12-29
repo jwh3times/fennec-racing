@@ -5,6 +5,7 @@ import {
   logout,
   login,
   uniqueEmail,
+  RESET_PASSWORD,
   TEST_PASSWORD,
 } from './helpers/users';
 import { waitForEmail, waitForEmailedToken } from './helpers/mail';
@@ -124,10 +125,10 @@ test.describe('auth flows', () => {
     await logout(page);
 
     const onKnown = await page.request.post('/api/auth/reset-password', {
-      data: { email, token: 'not-a-real-token', newPassword: 'ApexRacer456' },
+      data: { email, token: 'not-a-real-token', newPassword: RESET_PASSWORD },
     });
     const onUnknown = await page.request.post('/api/auth/reset-password', {
-      data: { email: uniqueEmail(), token: 'not-a-real-token', newPassword: 'ApexRacer456' },
+      data: { email: uniqueEmail(), token: 'not-a-real-token', newPassword: RESET_PASSWORD },
     });
 
     // This used to answer "Invalid or expired password reset request." for an address with no account
@@ -159,12 +160,11 @@ test.describe('auth flows', () => {
     // here from the API's Development mail drop.
     const token = await waitForEmailedToken(email, /reset your apexracers password/i);
 
-    const newPassword = 'ApexRacer456';
     await page.goto(
       `/reset-password?email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}`
     );
-    await page.getByLabel('New Password').fill(newPassword);
-    await page.getByLabel('Confirm Password').fill(newPassword);
+    await page.getByLabel('New Password').fill(RESET_PASSWORD);
+    await page.getByLabel('Confirm Password').fill(RESET_PASSWORD);
     await page.getByRole('button', { name: 'Reset Password' }).click();
 
     // Wait for the success state before navigating. login() below starts with a
@@ -173,7 +173,7 @@ test.describe('auth flows', () => {
     // cause. This also asserts the success UI actually renders, which nothing else did.
     await expect(page.getByText(/your password has been reset/i)).toBeVisible();
 
-    await login(page, email, newPassword);
+    await login(page, email, RESET_PASSWORD);
 
     // and the old password no longer works:
     await logout(page);

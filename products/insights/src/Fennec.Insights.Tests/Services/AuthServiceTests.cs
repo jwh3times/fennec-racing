@@ -69,7 +69,7 @@ public class AuthServiceTests(PostgreSqlFixture postgres)
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["JWT_SIGNING_KEY"] = "unit-test-signing-key-minimum-32-bytes-long!",
-                ["APP_BASE_URL"] = "https://test.apexracers.gg"
+                ["APP_BASE_URL"] = "https://insights.example"
             })
             .Build();
         // Bound the same way production binds it, so the tests exercise the real defaults rather
@@ -1321,7 +1321,7 @@ public class AuthServiceTests(PostgreSqlFixture postgres)
 
         Assert.NotNull(emails.Last);
         Assert.Equal("reset@example.com", emails.Last!.To);
-        Assert.Contains("https://test.apexracers.gg/reset-password", emails.Last.HtmlBody);
+        Assert.Contains("https://insights.example/reset-password", emails.Last.HtmlBody);
         Assert.Contains(Uri.EscapeDataString(EmailLinks.TokenFrom(emails.Last)), emails.Last.HtmlBody);
     }
 
@@ -1511,7 +1511,7 @@ public class AuthServiceTests(PostgreSqlFixture postgres)
         await svc.RequestEmailChangeAsync(reg.UserId, "new@example.com", "Pass1234", TestContext.Current.CancellationToken);
 
         var verification = Assert.Single(emails.Sent, e => e.To == "new@example.com");
-        Assert.Contains("https://test.apexracers.gg/verify-email", verification.HtmlBody);
+        Assert.Contains("https://insights.example/verify-email", verification.HtmlBody);
         Assert.Contains(reg.UserId.ToString(), verification.HtmlBody);
 
         var link = new Uri(Assert.Single(verification.TextBody.Split('\n'), line => line.StartsWith("https://")));
@@ -1540,7 +1540,7 @@ public class AuthServiceTests(PostgreSqlFixture postgres)
 
         var notice = Assert.Single(emails.Sent, e => e.To == "old@example.com");
         Assert.Contains("new@example.com", notice.HtmlBody);
-        Assert.Contains("https://test.apexracers.gg/forgot-password", notice.HtmlBody);
+        Assert.Contains("https://insights.example/forgot-password", notice.HtmlBody);
     }
 
     [Fact]

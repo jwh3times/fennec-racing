@@ -158,6 +158,17 @@ Dependency updates are not listed.
   new one. See
   [finishing an interrupted withdrawal](docs/research/driver-browser-validity.md#finishing-an-interrupted-withdrawal).
 
+- For [suite issue #39](https://github.com/jwh3times/fennec-racing/issues/39),
+  disposable databases and fixture directories use the Insights name. Keep
+  their creation sites, loopback checks, snapshot guards and the legacy build
+  exclusion in `coverage.runsettings` together. The shorter `life`, `ref` and
+  `excl` prefixes leave room for the full 32-character suffix within PostgreSQL's
+  63-byte limit. Only the rename and rollback rehearsal still needs the old
+  database and role names, including the matching check in `OrdinaryApiHost`.
+  The pinned API, recorded coverage, privacy receipts and journal records
+  still need their original identities. See the [suite audit](../../CONTRIBUTING.md#checking-legacy-identifiers)
+  before accepting differences on refresh.
+
 ## Verify independently
 
 Use an isolated checkout with no Overlays directory. For a staged import,

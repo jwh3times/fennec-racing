@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Page, type Request } from '@playwright/test';
 import { waitForEmailedLink } from './helpers/mail';
-import { registerNewUser, TEST_PASSWORD, uniqueEmail } from './helpers/users';
+import { registerNewUser, RESET_PASSWORD, TEST_PASSWORD, uniqueEmail } from './helpers/users';
 
 /**
  * Returning Users across the domain switch (fennec-racing#52). One server answers at two addresses:
@@ -198,13 +198,13 @@ test('emailed actions finish at the old address, then sign-in moves without thei
     {
       link: reset,
       act: async visit => {
-        await visit.getByLabel('New Password').fill('ApexRacer456');
-        await visit.getByLabel('Confirm Password').fill('ApexRacer456');
+        await visit.getByLabel('New Password').fill(RESET_PASSWORD);
+        await visit.getByLabel('Confirm Password').fill(RESET_PASSWORD);
         await visit.getByRole('button', { name: 'Reset Password' }).click();
       },
       done: /your password has been reset/i,
       email: forgetful,
-      password: 'ApexRacer456',
+      password: RESET_PASSWORD,
     },
     {
       link: cancel,

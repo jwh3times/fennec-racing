@@ -390,7 +390,7 @@ public sealed class AccountDeletionDriverGrantTests(PostgreSqlFixture postgres)
         var devices = new KnownDeviceStore(db, clock, SignInThrottle.Defaults);
         var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var config = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> { ["APP_BASE_URL"] = "https://test.apexracers.gg/" })
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["APP_BASE_URL"] = "https://insights.example/" })
             .Build();
         var journal = new TestJournal();
         var proof = new SyntheticProof();

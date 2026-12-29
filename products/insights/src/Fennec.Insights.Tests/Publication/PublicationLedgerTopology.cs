@@ -95,7 +95,7 @@ internal sealed class PublicationLedgerTopology(string primary, string independe
         using var restoreProbe = FixtureCostProbe.Begin("snapshot.psql-restore");
         Assert.StartsWith("/tmp/publication374_", path);
         var db = new NpgsqlConnectionStringBuilder(primary);
-        Assert.StartsWith("apexracers_ledger_primary_", db.Database);
+        Assert.StartsWith("fennec_insights_ledger_primary_", db.Database);
         var result = await fixture.Container.ExecAsync(["psql", "-v", "ON_ERROR_STOP=1", "-U", db.Username!, "-d", db.Database!, "-f", path], ct);
         Assert.Equal(0, result.ExitCode);
     }
@@ -106,8 +106,8 @@ internal sealed class PublicationLedgerTopology(string primary, string independe
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         deadline.CancelAfter(TimeSpan.FromMinutes(3));
         var ct = deadline.Token;
-        var primary = await Create(fixture, "apexracers_ledger_primary_", ct);
-        var independent = await Create(fixture, "apexracers_ledger_history_", ct);
+        var primary = await Create(fixture, "fennec_insights_ledger_primary_", ct);
+        var independent = await Create(fixture, "fennec_insights_ledger_history_", ct);
         var epoch = Guid.NewGuid();
         var history = new ControlledPublicationHistory(independent, epoch, new LifecycleGates());
         await FixtureCostProbe.MeasureAsync("history.genesis", () => history.InitializeGenesisAsync(ct));

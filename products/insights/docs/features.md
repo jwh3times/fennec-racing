@@ -1,6 +1,6 @@
-# ApexRacers Features
+# Fennec Insights Features
 
-ApexRacers helps iRacing drivers understand where they are competitive by combining
+Fennec Insights helps iRacing drivers understand where they are competitive by combining
 weekly-series data, personal telemetry, and synthetic/demo data for development.
 
 Driver authorization is being integrated. Eligible synthetic Demo views remain available; legacy
@@ -89,7 +89,7 @@ remaining provider/client/quota and deployed prerequisites.
   verified live erasure and backup expiry, and does not promise recall of delivered/exported bytes.
   See [browser evidence](research/driver-browser-validity.md).
 - **iRacing standings:** report championship, Time Trial, qualifying, and category-leaderboard
-  Standings without conflating those awarded positions with ApexRacers' Recommendation Rank.
+  Standings without conflating those awarded positions with Fennec Insights' Recommendation Rank.
 - **Catalog exploration:** browse current cars and tracks; private Uploaded Best overlays are
   omitted pending protected personal publication. Retired catalog entries stay available through their direct
   detail URLs so historical laps remain reachable without crowding the default lists.
@@ -196,7 +196,7 @@ public or partially public.
 
 ## Installing the app
 
-ApexRacers ships a web app manifest, so a browser that supports installation offers to add it
+Fennec Insights ships a web app manifest, so a browser that supports installation offers to add it
 as an app: Chrome and Edge show an install prompt, and Android can add a home-screen shortcut
 that opens without browser chrome. The installed app uses the ApexRacers mark and a dark splash
 screen.

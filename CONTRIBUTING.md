@@ -36,6 +36,28 @@ You can also run the same commands directly from these directories.
 Validation is a quick local check. Keep the product-specific checks below
 and the native CI gates for changes in those products.
 
+### Checking legacy identifiers
+
+Run `node scripts/legacy-identifiers.mjs` at the suite root. The root Node tests
+run this check on every PR. It scans Git paths and text in tracked and new
+non-ignored files, including commands, docs and fixtures. It skips the private
+checkout, the exception list itself, symlink targets and binary contents.
+
+Use `node scripts/legacy-identifiers.mjs --inventory` to list paths, matching
+line numbers, digests and the reason for each reviewed exception. Each entry in
+`scripts/legacy-identifiers.json` covers one path and a `sha256:` digest of its
+matching lines in order, joined with LF. A path-only match uses the empty input. Moving
+unrelated lines needs no update. Changing a match or adding another occurrence
+requires review, even in a historical file.
+
+Prefer removing the old name. For a required exception, review each matching
+line and place just that path and digest under a reason that explains why it
+stays and when to remove it. Remove stale entries with the last reference.
+See the [recording and profile readers](products/overlays/IMPORT.md#compatibility-names)
+and [Insights migration record](products/insights/IMPORT.md). The frozen app
+and email branding entries track work still due before publication. Recheck
+those surfaces in the running products during the publication review.
+
 ### Pull request checks
 
 Use **Unified CI** as the single required check. Every PR runs the root checks.

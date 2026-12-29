@@ -8,7 +8,7 @@ public sealed class FixtureCostProbeTests
     [Fact]
     public void Disabled_scope_performs_no_output()
     {
-        var directory = Path.Combine(Path.GetTempPath(), "apexracers_cost_probe_" + Guid.NewGuid().ToString("N"));
+        var directory = Path.Combine(Path.GetTempPath(), "fennec_insights_cost_probe_" + Guid.NewGuid().ToString("N"));
         try
         {
             using (FixtureCostProbe.BeginAt(directory, "root"))
@@ -26,7 +26,7 @@ public sealed class FixtureCostProbeTests
     [Fact]
     public async Task Nested_async_scopes_preserve_parent_and_idempotent_disposal_after_error()
     {
-        var directory = Path.Combine(Path.GetTempPath(), "apexracers_cost_probe_" + Guid.NewGuid().ToString("N"));
+        var directory = Path.Combine(Path.GetTempPath(), "fennec_insights_cost_probe_" + Guid.NewGuid().ToString("N"));
         try
         {
             using (FixtureCostProbe.BeginAt(directory, "root"))

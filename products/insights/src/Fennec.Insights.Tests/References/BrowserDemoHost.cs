@@ -10,7 +10,7 @@ internal sealed class BrowserDemoHost(Process process) : IAsyncDisposable
 {
     public static async Task<BrowserDemoHost> StartAsync(string connection, string webroot, CancellationToken ct)
     {
-        var name = "apexracers_browser_demo_" + Guid.NewGuid().ToString("N");
+        var name = "fennec_insights_browser_demo_" + Guid.NewGuid().ToString("N");
         await using (var c = new NpgsqlConnection(connection))
         {
             await c.OpenAsync(ct);

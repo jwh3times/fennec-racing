@@ -104,13 +104,13 @@ command/query handlers, no `IRepository<T>` (use `AppDbContext` directly).
 Scoped Driver and privacy controllers return the service-owned `IActionResult` to preserve
 protected dispatch and lifecycle outcome status.
 
-ApexRacers-owned response fields identify a Driver with `CustomerId` and `DriverName` (serialized as
+Fennec Insights-owned response fields identify a Driver with `CustomerId` and `DriverName` (serialized as
 `customerId` / `driverName`). `ApplicationUser.DisplayName` is the local User's account label and is
 not interchangeable with a Driver name. Upstream `cust_id` / `display_name` spellings and SDK member
-names remain at parser and mapping adapters; do not expose them through ApexRacers response DTOs.
-Likewise, use `RecommendationRank` only for ApexRacers' per-Car recommendation ordering and
+names remain at parser and mapping adapters; do not expose them through Fennec Insights response DTOs.
+Likewise, use `RecommendationRank` only for Fennec Insights' per-Car recommendation ordering and
 `Standing` for positions iRacing awards in championship, Time Trial, qualifying, and category
-leaderboard results. Unqualified `Rank` is not an ApexRacers response-field name; `GLOSSARY.md` owns
+leaderboard results. Unqualified `Rank` is not a Fennec Insights response-field name; `GLOSSARY.md` owns
 the distinction among Recommendation Rank, Standing, and Percentile Rank.
 
 **Development API docs:** `Microsoft.AspNetCore.OpenApi` generates the `v1` document at
@@ -270,7 +270,7 @@ allowance or the high-water mark could be 0, since either would silently deny th
 - `UserAnalyticsService` — authenticated Demo analytics from an immutable discovered `PercentileHistorySnapshot`; weekly identity, Personal Best/evidence, Field median and selection stay coherent. `PercentileAnalyticsProjection` owns presentation; legacy rows, claims and quarantined uploads never supply its history. `PercentileHistoryPublication` owns controlled verified Personal projection/serialization, final source/authority checks and admitted writer terminality; ordinary Real adapters remain unavailable.
 - `DriverStatsService` — progression / driver profile / comparison-side via `CachedIRacingClient` (6 h).
   Aydsko SDK types such as `MemberSummary` and `MemberProfileInfo` keep iRacing's `member_*` endpoint
-  language at that adapter boundary; ApexRacers-owned names use the terms in `GLOSSARY.md`.
+  language at that adapter boundary; Fennec Insights-owned names use the terms in `GLOSSARY.md`.
 - `AchievementsService` (+ pure `AchievementsMapper`) — awards trophy case (6 h).
 - `RaceHistoryService` — recent official races (10 min); resolves car names and track configuration from the local catalog, keyed on the track identifier the payload carries (never the track name — see `docs/adr/0002-track-identity-follows-iracing-track-id.md`).
 - `SubsessionDetailService` — one ingested subsession from the DB; normalizes stored weather units.

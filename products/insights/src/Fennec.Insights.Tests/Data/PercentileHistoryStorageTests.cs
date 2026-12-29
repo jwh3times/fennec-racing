@@ -187,7 +187,7 @@ public sealed class PercentileHistoryStorageTests(PostgreSqlFixture fixture)
 
     private async Task<AppDbContext> CreateHistoricalAsync()
     {
-        var database = "apexracers_restore_legacy_" + Guid.NewGuid().ToString("N");
+        var database = "fennec_insights_restore_legacy_" + Guid.NewGuid().ToString("N");
         await using var admin = new NpgsqlConnection(fixture.Container.GetConnectionString());
         await admin.OpenAsync(Ct);
         await using (var create = new NpgsqlCommand($"CREATE DATABASE \"{database}\"", admin)) await create.ExecuteNonQueryAsync(Ct);

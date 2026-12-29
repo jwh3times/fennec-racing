@@ -25,7 +25,7 @@ public sealed class FieldExclusionRestoreTests(PostgreSqlFixture postgres)
     public async Task A_snapshot_older_than_an_exclusion_refuses_Field_output_until_reconciliation_reapplies_it()
     {
         var ct = TestContext.Current.CancellationToken;
-        var name = "apexracers_exclusion_primary_" + Guid.NewGuid().ToString("N");
+        var name = "fennec_insights_excl_primary_" + Guid.NewGuid().ToString("N");
         await using (var connection = new NpgsqlConnection(postgres.Container.GetConnectionString()))
         {
             await connection.OpenAsync(ct);

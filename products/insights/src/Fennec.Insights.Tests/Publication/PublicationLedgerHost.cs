@@ -27,7 +27,7 @@ internal static class PublicationLedgerHost
             PrivacyContract.CatalogAdmission.Verify();
         var primary = Environment.GetEnvironmentVariable("DRIVER_LIFECYCLE_DATABASE")!;
         var independent = Environment.GetEnvironmentVariable("DRIVER_LIFECYCLE_JOURNAL")!;
-        foreach (var (connection, prefix) in new[] { (primary, "apexracers_ledger_primary_"), (independent, "apexracers_ledger_history_") })
+        foreach (var (connection, prefix) in new[] { (primary, "fennec_insights_ledger_primary_"), (independent, "fennec_insights_ledger_history_") })
         {
             var target = new NpgsqlConnectionStringBuilder(connection);
             if (target.Host is not ("127.0.0.1" or "localhost") || target.Database?.StartsWith(prefix, StringComparison.Ordinal) != true)
