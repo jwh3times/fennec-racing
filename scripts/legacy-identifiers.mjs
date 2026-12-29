@@ -28,9 +28,23 @@ const files = execFileSync("git", [
   "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ".", ":(exclude)private", ":(exclude)" + manifest,
 ], { encoding: "utf8" }).split("\0").filter(Boolean);
 
-for (const file of files) {
-  if (!lstatSync(file, { throwIfNoEntry: false })?.isFile()) continue;
-  const data = readFileSync(file);
+// Git can list children of a Windows junction or a replaced tracked directory.
+// Stop at the first link so even a tracked child cannot lead outside the tree.
+const directories = new Set();
+function auditPath(file) {
+  for (let i = file.indexOf("/"); i !== -1; i = file.indexOf("/", i + 1)) {
+    const parent = file.slice(0, i);
+    if (directories.has(parent)) continue;
+    if (!lstatSync(parent, { throwIfNoEntry: false })?.isDirectory()) return parent;
+    directories.add(parent);
+  }
+  return file;
+}
+
+for (const file of new Set(files.map(auditPath))) {
+  const stat = lstatSync(file, { throwIfNoEntry: false });
+  if (!stat?.isFile() && !stat?.isSymbolicLink()) continue;
+  const data = stat.isFile() ? readFileSync(file) : Buffer.alloc(0);
   const lines = data.includes(0) ? [] : data.toString().split(/\r?\n/);
   const hits = lines.flatMap((line, i) => legacy(line) ? [i + 1] : []);
   if (!legacy(file) && !hits.length) continue;

@@ -5,8 +5,7 @@
     ".agents/skills/what-next/settings/handoffs.md": "sha256:c9a5f33010b577c4db05825d55f8961a0abbeea1d1444b77f33fb15f03596c48",
     ".claude/skills/handoff/settings/handoffs.md": "sha256:c9a5f33010b577c4db05825d55f8961a0abbeea1d1444b77f33fb15f03596c48",
     ".claude/skills/lets-go/settings/handoffs.md": "sha256:c9a5f33010b577c4db05825d55f8961a0abbeea1d1444b77f33fb15f03596c48",
-    ".claude/skills/what-next/settings/handoffs.md": "sha256:c9a5f33010b577c4db05825d55f8961a0abbeea1d1444b77f33fb15f03596c48",
-    "scripts/lint-agent-neutrality.mjs": "sha256:23ca787ec82ed5cc49e6d46d0cd1a644e99ec080b0212100a5aeb38482b43eb8"
+    ".claude/skills/what-next/settings/handoffs.md": "sha256:c9a5f33010b577c4db05825d55f8961a0abbeea1d1444b77f33fb15f03596c48"
   },
   "Keep old recordings out of commits and build contexts": {
     ".dockerignore": "sha256:fed18237ac1a5f72204902e79cd3b187fbcc1a75d770e8036a6bc827411cfcf0",
@@ -99,7 +98,8 @@
     "products/overlays/docs/research/installer-updates-signing.md": "sha256:da92ff86618e9a0e461e2cdaa0743d1160dfb043d1cf597d711e8685bec62f48",
     "products/overlays/docs/research/lmu-shared-memory.md": "sha256:51c1d83daf6f15da6ec8a8838e062faf45e2770420cf40be2c4f76912844f293",
     "products/overlays/docs/research/positions-and-track-outlines.md": "sha256:addc4ab22c8a154994044fe3b9716d22f65ef7e6e52e5d7f56cef1f5efd52a90",
-    "products/overlays/docs/research/widget-data-weather-incidents-pit-setup.md": "sha256:90a2d381db5907bad959090ae0def8bd9ba013eddc8d559f1077494832b0b64e"
+    "products/overlays/docs/research/widget-data-weather-incidents-pit-setup.md": "sha256:90a2d381db5907bad959090ae0def8bd9ba013eddc8d559f1077494832b0b64e",
+    "scripts/lint-agent-neutrality.mjs": "sha256:23ca787ec82ed5cc49e6d46d0cd1a644e99ec080b0212100a5aeb38482b43eb8"
   },
   "Keep the source host and sender reachable until the routing and mail switches under #60 and #61": {
     "products/insights/.env.example": "sha256:453fee8bd54d136e8a3b23c59b444c07f173afe445e698ca86a09a8b6dc0b650",
@@ -107,9 +107,6 @@
     "products/insights/src/Fennec.Insights.Api/Services/AuthService.cs": "sha256:9d26d2232c1185407625d3a16635203159b6251fe9e36b8f0fcccae4a4259654",
     "products/insights/src/Fennec.Insights.Api/Services/Email/AcsEmailSender.cs": "sha256:efa011a2ae591e6cad6ee542b363eaa4b461034b6bf71caa897262e7e8b68857",
     "products/insights/src/Fennec.Insights.Api/Services/SignInProtection.cs": "sha256:9d26d2232c1185407625d3a16635203159b6251fe9e36b8f0fcccae4a4259654",
-    "products/insights/src/Fennec.Insights.Tests/Services/AccountDeletionDriverGrantTests.cs": "sha256:a60de00564c0fc4af59c4b970c0e00eb19a38cc82b6ecc85de825c7691783fd9",
-    "products/insights/src/Fennec.Insights.Tests/Services/JwtIssueValidateRoundTripTests.cs": "sha256:ea3d06128b31887351bf622ceb8e5c97daeb83912395a98f3a9e75d16fbc61bb",
-    "products/insights/src/Fennec.Insights.Tests/Services/SignInProtectionTests.cs": "sha256:15f1f0a9644e7bc442bd70c691d252306b94b2b43abc527cbe23081ec1ceb29d",
     "products/insights/web/.env.cloud": "sha256:6388e0e46b96fbd83a2787315dd510127801db22853c2cb7bc0ec74eee94670e"
   },
   "Migration in progress: source UI, install icons, status and policy text awaiting #51 and #60, review before publication in #65": {
@@ -221,9 +218,9 @@
   "Migration in progress: existing email templates and their delivery checks until the #51 and #60 switches": {
     "products/insights/src/Fennec.Insights.Api/Services/Email/AccountEmailTemplates.cs": "sha256:6370128b5af63bf941216c5a07c85ed7dcf13c60c43a85f4eb0346ed2203f864",
     "products/insights/src/Fennec.Insights.Tests/Services/AccountDeletionHttpTests.cs": "sha256:52c5e4cbc5890abb1b4c9591b3f760b83bd52f0d61bbe9d1ae51a100d9079905",
-    "products/insights/src/Fennec.Insights.Tests/Services/AccountDeletionServiceTests.cs": "sha256:84ea2535c7b2aed4b19c363ad8d129dcbcf4503f5d947ceeb06f73aa867d7e75",
+    "products/insights/src/Fennec.Insights.Tests/Services/AccountDeletionServiceTests.cs": "sha256:006fc6f2394cfe82d8093303b3753864f06dcd66d4a0be83d260f4532086ab36",
     "products/insights/src/Fennec.Insights.Tests/Services/AccountEmailTemplatesTests.cs": "sha256:6a0dd12c4ceca1800840cd0e059185589d6f0d94faf6f128614b5ce5eeb8da15",
-    "products/insights/src/Fennec.Insights.Tests/Services/AuthServiceTests.cs": "sha256:5ce621c8460ba169d9218525469a324ce5cd05ac1e6cd65e6a0d5f83db2f7851",
+    "products/insights/src/Fennec.Insights.Tests/Services/AuthServiceTests.cs": "sha256:de426c6e4535a1757deedb95650ed0fc78b16dc6b06eb90dff704248ace4c1eb",
     "products/insights/src/Fennec.Insights.Tests/Services/FileDropEmailSenderTests.cs": "sha256:e13f5d194e940482e47291a7be20c36988cb8e5e74c3181cadf4f136343b6f93",
     "products/insights/web/e2e/address-change.spec.ts": "sha256:19d6355b4c340c79b475fbbe5509c28e08f2d7bce292991a0eae7315bc362c15",
     "products/insights/web/e2e/auth.spec.ts": "sha256:fba51202a2c9d068f9d53d8df9efc661933f1435de4725aa1d28e3606818c0f5",
@@ -280,6 +277,6 @@
   },
   "Detect retired spellings and exercise the audit with positive controls": {
     "scripts/legacy-identifiers.mjs": "sha256:fda7c94bd4deaed49e95040e3be0238b4bf92d056e12285f95fa1e575fe7c215",
-    "scripts/legacy-identifiers.test.mjs": "sha256:dc7acbe46aaf32d658c1ed6f9a9bae731c494764972a11705acdd5511d302088"
+    "scripts/legacy-identifiers.test.mjs": "sha256:13510c87f2fe871529c43190d7cfb3757526d61207842ea6a1b09bd96ef87c46"
   }
 }

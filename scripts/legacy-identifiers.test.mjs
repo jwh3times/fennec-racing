@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -18,6 +18,7 @@ function fixture(t) {
   }
   write("scripts/legacy-identifiers.json", "{}");
   return {
+    cwd,
     write,
     track: () => execFileSync("git", ["add", "."], { cwd }),
     run: (...args) => spawnSync(process.execPath, [command, ...args], { cwd, encoding: "utf8" }),
@@ -38,6 +39,24 @@ test("rejects old identifiers in source, commands, docs and filenames", t => {
   assert.equal(result.status, 1);
   for (const file of ["api.cs", "cli.rs", "guide.md", "reo-app.exe", "run.sh", "site/config", "db.ts"])
     assert.ok(result.stderr.includes(file), result.stderr);
+});
+
+test("checks symlink names without reading their targets", t => {
+  const repo = fixture(t);
+  const link = path.join(repo.cwd, "tools/reo");
+  repo.write("tools/reo/example", "");
+  repo.track();
+  rmSync(link, { recursive: true });
+  repo.write("private/example", "ApexRacers");
+  // Windows junctions can be created without symlink privileges.
+  symlinkSync(path.join(repo.cwd, "private"), link, "junction");
+  const result = repo.run("--inventory");
+  assert.equal(result.status, 1, result.stderr);
+  const records = JSON.parse(result.stdout);
+  assert.equal(records.length, 1);
+  const [record] = records;
+  assert.equal(record.path, "tools/reo");
+  assert.deepEqual(record.lines, []);
 });
 
 test("limits each exception to its reviewed path and matching lines", t => {

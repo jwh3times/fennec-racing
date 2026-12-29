@@ -9,6 +9,7 @@ export function uniqueEmail(prefix = 'fennec-e2e'): string {
 
 /** Meets the API Identity policy: length >= 8, with a digit, an uppercase, and a lowercase. */
 export const TEST_PASSWORD = 'FennecDriver123';
+export const RESET_PASSWORD = 'FennecDriver456';
 
 /**
  * Registers a brand-new account through the UI, follows the emailed confirmation link, signs in,

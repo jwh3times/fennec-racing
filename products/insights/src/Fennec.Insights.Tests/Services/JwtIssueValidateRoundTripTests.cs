@@ -68,7 +68,7 @@ public class JwtIssueValidateRoundTripTests(PostgreSqlFixture postgres)
         var config = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["APP_BASE_URL"] = "https://test.apexracers.gg",
+                ["APP_BASE_URL"] = "https://insights.example",
             })
             .Build();
 
