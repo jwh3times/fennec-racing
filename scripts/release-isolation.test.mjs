@@ -3,7 +3,8 @@ import { execFileSync, fork, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { once } from "node:events";
 import {
-  mkdirSync, mkdtempSync, readdirSync, readFileSync, rmdirSync, rmSync, statSync, writeFileSync,
+  lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmdirSync, rmSync, statSync,
+  symlinkSync, unlinkSync, writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -128,7 +129,27 @@ test("download links change together only for verified Overlays files", t => {
   writeFileSync(setup, artifacts(first.version)[installer]);
   assert.equal(select(next.tag).status, 1, "same length, wrong bytes");
   assert.deepEqual(pointers(), previous);
+
+  // Match the link's reported size so a size mismatch cannot mask a missing file-type check.
+  unlinkSync(setup);
+  if (process.platform === "win32") {
+    // Junctions need no special privileges. Reject the link before trying to hash a directory.
+    symlinkSync(published(first.tag), setup, "junction");
+  } else {
+    const target = path.join(published(next.tag), "linked-setup");
+    writeFileSync(target, artifacts(next.version)[installer]);
+    symlinkSync(target, setup);
+  }
+  const linked = structuredClone(next);
+  linked.files.find(file => file.kind === "installer").size = lstatSync(setup).size;
+  sign(next.tag, linked);
+  const rejected = select(next.tag);
+  assert.equal(rejected.status, 1);
+  assert.match(rejected.stderr, /Unverified installer for overlays\/v0\.1\.1/);
+  assert.deepEqual(pointers(), previous);
+  unlinkSync(setup);
   writeFileSync(setup, artifacts(next.version)[installer]);
+  sign(next.tag, next);
   const accepted = select(next.tag);
   assert.equal(accepted.status, 0, accepted.stderr);
   assert.deepEqual(pointers(), { tag: next.tag, installer: next.files[0].url, portable: next.files[1].url });
