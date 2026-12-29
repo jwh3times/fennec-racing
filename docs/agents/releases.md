@@ -45,3 +45,26 @@ its tags. The default baseline is the unified gate merge after planning and both
 
 A published Overlays release is a prerelease. Installed copies are offered it only after the
 maintainer [promotes those same files](../../products/overlays/docs/promoting-a-release.md).
+
+## Rehearse isolation and recovery
+
+Run `node --test scripts/release-isolation.test.mjs` from the suite root with Node 26,
+Git and OpenSSH (`ssh-keygen -Y`). The test creates disposable repositories with no remote,
+synthetic assets and a throwaway signing key. It prints the fixture merge commits. Keep
+the expected and observed results in the migration evidence record.
+
+The first combined merge starts both products at `0.1.0`. Two Overlays merges and then
+two Insights merges take each to `0.1.2`. Site, docs and shared tooling merges leave
+both there. Two branches start from that same commit. While the first upload is paused,
+the second branch merges and a competing publisher must stop. After the interrupted
+process exits, the test removes its abandoned lock and retries. Both products reach
+`0.1.3` on their own merges. The test checks tag targets, changelogs, uploaded bytes,
+deployment receipts and the original download links.
+
+To check downloads separately in the disposable clone, place the promoted
+`release.json` and `release.json.sig` beside the three published Overlays files.
+Use the independent key reference from the rehearsal. For example, run
+`node scripts/rehearsal.mjs downloads overlays/v0.1.0 /path/to/release-key.txt`.
+Only a verified signature, matching release metadata and matching local files let the
+command replace both links in `.git/rehearsal/downloads.json`. It neither fetches the
+URLs nor changes the website, update feed or any deployment.
