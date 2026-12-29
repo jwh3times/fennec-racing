@@ -28,7 +28,7 @@ internal static class ReferenceHost
     {
         var primary = Environment.GetEnvironmentVariable("DRIVER_LIFECYCLE_DATABASE")!;
         var independent = Environment.GetEnvironmentVariable("DRIVER_LIFECYCLE_JOURNAL")!;
-        foreach (var (connection, prefix) in new[] { (primary, "apexracers_reference_primary_"), (independent, "apexracers_reference_history_") })
+        foreach (var (connection, prefix) in new[] { (primary, "fennec_insights_ref_primary_"), (independent, "fennec_insights_ref_history_") })
         {
             var target = new NpgsqlConnectionStringBuilder(connection);
             if (target.Host is not ("127.0.0.1" or "localhost") || target.Database?.StartsWith(prefix, StringComparison.Ordinal) != true)

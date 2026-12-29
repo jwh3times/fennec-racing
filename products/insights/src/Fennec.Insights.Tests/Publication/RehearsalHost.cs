@@ -61,7 +61,7 @@ internal static class RehearsalHost
         var connectionString = Environment.GetEnvironmentVariable("PUBLICATION_REHEARSAL_DATABASE")
             ?? throw new InvalidOperationException("Synthetic rehearsal database is required.");
         var database = new NpgsqlConnectionStringBuilder(connectionString).Database;
-        if (database is null || !database.StartsWith("apexracers_rehearsal_", StringComparison.Ordinal))
+        if (database is null || !database.StartsWith("fennec_insights_rehearsal_", StringComparison.Ordinal))
             throw new InvalidOperationException("Only an isolated rehearsal database is permitted.");
         var incarnation = Guid.Parse(Environment.GetEnvironmentVariable("PUBLICATION_REHEARSAL_INCARNATION")!);
         var store = new RehearsalStore(connectionString);

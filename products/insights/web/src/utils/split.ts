@@ -1,5 +1,5 @@
 /**
- * A Race Session divides into Splits, and ApexRacers carries a Split's position two ways.
+ * A Race Session divides into Splits, and Fennec Insights carries a Split's position two ways.
  *
  * **Split Index** is the zero-based rank stored and sent over the wire: index 0 is the strongest
  * Split, ordered by Strength of Field descending. It is null whenever iRacing did not establish a

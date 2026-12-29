@@ -72,7 +72,7 @@ public sealed class PostgreSqlFixture(IMessageSink messageSink)
     public DbContextOptions<AppDbContext> CreateOptions(params IInterceptor[] interceptors)
     {
         using var optionsProbe = FixtureCostProbe.Begin("fixture.options");
-        var databaseName = $"apexracers_test_{Guid.NewGuid():N}";
+        var databaseName = $"fennec_insights_test_{Guid.NewGuid():N}";
         using (var connection = new NpgsqlConnection(Container.GetConnectionString()))
         {
             using (FixtureCostProbe.Begin("connection.open")) connection.Open();
@@ -91,7 +91,7 @@ public sealed class PostgreSqlFixture(IMessageSink messageSink)
         params IInterceptor[] interceptors)
     {
         using var optionsProbe = FixtureCostProbe.Begin("fixture.options");
-        var databaseName = $"apexracers_test_{Guid.NewGuid():N}";
+        var databaseName = $"fennec_insights_test_{Guid.NewGuid():N}";
         await using (var connection = new NpgsqlConnection(Container.GetConnectionString()))
         {
             await FixtureCostProbe.MeasureAsync("connection.open", () => connection.OpenAsync(ct));

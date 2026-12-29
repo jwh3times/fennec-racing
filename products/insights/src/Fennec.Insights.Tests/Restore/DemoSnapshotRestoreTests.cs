@@ -22,7 +22,7 @@ public sealed class DemoSnapshotRestoreTests(PostgreSqlFixture postgres)
     {
         using var rootProbe = FixtureCostProbe.Begin("demo-restore.case");
         var ct = TestContext.Current.CancellationToken;
-        var name = "apexracers_restore_legacy_" + Guid.NewGuid().ToString("N");
+        var name = "fennec_insights_restore_legacy_" + Guid.NewGuid().ToString("N");
         await using (var connection = new NpgsqlConnection(postgres.Container.GetConnectionString()))
         {
             using var createProbe = FixtureCostProbe.Begin("database.create");

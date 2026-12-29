@@ -154,7 +154,7 @@ internal sealed class PublicationRehearsal(
         deadline.CancelAfter(TimeSpan.FromMinutes(2));
         var ct = deadline.Token;
         var started = DateTimeOffset.UtcNow;
-        var databaseName = $"apexracers_rehearsal_{Guid.NewGuid():N}";
+        var databaseName = $"fennec_insights_rehearsal_{Guid.NewGuid():N}";
         var baseConnection = fixture.Container.GetConnectionString();
         await using (var connection = new NpgsqlConnection(baseConnection))
         {

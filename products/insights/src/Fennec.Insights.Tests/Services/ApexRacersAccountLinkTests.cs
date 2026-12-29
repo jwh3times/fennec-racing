@@ -104,7 +104,7 @@ public sealed class ApexRacersAccountLinkTests(PostgreSqlFixture postgres)
     [Fact]
     public async Task A_link_works_only_for_its_own_application_account_and_request()
     {
-        await using var host = await OrdinaryApiHost.StartAsync(postgres, "apexracers-links-bound", Ct);
+        await using var host = await OrdinaryApiHost.StartAsync(postgres, "fennec-insights-links-bound", Ct);
         using var links = new ApexRacersAccountLinks(host.Options);
         var now = DateTimeOffset.UtcNow;
         var unverified = await SyntheticAccounts.CreateAsync(host.Options, "unverified@example.com", confirmed: false);

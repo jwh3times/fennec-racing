@@ -1,6 +1,6 @@
-# ApexRacers Domain Language
+# Fennec Insights Domain Language
 
-ApexRacers helps iRacing drivers understand their pace and competitiveness within recurring racing series. This glossary defines the racing concepts shared across the product.
+Fennec Insights helps iRacing drivers understand their pace and competitiveness within recurring racing series. This glossary defines the racing concepts shared across the product.
 
 ## Series Calendar
 
@@ -45,7 +45,7 @@ _Avoid_: Latest Week, Active Week
 iRacing identifies what is driven, not where it is. Its track identifier addresses one layout at one facility as currently scanned, and several of those layouts share a single display name — so the name is the one thing that must never stand in for the identity.
 
 **Venue**:
-A physical racing facility, which several Tracks may share. iRacing identifies no Venue — ApexRacers sees one only as the name its Tracks have in common, so a Venue never establishes that two laps are comparable.
+A physical racing facility, which several Tracks may share. iRacing identifies no Venue — Fennec Insights sees one only as the name its Tracks have in common, so a Venue never establishes that two laps are comparable.
 _Avoid_: Track, Circuit, Location, Facility
 
 **Track**:
@@ -66,7 +66,7 @@ _Avoid_: Inactive track, Removed track, Legacy track
 
 ## Race Sessions
 
-A Race Week schedules Race Sessions; each Race Session divides into one or more Splits; each Split is exactly one Subsession; and each Subsession runs one or more Sim Sessions in sequence. **Session** on its own is never ApexRacers language — it names three different levels of that hierarchy. **Event** is likewise avoided: it is iRacing's word for two of them at once.
+A Race Week schedules Race Sessions; each Race Session divides into one or more Splits; each Split is exactly one Subsession; and each Subsession runs one or more Sim Sessions in sequence. **Session** on its own is never Fennec Insights language — it names three different levels of that hierarchy. **Event** is likewise avoided: it is iRacing's word for two of them at once.
 
 **Race Session**:
 One scheduled timeslot within a Race Week that Drivers register for, identified by iRacing's session identity. It divides into one or more Splits.
@@ -126,7 +126,7 @@ _Avoid_: SOF, Field strength, Field rating
 
 ## Identity
 
-ApexRacers accounts and iRacing racing identities are separate populations that mostly do not overlap. **Member** and **Customer** are iRacing's own words and are not ApexRacers language; they survive only where a name mirrors iRacing's API directly.
+Fennec Insights accounts and iRacing racing identities are separate populations that mostly do not overlap. **Member** and **Customer** are iRacing's own words and are not Fennec Insights language; they survive only where a name mirrors iRacing's API directly.
 
 Driver Reference, the consent scopes, Dormant Personal Data, and the consent requirements in Rival
 and Uploaded Lap describe the accepted target in
@@ -136,7 +136,7 @@ Their enforcement remains future work; these definitions do not establish that e
 or workflows satisfy those requirements.
 
 **User**:
-Someone who holds an ApexRacers account. A User need not have any iRacing racing identity.
+Someone who holds a Fennec Insights account. A User need not have any iRacing racing identity.
 _Avoid_: Member, Customer, Account, Driver
 
 **Pending Deletion**:
@@ -144,7 +144,7 @@ A User whose account deletion has been requested and can still be cancelled by i
 _Avoid_: Deactivated, Suspended, Soft-deleted
 
 **Driver**:
-Someone with an iRacing racing identity, addressed by their Customer ID. Drivers exist independently of ApexRacers, and most are not Users.
+Someone with an iRacing racing identity, addressed by their Customer ID. Drivers exist independently of Fennec Insights, and most are not Users.
 _Avoid_: Member, Customer, Racer, Competitor
 
 **Customer ID**:
@@ -164,7 +164,7 @@ A Claimed Identity whose ownership has been proven by the Driver signing in to i
 _Avoid_: Confirmed identity, Authenticated driver, Validated identity
 
 **Personal Analytics Consent**:
-A User's affirmative, revocable permission for ApexRacers to access and present their Verified Identity's Driver data to that User for personal analytics.
+A User's affirmative, revocable permission for Fennec Insights to access and present their Verified Identity's Driver data to that User for personal analytics.
 _Avoid_: OAuth login, Identity Sharing Consent, Publication consent
 
 **Identity Sharing Consent**:
@@ -192,10 +192,10 @@ _Avoid_: Friend, Opponent, Competitor, Followed member
 **Lap Evidence Selection**:
 The choice of Race Laps only, Race Laps with unrestricted Uploaded Laps, or Race Laps with Uploaded Laps restricted to selected Sim Session Types that determines a Subject Driver's Personal Best. Each selection has its own Percentile Rank history; selections with the same meaning are equivalent regardless of request ordering or repetition.
 
-A Lap reaches ApexRacers as one of two kinds of evidence — a Race Lap from iRacing's results, or an Uploaded Lap from a User's telemetry — and the two are never interchangeable. Any best drawn from them names the evidence it came from. **Personal Lap** is not ApexRacers language: it reads as a lap that is a personal best, which is not what it names. **Best Lap** is likewise avoided — it says nothing about whose evidence produced it or over what scope it was chosen.
+A Lap reaches Fennec Insights as one of two kinds of evidence — a Race Lap from iRacing's results, or an Uploaded Lap from a User's telemetry — and the two are never interchangeable. Any best drawn from them names the evidence it came from. **Personal Lap** is not Fennec Insights language: it reads as a lap that is a personal best, which is not what it names. **Best Lap** is likewise avoided — it says nothing about whose evidence produced it or over what scope it was chosen.
 
 **Lap**:
-One completed circuit of a Track by a Driver in one Car. ApexRacers knows a Lap only through the evidence that recorded it.
+One completed circuit of a Track by a Driver in one Car. Fennec Insights knows a Lap only through the evidence that recorded it.
 _Avoid_: Tour, Run, Circuit
 
 **Timed Lap**:
@@ -207,11 +207,11 @@ A Timed Lap driven without an incident. Pace is summarized over Clean Laps; best
 _Avoid_: Green lap, Valid lap, Incident-free lap
 
 **Race Lap**:
-A Lap driven in the racing Sim Session of a Subsession, known to ApexRacers through iRacing's results and attributed to a Driver.
+A Lap driven in the racing Sim Session of a Subsession, known to Fennec Insights through iRacing's results and attributed to a Driver.
 _Avoid_: Official lap, Session lap, Result lap
 
 **Uploaded Lap**:
-A Lap ApexRacers knows only because a User submitted the telemetry that recorded it. It is owned by that User and attributed to their Verified Identity under Personal Analytics Consent; the file's recorder identity alone is not ownership proof.
+A Lap Fennec Insights knows only because a User submitted the telemetry that recorded it. It is owned by that User and attributed to their Verified Identity under Personal Analytics Consent; the file's recorder identity alone is not ownership proof.
 _Avoid_: Personal Lap, Telemetry lap, Practice lap
 
 **Telemetry Upload**:
@@ -238,7 +238,7 @@ _Avoid_: Best Lap, Driver Best, PB, Reference lap
 
 ## Competitiveness
 
-Three different shapes of number are all called a "rank" somewhere in racing, and ApexRacers keeps them apart: a **Percentile Rank** is a share of a population, a **Standing** is a position iRacing awards, and a **Recommendation Rank** is an ordering ApexRacers invents. **Rank** unqualified is never ApexRacers language. Every metric below is computed over a stated Field, and a Subject Driver is always a member of the Field they are measured in.
+Three different shapes of number are all called a "rank" somewhere in racing, and Fennec Insights keeps them apart: a **Percentile Rank** is a share of a population, a **Standing** is a position iRacing awards, and a **Recommendation Rank** is an ordering Fennec Insights invents. **Rank** unqualified is never Fennec Insights language. Every metric below is computed over a stated Field, and a Subject Driver is always a member of the Field they are measured in.
 
 **Field**:
 The Drivers a Subject Driver is measured against for one Car and one Race Week — one Personal Best each, the Subject Driver's included. Only Race Laps put another Driver in a Field; an Uploaded Lap can only change whose Personal Best is being ranked.
@@ -251,7 +251,7 @@ _Avoid_: Opt-out, Erasure, Deletion, Suppression
 **Field Size**:
 How many Drivers a Field holds, counting the Subject Driver.
 
-A Field must hold at least five Drivers before ApexRacers presents its Percentile Rank, Field
+A Field must hold at least five Drivers before Fennec Insights presents its Percentile Rank, Field
 Position, or Top Share as a headline competitiveness metric. Below that threshold the arithmetic
 remains defined, but the surface reports only how many Drivers have set a time; the available
 positions are too coarse to carry the same weight as an informative Field.
@@ -278,9 +278,9 @@ The lap time a Subject Driver's Percentile Rank or Expected Percentile correspon
 _Avoid_: Best Lap, Predicted lap, Estimated best
 
 **Recommendation Rank**:
-The order ApexRacers puts Cars in for a Subject Driver, fastest Projected Lap first. It ranks Cars, not Drivers, and a Car can lead it while the Driver's Percentile Rank in it is poor.
+The order Fennec Insights puts Cars in for a Subject Driver, fastest Projected Lap first. It ranks Cars, not Drivers, and a Car can lead it while the Driver's Percentile Rank in it is poor.
 _Avoid_: Rank, Optimal rank, Percentile Rank
 
 **Standing**:
-A Driver's position in a competition as iRacing awards it — championship, Time Trial, qualifying, or a category leaderboard. ApexRacers reports Standings rather than computing them.
+A Driver's position in a competition as iRacing awards it — championship, Time Trial, qualifying, or a category leaderboard. Fennec Insights reports Standings rather than computing them.
 _Avoid_: Rank, Position, Placement, Percentile Rank

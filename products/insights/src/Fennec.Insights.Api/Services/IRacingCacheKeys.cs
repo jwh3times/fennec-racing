@@ -81,7 +81,7 @@ public static class IRacingCacheKeys
 
     // ── Reference data (24 h) ─────────────────────────────────────────────────
 
-    // v2 separates ApexRacers' domain-specific Standing response field from legacy payloads
+    // v2 separates Fennec Insights' domain-specific Standing response field from legacy payloads
     // serialized with the ambiguous Rank field. Reusing those rows would deserialize Standing as 0.
     public static CacheSpec Leaderboard(int categoryId) =>
         new($"leaderboard:v2:{categoryId}", ReferenceTtl, EvidencePurposeKind.IndependentOfficial);

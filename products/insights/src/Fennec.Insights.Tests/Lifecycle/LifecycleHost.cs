@@ -67,8 +67,8 @@ internal static class LifecycleHost
 {
     public static async Task RunAsync()
     {
-        var primary = RequireDatabase("DRIVER_LIFECYCLE_DATABASE", "apexracers_lifecycle_primary_");
-        var journalConnection = RequireDatabase("DRIVER_LIFECYCLE_JOURNAL", "apexracers_lifecycle_journal_");
+        var primary = RequireDatabase("DRIVER_LIFECYCLE_DATABASE", "fennec_insights_life_primary_");
+        var journalConnection = RequireDatabase("DRIVER_LIFECYCLE_JOURNAL", "fennec_insights_life_journal_");
         var incarnation = Guid.Parse(Environment.GetEnvironmentVariable("DRIVER_LIFECYCLE_INCARNATION")!);
         var gates = new LifecycleGates();
         var admissions = new ConcurrentDictionary<string, Guid>();

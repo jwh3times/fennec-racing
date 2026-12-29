@@ -198,13 +198,13 @@ test('emailed actions finish at the old address, then sign-in moves without thei
     {
       link: reset,
       act: async visit => {
-        await visit.getByLabel('New Password').fill('ApexRacer456');
-        await visit.getByLabel('Confirm Password').fill('ApexRacer456');
+        await visit.getByLabel('New Password').fill('FennecDriver456');
+        await visit.getByLabel('Confirm Password').fill('FennecDriver456');
         await visit.getByRole('button', { name: 'Reset Password' }).click();
       },
       done: /your password has been reset/i,
       email: forgetful,
-      password: 'ApexRacer456',
+      password: 'FennecDriver456',
     },
     {
       link: cancel,

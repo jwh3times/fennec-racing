@@ -136,7 +136,7 @@ internal sealed class ReferenceTopology(string primary, string independent, Guid
             // Pooled (issue #391): each host's pools end with its process, and DisposeAsync clears this process's.
             return new NpgsqlConnectionStringBuilder(connection) { Database = name, Host = "127.0.0.1" }.ConnectionString;
         }
-        var primary = await Create("apexracers_reference_primary_"); var independent = await Create("apexracers_reference_history_");
+        var primary = await Create("fennec_insights_ref_primary_"); var independent = await Create("fennec_insights_ref_history_");
         var epoch = Guid.NewGuid();
         var history = new ControlledPublicationHistory(independent, epoch, new LifecycleGates()); await FixtureCostProbe.MeasureAsync("history.genesis", () => history.InitializeGenesisAsync(ct));
         await using (var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(primary).Options, new IRacingDataScope(DataProvenance.Demo)))

@@ -124,10 +124,10 @@ test.describe('auth flows', () => {
     await logout(page);
 
     const onKnown = await page.request.post('/api/auth/reset-password', {
-      data: { email, token: 'not-a-real-token', newPassword: 'ApexRacer456' },
+      data: { email, token: 'not-a-real-token', newPassword: 'FennecDriver456' },
     });
     const onUnknown = await page.request.post('/api/auth/reset-password', {
-      data: { email: uniqueEmail(), token: 'not-a-real-token', newPassword: 'ApexRacer456' },
+      data: { email: uniqueEmail(), token: 'not-a-real-token', newPassword: 'FennecDriver456' },
     });
 
     // This used to answer "Invalid or expired password reset request." for an address with no account
@@ -159,7 +159,7 @@ test.describe('auth flows', () => {
     // here from the API's Development mail drop.
     const token = await waitForEmailedToken(email, /reset your apexracers password/i);
 
-    const newPassword = 'ApexRacer456';
+    const newPassword = 'FennecDriver456';
     await page.goto(
       `/reset-password?email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}`
     );

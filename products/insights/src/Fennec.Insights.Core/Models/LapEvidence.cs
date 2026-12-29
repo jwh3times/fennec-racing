@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace Fennec.Insights.Core.Models;
 
 /// <summary>
-/// Which kind of evidence recorded a Lap. A Lap reaches ApexRacers either from iRacing's results
+/// Which kind of evidence recorded a Lap. A Lap reaches Fennec Insights either from iRacing's results
 /// or from a User's telemetry, and the two are never interchangeable — a Personal Best drawn from
 /// them names the evidence it came from.
 /// </summary>

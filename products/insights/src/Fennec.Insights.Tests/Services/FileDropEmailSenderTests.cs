@@ -8,7 +8,7 @@ namespace Fennec.Insights.Tests.Services;
 public class FileDropEmailSenderTests : IDisposable
 {
     private readonly string _directory =
-        Path.Combine(Path.GetTempPath(), $"apexracers-maildrop-{Guid.NewGuid():N}");
+        Path.Combine(Path.GetTempPath(), $"fennec-insights-maildrop-{Guid.NewGuid():N}");
 
     private readonly FixedTimeProvider _time =
         new(new DateTimeOffset(2026, 3, 4, 5, 6, 7, 890, TimeSpan.Zero));

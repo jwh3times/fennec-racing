@@ -248,7 +248,7 @@ public sealed class ControlledFixtureContractTests(PostgreSqlFixture postgres) :
 {
     protected override async Task<IAuthority> CreateAsync()
     {
-        var name = "apexracers_ledger_history_" + Guid.NewGuid().ToString("N");
+        var name = "fennec_insights_ledger_history_" + Guid.NewGuid().ToString("N");
         await using (var connection = new NpgsqlConnection(postgres.Container.GetConnectionString()))
         {
             await connection.OpenAsync(Ct);

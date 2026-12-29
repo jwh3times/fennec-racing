@@ -1,7 +1,7 @@
 namespace Fennec.Insights.Core.Models;
 
 /// <summary>
-/// One Uploaded Lap — a timed Lap ApexRacers knows only because a User submitted the telemetry
+/// One Uploaded Lap — a timed Lap Fennec Insights knows only because a User submitted the telemetry
 /// that recorded it. Owned by that User and attributed to the Driver the file named.
 /// </summary>
 /// <remarks>

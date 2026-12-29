@@ -2,13 +2,13 @@ import { expect, type Page } from '@playwright/test';
 import { waitForEmailedLink } from './mail';
 
 /** A unique, valid email per call so tests never collide on the shared dev DB. */
-export function uniqueEmail(prefix = 'apex-e2e'): string {
+export function uniqueEmail(prefix = 'fennec-e2e'): string {
   const stamp = `${Date.now()}-${Math.floor(Math.random() * 1_000_000)}`;
   return `${prefix}-${stamp}@example.com`;
 }
 
 /** Meets the API Identity policy: length >= 8, with a digit, an uppercase, and a lowercase. */
-export const TEST_PASSWORD = 'ApexRacer123';
+export const TEST_PASSWORD = 'FennecDriver123';
 
 /**
  * Registers a brand-new account through the UI, follows the emailed confirmation link, signs in,

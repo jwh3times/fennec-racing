@@ -71,7 +71,7 @@ public class UploadedBestQueryTests
     {
         // Tracks 12 and 13 share a name *and* a configuration. Keyed on labels these collapse into
         // one row and report a best lap set at a track the driver never drove; keyed on identity
-        // they stay two. Nothing ApexRacers controls keeps iRacing's labels distinct.
+        // they stay two. Nothing Fennec Insights controls keeps iRacing's labels distinct.
         await using var db = await SeedAsync(
             Lap(1, 12, 100.0),
             Lap(1, 13, 200.0));
