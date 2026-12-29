@@ -14,6 +14,8 @@ suite decisions, tooling and [snapshot imports](docs/import-snapshots.md).
 ## Running the suite tools
 
 The root Node 26 scripts need no package installation. The
+[release isolation tests](docs/agents/releases.md#rehearse-isolation-and-recovery)
+require Git and an OpenSSH client with `ssh-keygen -Y` signing and verification. The
 [Overlays](products/overlays/IMPORT.md) and [Insights](products/insights/IMPORT.md)
 rehearsals support all three actions. Run
 `node --test scripts/product.test.mjs` for both products with temporary workspaces.
