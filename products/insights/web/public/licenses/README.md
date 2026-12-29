@@ -1,10 +1,10 @@
 # Bundled fonts
 
 Fonts are self-hosted through the version-locked Fontsource npm packages below.
-Vite copies the font files into the application's same-origin build assets; no
-Google Fonts stylesheet or font request is needed. These unmodified fonts are
-distributed under the SIL Open Font License 1.1. The adjacent license files retain
-the package copyright notices and full license terms and ship with the app.
+Vite bundles the fonts with the app so browsers load them from the same origin.
+Inter, JetBrains Mono and Sora use the SIL Open Font License 1.1. Material
+Symbols Outlined uses the Apache License 2.0. The files below ship with the app
+and contain the notices and terms from each package.
 
 | Font                      | Package / upstream source                                                                                                                                                                  | License                                                        |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
