@@ -117,7 +117,7 @@ impl<D> Scene<D> {
         let monitors = window::monitors();
         for m in &monitors {
             eprintln!(
-                "fennec-overlay: monitor {}{}: {}×{} at {},{}, {:.0} %",
+                "Fennec Overlays: monitor {}{}: {}×{} at {},{}, {:.0} %",
                 m.path,
                 if m.primary { " (primary)" } else { "" },
                 m.rect.width,
@@ -141,7 +141,7 @@ impl<D> Scene<D> {
             if !missing.contains(name) {
                 if !self.missing.contains(name) {
                     eprintln!(
-                        "fennec-overlay: monitor {name} isn't connected; its widgets are skipped \
+                        "Fennec Overlays: monitor {name} isn't connected; its widgets are skipped \
                          until it is"
                     );
                 }
@@ -163,7 +163,7 @@ impl<D> Scene<D> {
                     self.surfaces.push(surface);
                 }
                 Err(e) => eprintln!(
-                    "fennec-overlay: no surface on monitor {}: {e}",
+                    "Fennec Overlays: no surface on monitor {}: {e}",
                     monitor.path
                 ),
             }

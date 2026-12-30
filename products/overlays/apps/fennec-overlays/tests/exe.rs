@@ -111,7 +111,7 @@ fn a_bad_speed_is_refused_in_the_apps_name() {
     assert!(!output.status.success(), "{output:?}");
     assert_eq!(
         stderr(&output).trim_end(),
-        "fennec-overlays: --speed must be above 0"
+        "Fennec Overlays: --speed must be above 0"
     );
 }
 
@@ -130,7 +130,7 @@ fn it_leaves_without_touching_a_file_while_either_overlay_runs() {
         assert!(output.status.success(), "{name}: {output:?}");
         assert_eq!(
             stderr(&output).trim_end(),
-            "fennec-overlays: already running",
+            "Fennec Overlays: already running",
             "{name}"
         );
         assert!(pc.is_untouched(), "{name}: it opened its settings or log");

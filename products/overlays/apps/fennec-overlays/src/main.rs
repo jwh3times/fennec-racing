@@ -185,7 +185,7 @@ mod app {
             }
         };
         if !(args.speed > 0.0 && args.speed.is_finite()) {
-            eprintln!("fennec-overlays: --speed must be above 0");
+            eprintln!("Fennec Overlays: --speed must be above 0");
             return ExitCode::FAILURE;
         }
 
@@ -194,7 +194,7 @@ mod app {
         let _instance = match Instance::claim_all(&instance::NAMES) {
             Ok(Some(claims)) => claims,
             Ok(None) => {
-                eprintln!("fennec-overlays: already running");
+                eprintln!("Fennec Overlays: already running");
                 return ExitCode::SUCCESS;
             }
             Err(e) => {
