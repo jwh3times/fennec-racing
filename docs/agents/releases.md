@@ -66,5 +66,9 @@ To check downloads separately in the disposable clone, place the promoted
 Use the independent key reference from the rehearsal. For example, run
 `node scripts/rehearsal.mjs downloads overlays/v0.1.0 /path/to/release-key.txt`.
 Only a verified signature, matching release metadata and matching local files let the
-command replace both links in `.git/rehearsal/downloads.json`. It neither fetches the
-URLs nor changes the website, update feed or any deployment.
+command replace both links in `.git/rehearsal/downloads.json`. Keep the accompanying
+`verified-<version>.txt` files. Each records the original three artifact hashes so
+that a later signature can approve only the same files for that tag. The command
+doesn't fetch the URLs, build the site, publish the feed or deploy anything.
+See the [download preview](../../site/README.md#preview-a-promoted-release) for the
+separate build and rollback steps.
