@@ -98,7 +98,38 @@ em { color: var(--fr-brand) }
 .lime { background: var(--fr-overlays) }
 .products { display: grid; grid-template-columns: 1fr 1fr; padding-block: 3.25rem }
 article { padding-right: 4vw; min-width: 0 }
-#insights { --accent: var(--fr-insights) }
+#insights, .showcase { --accent: var(--fr-insights) }
+.showcase em { color: var(--accent) }
+.comparison { max-width: 48rem; padding-block: 3rem }
+.comparison fieldset { margin: 0; padding: 0; border: 0; min-width: 0 }
+.laps { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1rem }
+.laps label {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .7rem;
+  font: 1rem DM, monospace;
+  border: 1px solid var(--fr-secondary);
+  border-radius: .3rem;
+  cursor: pointer;
+}
+.laps input { margin: 0; accent-color: var(--accent) }
+.laps label:has(:checked) { color: var(--accent); border-color: currentColor }
+.laps label:focus-within { outline: 3px solid currentColor; outline-offset: 3px }
+.comparison figure { grid-template-rows: auto; padding: clamp(1rem, 4vw, 2rem) }
+.comparison svg { width: 100%; fill: var(--fr-secondary); margin-top: 1rem }
+.marker { fill: var(--accent); display: none }
+.results p { color: var(--accent); font-size: clamp(1rem, 3vw, 1.4rem); font-weight: 700 }
+.laps:has(:checked) + figure .results p { display: none }
+.laps:has(#fast:checked) + figure #fast-result,
+.laps:has(#middle:checked) + figure #middle-result,
+.laps:has(#slow:checked) + figure #slow-result,
+.laps:has(:checked) + figure .marker { display: block }
+.laps:has(#fast:checked) + figure { --position: 20px }
+.laps:has(#middle:checked) + figure { --position: 40px }
+.laps:has(#slow:checked) + figure { --position: 60px }
+.marker { transform: translateX(var(--position)) }
+.comparison .button { width: fit-content }
 #overlays { --accent: var(--fr-overlays); border-left: 1px solid var(--line); padding: 0 0 0 4vw }
 h2 { font-size: clamp(2.25rem, 3.6vw, 3.4rem); margin-block: .85rem }
 figure {
@@ -150,6 +181,8 @@ footer { justify-content: space-between; font-size: .875rem; flex-wrap: wrap }
   footer { display: grid }
 }
 @media (forced-colors: active) {
+  .comparison svg { fill: CanvasText }
+  .marker { fill: Highlight }
   .button { border: 2px solid LinkText }
   .hero img, .hero::after, .label::before { display: none }
   .hero .label { margin-top: 0 }
