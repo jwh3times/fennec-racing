@@ -293,7 +293,7 @@ impl Updates {
             self.asked = false;
             // Asking is how a driver tries again after a failure.
             if let Err(e) = updater.try_again() {
-                eprintln!("fennec-overlays: {e}");
+                eprintln!("Fennec Overlays: {e}");
             }
         }
 
@@ -324,7 +324,7 @@ impl Updates {
                 });
             }
             Err(e) => {
-                eprintln!("fennec-overlays: starting an update check: {e}");
+                eprintln!("Fennec Overlays: starting an update check: {e}");
                 self.due = Some(now + EVERY);
             }
         }
@@ -334,7 +334,7 @@ impl Updates {
     fn finish(&mut self, now: Instant) -> Option<Event> {
         let job = self.job.take()?;
         let Ok(report) = job.thread.join() else {
-            eprintln!("fennec-overlays: the update check panicked");
+            eprintln!("Fennec Overlays: the update check panicked");
             self.due = Some(now + EVERY);
             return None;
         };
@@ -358,7 +358,7 @@ impl Updates {
             Ok(Done::Confirmed(package)) => match job.updater.hand_over(package) {
                 Ok(version) => return Some(Event::Restart(version)),
                 Err(Error::Stopped) => {
-                    eprintln!("fennec-overlays: the update waits for another start");
+                    eprintln!("Fennec Overlays: the update waits for another start");
                 }
                 Err(e) => {
                     log("the update that was waiting wasn't installed", &e);
@@ -367,7 +367,7 @@ impl Updates {
             },
             Ok(Done::Staged(version)) => {
                 eprintln!(
-                    "fennec-overlays: version {version} is ready, and installs at the next start"
+                    "Fennec Overlays: version {version} is ready, and installs at the next start"
                 );
                 if job.asked {
                     self.untold = Some(format!(
@@ -377,14 +377,14 @@ impl Updates {
                 }
             }
             Ok(Done::UpToDate) => {
-                eprintln!("fennec-overlays: there is no update");
+                eprintln!("Fennec Overlays: there is no update");
                 if job.asked {
                     self.untold = Some("You have the newest version.".to_owned());
                 }
             }
             Ok(Done::NotChecked) => {}
             Err(Error::Stopped) => {
-                eprintln!("fennec-overlays: the update check was put off");
+                eprintln!("Fennec Overlays: the update check was put off");
                 self.asked |= job.asked;
             }
             Err(e) => {
@@ -490,15 +490,15 @@ fn forget_wanted_once_installed(config: &Config) {
     if read_wanted(config).is_some_and(|wanted| wanted <= config.installed)
         && let Err(e) = fs::remove_file(wanted_file(config))
     {
-        eprintln!("fennec-overlays: {}: {e}", wanted_file(config).display());
+        eprintln!("Fennec Overlays: {}: {e}", wanted_file(config).display());
     }
 }
 
 /// Logs an error with what caused it, which says what caused that.
 fn log(what: &str, error: &Error) {
     match std::error::Error::source(error) {
-        Some(cause) => eprintln!("fennec-overlays: {what}: {error}: {cause}"),
-        None => eprintln!("fennec-overlays: {what}: {error}"),
+        Some(cause) => eprintln!("Fennec Overlays: {what}: {error}: {cause}"),
+        None => eprintln!("Fennec Overlays: {what}: {error}"),
     }
 }
 

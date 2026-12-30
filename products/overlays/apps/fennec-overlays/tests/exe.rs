@@ -88,6 +88,15 @@ fn stderr(output: &Output) -> String {
 }
 
 #[test]
+fn help_identifies_the_app_and_points_to_its_tray_settings() {
+    let output = app(&["--help"]);
+    assert!(output.status.success(), "{output:?}");
+    let help = String::from_utf8(output.stdout).unwrap();
+    assert!(help.contains("Fennec Overlays"), "{help}");
+    assert!(help.contains("Open settings folder"), "{help}");
+}
+
+#[test]
 fn it_reports_its_name_and_version() {
     let output = app(&["--version"]);
     assert!(output.status.success(), "{output:?}");
@@ -147,6 +156,7 @@ fn a_new_drivers_files_and_log_are_in_the_fennec_folders() {
         .local()
         .join(r"Fennec Racing\Overlays\logs\fennec-overlays.log");
     assert!(text(&log).contains("missing.fennec-tape"));
+    assert!(text(&log).contains("Fennec Overlays: wrote the default theme.toml"));
     for folder in [pc.appdata(), pc.local()] {
         let old = folder.join("reo");
         assert!(!old.exists(), "it made {}", old.display());
