@@ -3,7 +3,9 @@
 This Windows rehearsal uses
 [Race Engineer Overlays at 06064bed](https://github.com/jwh3times/RaceEngineerOverlays/tree/06064bedccbedc40a918f610757ae1ae7fb2d84f).
 The original repository still owns normal development, downloads and release history. The embedded
-icon and version line remain as built at the pin. The crates and executables have
+snapshot icon remains for development without the [approved kit](../../assets/brand/README.md).
+Branded builds and the installer share the verified Overlays tile. The version line remains
+as built at the pin. The crates and executables have
 [new names](#names-changed-since-the-pin). No Insights checkout, account, recording or running sim
 is required.
 
