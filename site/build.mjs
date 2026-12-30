@@ -12,14 +12,45 @@ const assets = [
 const pages = {
   "index.html": "Fennec Racing — Insights and Overlays for iRacing",
   "insights.html": "Demo lap — Fennec Insights",
+  "overlays.html": "Relative on track — Fennec Overlays",
   "download.html": "Windows downloads — Fennec Overlays",
 };
 
-function renderPages() {
+export async function renderPages(reference, directory) {
   const layout = readFileSync(path.join(import.meta.dirname, "layout.html"), "utf8");
   const rendered = new Map();
+  let downloads = "<p>This preview has no verified installer or portable ZIP yet.</p>";
+  let actions = "";
+  if (reference) {
+    const { selectedDownloads } = await import("../scripts/rehearsal.mjs");
+    const { links, sums, version, description, signature, key } = selectedDownloads(reference, directory);
+    rendered.set("release-key.txt", key);
+    rendered.set("release.json", description);
+    rendered.set("release.json.sig", signature);
+    rendered.set("SHA256SUMS.txt", sums);
+    rendered.set("_redirects", `/download/installer ${links.installer} 302
+/download/portable ${links.portable} 302
+`);
+    downloads = `<h2>Version ${version}</h2>
+      <div class="actions">
+        <a class="button lime" href="${links.installer}">Windows installer ↓</a>
+        <a class="button" href="${links.portable}">Portable ZIP ↓</a>
+      </div>
+      <div class="proof">
+        <a href="/SHA256SUMS.txt" download>SHA256SUMS.txt</a>
+        <a href="/release.json" download>release.json</a>
+        <a href="/release.json.sig" download>release.json.sig</a>
+        <a href="/release-key.txt" download>release-key.txt</a>
+      </div>`;
+    actions = `<p>Version ${version} · Windows x64</p>
+      <div class="actions">
+        <a class="button lime" href="/download/installer">Windows installer ↓</a>
+        <a class="button" href="/download/portable">Portable ZIP ↓</a>
+      </div>`;
+  }
   for (const [name, title] of Object.entries(pages)) {
-    const main = readFileSync(path.join(import.meta.dirname, name), "utf8").trim();
+    const main = readFileSync(path.join(import.meta.dirname, name), "utf8").trim()
+      .replace("{{downloads}}", downloads).replace("{{actions}}", actions);
     rendered.set(name, layout.replace("{{title}}", title).replace("{{main}}", () => main));
   }
   return rendered;
@@ -27,22 +58,22 @@ function renderPages() {
 
 // PRs can check the preview's local references without distributing the archive.
 // Media is pinned by the archive digest only, outside the hashed brand bundle.
-function checkSite() {
+function checkSite(files) {
   for (const name of assets) {
     if (!name.startsWith("media/") && !Object.hasOwn(kit.files, name)) {
       throw new Error(`Missing brand asset: ${name}`);
     }
   }
-  const files = renderPages();
   readFileSync(path.join(import.meta.dirname, "_headers"));
-  files.set("site.css", readFileSync(path.join(import.meta.dirname, "site.css"), "utf8"));
-  for (const [name, content] of files) {
+  const css = readFileSync(path.join(import.meta.dirname, "site.css"), "utf8");
+  for (const [name, content] of [...files, ["site.css", css]]) {
+    if (!name.endsWith(".html") && name !== "site.css") continue;
     for (const [, link] of content.matchAll(/(?:href=|src=|url\()["']?([^"'\s)]+)/g)) {
       const url = new URL(link, "https://preview.invalid/" + name);
       if (url.origin !== "https://preview.invalid") continue;
       const fragment = url.hash.slice(1);
       const target = url.pathname.slice(1) || "index.html";
-      if (assets.includes(target)) continue;
+      if (assets.includes(target) || target === "site.css" || files.get("_redirects")?.includes("/" + target + " ")) continue;
       const page = files.get(target) ?? files.get(target + ".html");
       if (!page || (fragment && !page.includes(`id="${fragment}"`))) {
         throw new Error(`${name}: broken reference ${link}`);
@@ -51,7 +82,7 @@ function checkSite() {
   }
 }
 
-function buildSite(output) {
+function buildSite(output, files) {
   const archive = process.env.FENNEC_BRAND_KIT;
   if (!archive) throw new Error("Set FENNEC_BRAND_KIT to the approved ZIP");
   withVerifiedKit(archive, directory => {
@@ -65,11 +96,14 @@ function buildSite(output) {
     for (const name of ["site.css", "_headers"]) {
       copyFileSync(path.join(import.meta.dirname, name), path.join(output, name));
     }
-    for (const [name, html] of renderPages()) {
+    for (const [name, html] of files) {
       writeFileSync(path.join(output, name), html);
     }
   });
 }
 
-if (process.argv[2] === "--check") checkSite();
-else buildSite(path.join(import.meta.dirname, "public"));
+if (import.meta.main) {
+  const files = await renderPages(process.env.FENNEC_RELEASE_KEY);
+  checkSite(files);
+  if (process.argv[2] !== "--check") buildSite(path.join(import.meta.dirname, "public"), files);
+}
