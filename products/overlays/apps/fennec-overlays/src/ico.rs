@@ -103,7 +103,7 @@ mod tests {
 
     #[test]
     fn the_shipped_icon_has_an_image_for_the_tray() {
-        let favicon = include_bytes!("../../../assets/brand/favicon.ico");
+        let favicon = crate::tray::ICON;
         // The small-icon size at 100 %, 125 %, 150 %, 175 % and 200 %
         // scaling: each has a PNG frame of exactly that width, so Windows
         // never scales one.

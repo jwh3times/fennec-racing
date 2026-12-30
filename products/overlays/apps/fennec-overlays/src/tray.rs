@@ -28,7 +28,7 @@ use crate::{ico, settings};
 
 /// The icon: the brand's mark, with a frame for each tray size (the optical
 /// cut up to 32 px).
-const ICON: &[u8] = include_bytes!("../../../assets/brand/favicon.ico");
+pub(crate) const ICON: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/tray.ico"));
 
 /// The message the icon sends its window.
 const CALLBACK: u32 = WM_APP + 1;
@@ -175,7 +175,7 @@ impl Tray {
             copy(&mut data.szInfo, text);
             // SAFETY: passes a filled-in structure that outlives the call.
             if !unsafe { Shell_NotifyIconW(NIM_MODIFY, &data) }.as_bool() {
-                eprintln!("fennec-overlays: a notification couldn't be shown");
+                eprintln!("Fennec Overlays: a notification couldn't be shown");
             }
         });
     }
@@ -260,7 +260,7 @@ fn add(data: &NOTIFYICONDATAW) {
     let added = unsafe { Shell_NotifyIconW(NIM_ADD, data) }.as_bool()
         && unsafe { Shell_NotifyIconW(NIM_SETVERSION, data) }.as_bool();
     if !added {
-        eprintln!("fennec-overlays: the tray icon couldn't be added");
+        eprintln!("Fennec Overlays: the tray icon couldn't be added");
     }
 }
 
@@ -339,7 +339,7 @@ fn show_menu(window: HWND, x: i32, y: i32) {
             );
         }
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, None);
-        let _ = AppendMenuW(menu, MF_STRING, QUIT, w!("Quit"));
+        let _ = AppendMenuW(menu, MF_STRING, QUIT, w!("Quit Fennec Overlays"));
         let align = if GetSystemMetrics(SM_MENUDROPALIGNMENT) != 0 {
             TPM_RIGHTALIGN
         } else {
@@ -357,7 +357,7 @@ fn open_settings_folder() {
     let folder = match settings::folder() {
         Ok(folder) => folder,
         Err(e) => {
-            eprintln!("fennec-overlays: {e:#}");
+            eprintln!("Fennec Overlays: {e:#}");
             return;
         }
     };
@@ -366,6 +366,6 @@ fn open_settings_folder() {
     let done = unsafe { ShellExecuteW(None, w!("open"), &path, None, None, SW_SHOWNORMAL) };
     // Anything above 32 is success.
     if done.0 as usize <= 32 {
-        eprintln!("fennec-overlays: couldn't open {}", folder.display());
+        eprintln!("Fennec Overlays: couldn't open {}", folder.display());
     }
 }

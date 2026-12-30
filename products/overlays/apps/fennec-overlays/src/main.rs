@@ -130,7 +130,8 @@ mod app {
     #[command(
         name = "fennec-overlays",
         version,
-        about = "Sim-racing overlays: waits for iRacing and draws over it"
+        about = "Fennec Overlays waits for iRacing and draws over it.",
+        after_help = "Right-click Fennec Overlays in the notification area and choose Open settings folder to edit layout.toml or theme.toml."
     )]
     struct Args {
         /// Play a tape (a `.fennec-tape`, a `.reo-tape` or an irDashies `.irdt`) instead of
@@ -197,7 +198,7 @@ mod app {
                 return ExitCode::SUCCESS;
             }
             Err(e) => {
-                eprintln!("fennec-overlays: checking for another instance: {e}");
+                eprintln!("Fennec Overlays: checking for another instance: {e}");
                 return ExitCode::FAILURE;
             }
         };
@@ -207,28 +208,28 @@ mod app {
         let logger = match logger {
             Ok(logger) => Some(logger),
             Err(e) => {
-                eprintln!("fennec-overlays: no log file: {e:#}");
+                eprintln!("Fennec Overlays: no log file: {e:#}");
                 None
             }
         };
         threads::name_this_thread("fennec-overlays");
-        eprintln!("fennec-overlays {}: starting", env!("CARGO_PKG_VERSION"));
+        eprintln!("Fennec Overlays {}: starting", env!("CARGO_PKG_VERSION"));
 
         let result = run_app(&args);
         let code = match &result {
             Ok(()) => {
-                eprintln!("fennec-overlays: stopped");
+                eprintln!("Fennec Overlays: stopped");
                 ExitCode::SUCCESS
             }
             Err(e) => {
-                eprintln!("fennec-overlays: {e:#}");
+                eprintln!("Fennec Overlays: {e:#}");
                 ExitCode::FAILURE
             }
         };
         if let Some(logger) = logger
             && let Err(e) = logger.stop()
         {
-            eprintln!("fennec-overlays: the log stopped early: {e}");
+            eprintln!("Fennec Overlays: the log stopped early: {e}");
         }
         code
     }
@@ -237,7 +238,7 @@ mod app {
     fn run_app(args: &Args) -> Result<()> {
         let version = os::current();
         os::check(version).map_err(|why| anyhow!(why))?;
-        eprintln!("fennec-overlays: Windows {version}");
+        eprintln!("Fennec Overlays: Windows {version}");
         // Sizes are device-independent and each monitor's own scaling
         // applies, so the whole process is per-monitor DPI aware (v2).
         // SAFETY: sets this process's DPI awareness before any window exists.
@@ -256,7 +257,7 @@ mod app {
                 run(tape, files, Duration::from_secs(args.counters.into()))
             }
             None => {
-                eprintln!("fennec-overlays: waiting for iRacing");
+                eprintln!("Fennec Overlays: waiting for iRacing");
                 run(IRacingSource::live(), files, COUNTERS)
             }
         }
@@ -344,7 +345,7 @@ mod app {
             Request::Check => {
                 if changes.poll() {
                     eprintln!(
-                        "fennec-overlays: a settings file changed; loading the settings again"
+                        "Fennec Overlays: a settings file changed; loading the settings again"
                     );
                     overlay.reload();
                 }
@@ -353,7 +354,7 @@ mod app {
                 }
                 match updates.poll(Instant::now(), automatic) {
                     Some(Event::Restart(version)) => {
-                        eprintln!("fennec-overlays: restarting to install version {version}");
+                        eprintln!("Fennec Overlays: restarting to install version {version}");
                         return false;
                     }
                     Some(Event::Notify(text)) => tray.notify(&text),
@@ -365,13 +366,13 @@ mod app {
             Request::Counters => {
                 overlay.take_frames(&mut frames);
                 if let Err(e) = threads::sample(&mut threads_now) {
-                    eprintln!("fennec-overlays: reading the threads' CPU: {e}");
+                    eprintln!("Fennec Overlays: reading the threads' CPU: {e}");
                 }
                 let used = cpu.interval(&threads_now);
                 let line =
                     counters::line(since.elapsed(), &frames, &used, counters::private_bytes());
                 since = Instant::now();
-                eprintln!("fennec-overlays: {line}");
+                eprintln!("Fennec Overlays: {line}");
                 true
             }
             Request::CheckForUpdates => {
@@ -382,7 +383,7 @@ mod app {
                 if let Some(path) = &updates_file {
                     match updates::save(path, !automatic) {
                         Ok(()) => automatic = !automatic,
-                        Err(e) => eprintln!("fennec-overlays: writing {}: {e}", path.display()),
+                        Err(e) => eprintln!("Fennec Overlays: writing {}: {e}", path.display()),
                     }
                 }
                 true
@@ -410,7 +411,7 @@ mod app {
             .map_err(Into::into)
             .and_then(|exe| updates::find(&exe, &logs::local_folder()?));
         found
-            .inspect_err(|e| eprintln!("fennec-overlays: no updates for this copy: {e:#}"))
+            .inspect_err(|e| eprintln!("Fennec Overlays: no updates for this copy: {e:#}"))
             .ok()
     }
 
