@@ -92,7 +92,9 @@ describe('HomePage', () => {
 
   describe('timing card illustration (#598)', () => {
     function board() {
-      return screen.getByRole('figure', { name: /illustration · IMSA GT3 · WATKINS GLEN/i });
+      return screen.getByRole('figure', {
+        name: /synthetic illustration · IMSA GT3 · WATKINS GLEN/i,
+      });
     }
 
     it('is tagged as an illustration and never says live, in any case', () => {

@@ -5,7 +5,7 @@ interface Props {
 }
 
 const YOU_COLOR = 'var(--color-primary-container)'; // cyan accent
-const RIVAL_COLOR = '#f5a623'; // warm amber — distinct from the cyan "you" line
+const RIVAL_COLOR = 'var(--rival)'; // warm amber — distinct from the cyan "you" line
 
 /**
  * Overlays two drivers' iRating trajectories on a shared scale. Each series is plotted
@@ -48,6 +48,7 @@ export default function IRatingCompareChart({ you, rival, h = 48 }: Props) {
           points={toLine(rival)}
           fill="none"
           stroke={RIVAL_COLOR}
+          strokeDasharray="5 3"
           strokeWidth={1.5}
           strokeLinecap="round"
           strokeLinejoin="round"

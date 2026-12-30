@@ -6,7 +6,7 @@ import { useIracingSurface } from '../context/FeatureFlagContext';
 import NotificationsBell from './NotificationsBell';
 import { breadcrumbs } from '../utils/breadcrumbs';
 
-function MobileNav() {
+function NavigationMenu() {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const { user } = useAuth();
@@ -18,8 +18,20 @@ function MobileNav() {
         setOpen(false);
       }
     }
-    if (open) document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    if (!open) return;
+    const menu = ref.current;
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setOpen(false);
+        menu?.querySelector('button')?.focus();
+      }
+    }
+    menu?.addEventListener('keydown', closeOnEscape);
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      menu?.removeEventListener('keydown', closeOnEscape);
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
   }, [open]);
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
@@ -29,16 +41,19 @@ function MobileNav() {
         : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest'
     }`;
 
-  // Only rendered below the `md` breakpoint, where neither the sidebar nor the
-  // inline TopNav links are visible — without it small screens have no nav at all.
   return (
-    <div ref={ref} className="relative md:hidden">
+    <div
+      ref={ref}
+      className="relative"
+      onBlur={event => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+    >
       <button
         onClick={() => setOpen(o => !o)}
         className="flex items-center justify-center h-10 w-10 rounded-lg border border-line-2 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest transition-colors active:scale-95"
         aria-label="Open navigation menu"
         aria-expanded={open}
-        aria-haspopup="true"
       >
         <span className="material-symbols-outlined" aria-hidden="true">
           {open ? 'close' : 'menu'}
@@ -46,7 +61,7 @@ function MobileNav() {
       </button>
 
       {open && (
-        <div className="absolute left-0 mt-2 w-56 bg-surface-container border border-line-2 rounded-xl shadow-[0_8px_32px_rgba(0,0,0,0.4)] overflow-hidden z-50">
+        <div className="absolute left-0 mt-2 w-56 bg-surface-container border border-line-2 rounded-xl shadow-[0_8px_32px_rgba(0,0,0,0.4)] max-h-[calc(100dvh-5rem)] overflow-y-auto z-50">
           {navItems.map(({ to, label, icon, exact }) => (
             <NavLink
               key={to}
@@ -154,32 +169,14 @@ function ProfileDropdown() {
 
 export default function TopNav() {
   const { user } = useAuth();
-  const navItems = visibleNav(user ? AUTH_NAV : GUEST_NAV, useIracingSurface());
   const crumbs = breadcrumbs(useLocation().pathname);
   return (
-    <nav className="bg-surface/80 backdrop-blur-xl text-primary-fixed-dim sticky top-0 w-full z-40 border-b border-line-2 shadow-[0_0_20px_rgba(0,224,255,0.15)] flex justify-between items-center px-6 h-16">
+    <nav className="bg-surface/80 backdrop-blur-xl text-primary-fixed-dim sticky top-0 w-full z-40 border-b border-line-2 shadow-[0_0_20px_rgba(0,224,255,0.15)] flex justify-between items-center px-[clamp(8px,3vw,24px)] h-16">
       <div className="flex items-center gap-3 lg:hidden">
-        <MobileNav />
-        <span className="font-display-lg text-headline-md font-extrabold tracking-tighter text-primary-fixed-dim">
-          ApexRacers
+        <NavigationMenu />
+        <span className="text-[clamp(14px,2.8vw,18px)] font-extrabold tracking-tighter text-primary-fixed-dim">
+          Fennec Insights
         </span>
-      </div>
-      <div className="hidden md:flex items-center gap-2 lg:hidden">
-        {navItems.slice(1).map(({ to, label }) => (
-          <NavLink
-            key={to}
-            to={to}
-            className={({ isActive }) =>
-              `transition-all duration-200 px-3 py-2 rounded font-body-sm ${
-                isActive
-                  ? 'text-on-surface'
-                  : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest'
-              }`
-            }
-          >
-            {label}
-          </NavLink>
-        ))}
       </div>
       {/* Breadcrumbs — fill the otherwise-empty desktop header */}
       {crumbs.length > 0 && (
@@ -219,7 +216,7 @@ export default function TopNav() {
           })}
         </nav>
       )}
-      <div className="flex items-center gap-4 ml-auto">
+      <div className="flex items-center gap-[clamp(4px,1.6vw,16px)] ml-auto">
         {user && <NotificationsBell />}
         <ProfileDropdown />
       </div>

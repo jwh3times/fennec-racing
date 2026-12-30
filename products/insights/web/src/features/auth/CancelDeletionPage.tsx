@@ -99,6 +99,7 @@ export default function CancelDeletionPage() {
   return (
     <div className="bg-background text-on-background antialiased min-h-screen flex items-center justify-center p-4">
       <main className="relative z-10 w-full max-w-md bg-surface border border-line-2 rounded-xl shadow-2xl p-8 md:p-10">
+        <p className="font-bold text-primary-container">Fennec Insights</p>
         <h1 className="font-headline-md text-headline-md text-primary-fixed-dim font-extrabold tracking-tighter mb-2">
           Cancel Account Deletion
         </h1>
@@ -118,8 +119,8 @@ export default function CancelDeletionPage() {
           >
             {status === 'ready' && (
               <>
-                Your ApexRacers account is scheduled for deletion. To keep it, cancel the deletion
-                below and your account stays exactly as it was.
+                Your Fennec Insights account is scheduled for deletion. To keep it, cancel the
+                deletion below and your account stays exactly as it was.
               </>
             )}
             {status === 'pending' && 'Cancelling the deletion of your account…'}

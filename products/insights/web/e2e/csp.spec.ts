@@ -96,7 +96,8 @@ test('the PWA manifest loads under CSP and describes an installable app', async 
     display: string;
     icons: { src: string; sizes: string; purpose: string }[];
   };
-  expect(manifest.name).toBe('ApexRacers');
+  await expect(page).toHaveTitle('Fennec Insights');
+  expect(manifest.name).toBe('Fennec Insights');
   // `display: standalone` is what makes the browser offer to install at all; `browser` would not.
   expect(manifest.display).toBe('standalone');
 
@@ -104,12 +105,13 @@ test('the PWA manifest loads under CSP and describes an installable app', async 
   // rather than the transparent mark.
   const maskable = manifest.icons.filter(icon => icon.purpose === 'maskable');
   expect(maskable.map(icon => icon.sizes).sort()).toEqual(['192x192', '512x512']);
-  expect(maskable.every(icon => icon.src.startsWith('/png-dark/'))).toBe(true);
+  expect(maskable.every(icon => icon.src.startsWith('/insights/'))).toBe(true);
 
   // Every icon must actually be served — a manifest naming a missing file still parses, and the
   // install prompt then appears with a broken or default icon.
   for (const icon of manifest.icons) {
     const iconResponse = await page.request.get(new URL(icon.src, baseURL).href);
+    expect(iconResponse.headers()['content-type']).toContain('image/png');
     expect(iconResponse.status(), `${icon.src} should be served`).toBe(200);
   }
 

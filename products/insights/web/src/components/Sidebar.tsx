@@ -32,15 +32,15 @@ export default function Sidebar() {
       <div
         className={`border-b border-line-2 flex items-center h-16 gap-[11px] overflow-hidden ${collapsed ? 'justify-center px-0' : 'px-5'}`}
       >
-        <div
-          className="w-7 h-7 shrink-0 rounded-[7px] bg-primary-container grid place-items-center text-on-primary-fixed font-extrabold text-[17px]"
-          style={{ boxShadow: '0 0 22px -4px var(--color-primary-container)' }}
-        >
-          A
-        </div>
+        <img
+          src="/insights/192.png"
+          width="28"
+          height="28"
+          alt={collapsed ? 'Fennec Insights' : ''}
+        />
         {!collapsed && (
           <span className="font-bold tracking-[-0.02em] text-base whitespace-nowrap text-on-surface">
-            APEX<b className="text-primary-container font-bold">//</b>RACERS
+            Fennec Insights
           </span>
         )}
       </div>

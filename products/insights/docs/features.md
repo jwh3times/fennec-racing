@@ -198,8 +198,7 @@ public or partially public.
 
 Fennec Insights ships a web app manifest, so a browser that supports installation offers to add it
 as an app: Chrome and Edge show an install prompt, and Android can add a home-screen shortcut
-that opens without browser chrome. The installed app uses the ApexRacers mark and a dark splash
-screen.
+that opens without browser chrome. Look for the cyan Insights icon on a dark tile.
 
 This does not make the app work offline. Every page still needs the network, because there is
 no service worker — that is a separate capability with its own caching and offline-behaviour

@@ -24,6 +24,7 @@ export default function ForgotPasswordPage() {
   return (
     <div className="bg-background text-on-background antialiased min-h-screen flex items-center justify-center p-4">
       <main className="relative z-10 w-full max-w-md bg-surface border border-line-2 rounded-xl shadow-2xl p-8 md:p-10">
+        <p className="font-bold text-primary-container">Fennec Insights</p>
         <h1 className="font-headline-md text-headline-md text-primary-fixed-dim font-extrabold tracking-tighter mb-2">
           Reset Password
         </h1>
@@ -39,7 +40,10 @@ export default function ForgotPasswordPage() {
         ) : (
           <form onSubmit={handleSubmit} className="space-y-5">
             {error && (
-              <div className="p-3 bg-error-container rounded-lg font-body-sm text-body-sm text-on-error-container">
+              <div
+                role="alert"
+                className="p-3 bg-error-container rounded-lg font-body-sm text-body-sm text-on-error-container"
+              >
                 {error}
               </div>
             )}

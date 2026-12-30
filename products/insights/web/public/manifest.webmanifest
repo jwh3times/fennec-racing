@@ -1,33 +1,33 @@
 {
-  "name": "ApexRacers",
-  "short_name": "ApexRacers",
+  "name": "Fennec Insights",
+  "short_name": "Insights",
   "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "theme_color": "#0B0B0C",
-  "background_color": "#0B0B0C",
+  "theme_color": "#0B1119",
+  "background_color": "#0B1119",
   "icons": [
     {
-      "src": "/png-transparent/apexracers-192x192.png",
+      "src": "/insights/192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/png-transparent/apexracers-512x512.png",
+      "src": "/insights/512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/png-dark/apexracers-192x192.png",
+      "src": "/insights/192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "/png-dark/apexracers-512x512.png",
+      "src": "/insights/512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
