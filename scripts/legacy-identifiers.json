@@ -1,4 +1,10 @@
 {
+  "Help returning users identify their previous product and reach the existing reporting routes during migration": {
+    "site/download.html": "sha256:c5003f4e2639ae3677da2076a5de67db6aa14c5022cedd7166e497c7499d8794",
+    "site/insights.html": "sha256:0d246a10d5fd56dee54650d7c7a13ea25411f304870964727b3f1b97fa56f660",
+    "site/migration.html": "sha256:364394f49c46ce5f8127672b59e37dea1e931398ce8219c35fe2ce01340c2b94",
+    "site/support.html": "sha256:cf669092c1d8f4bebf9ecc0ba2a676fa602c6c3ba63c8f49ac296a31b8c25ae3"
+  },
   "Pinned shared skill examples and generated mirrors retain original handoff keys until upstream updates them": {
     ".agents/skills/handoff/settings/handoffs.md": "sha256:c9a5f33010b577c4db05825d55f8961a0abbeea1d1444b77f33fb15f03596c48",
     ".agents/skills/lets-go/settings/handoffs.md": "sha256:c9a5f33010b577c4db05825d55f8961a0abbeea1d1444b77f33fb15f03596c48",
