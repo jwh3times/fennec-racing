@@ -88,6 +88,15 @@ fn stderr(output: &Output) -> String {
 }
 
 #[test]
+fn help_identifies_the_app_and_points_to_its_tray_settings() {
+    let output = app(&["--help"]);
+    assert!(output.status.success(), "{output:?}");
+    let help = String::from_utf8(output.stdout).unwrap();
+    assert!(help.contains("Fennec Overlays"), "{help}");
+    assert!(help.contains("Open settings folder"), "{help}");
+}
+
+#[test]
 fn it_reports_its_name_and_version() {
     let output = app(&["--version"]);
     assert!(output.status.success(), "{output:?}");
@@ -102,7 +111,7 @@ fn a_bad_speed_is_refused_in_the_apps_name() {
     assert!(!output.status.success(), "{output:?}");
     assert_eq!(
         stderr(&output).trim_end(),
-        "fennec-overlays: --speed must be above 0"
+        "Fennec Overlays: --speed must be above 0"
     );
 }
 
@@ -121,7 +130,7 @@ fn it_leaves_without_touching_a_file_while_either_overlay_runs() {
         assert!(output.status.success(), "{name}: {output:?}");
         assert_eq!(
             stderr(&output).trim_end(),
-            "fennec-overlays: already running",
+            "Fennec Overlays: already running",
             "{name}"
         );
         assert!(pc.is_untouched(), "{name}: it opened its settings or log");
@@ -147,6 +156,7 @@ fn a_new_drivers_files_and_log_are_in_the_fennec_folders() {
         .local()
         .join(r"Fennec Racing\Overlays\logs\fennec-overlays.log");
     assert!(text(&log).contains("missing.fennec-tape"));
+    assert!(text(&log).contains("Fennec Overlays: wrote the default theme.toml"));
     for folder in [pc.appdata(), pc.local()] {
         let old = folder.join("reo");
         assert!(!old.exists(), "it made {}", old.display());

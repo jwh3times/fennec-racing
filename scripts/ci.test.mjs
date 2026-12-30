@@ -22,7 +22,7 @@ test("routing selects affected jobs from NUL-delimited Git paths", () => {
     [[".github/workflows/ci.yml"], both],
     [["unexpected/file"], both],
     [[], both],
-    [["assets/brand/kit.json"], ["insights", "site"]],
+    [["assets/brand/kit.json"], [...both, "site"]],
     [["site/site.css", "products/insights/src/api.cs"], ["insights", "site"]],
     [["scripts/brand.mjs", "products/overlays/Cargo.toml"], [...both, "site"]],
     [["site/index.html"], ["site"]],
