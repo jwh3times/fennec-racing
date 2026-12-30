@@ -72,7 +72,9 @@ test("only document reads move and unknown bookmarks recover without echoing inp
     })), null);
     assert.equal(route(page(host + "/login", "HEAD")).status, 302);
   }
-  for (const path of ["/missing", "/missing%20page", "/cars/abc", "//other", "/series/4/weeks/2/extra"]) {
+  for (const path of [
+    "/missing", "/missing%20page", "/cars/abc", "/cars%2F1", "//other", "/series/4/weeks/2/extra",
+  ]) {
     const response = route(page(legacy + path + "?token=example"));
     assert.equal(response.status, 404);
     assert.match(response.headers.get("content-type"), /text\/html/);

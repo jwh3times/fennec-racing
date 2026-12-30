@@ -82,6 +82,8 @@ export function preview({
     if (staysLocal(request, pathname)) return null;
     if (origin === www) return Response.redirect(site + url.pathname, status);
     if (origin !== legacy) return null;
+    // React Router keeps an escaped slash inside its segment.
+    if (/%2f/i.test(url.pathname)) return recovery(request.method);
     // Explicit empty fragments prevent inheritance across the change of domain.
     if (pathname === "/") return Response.redirect(site + "/insights#", status);
     const path = pathname.toLowerCase().replace(/\/$/, "");
