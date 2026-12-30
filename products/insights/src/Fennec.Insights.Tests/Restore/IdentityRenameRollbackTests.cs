@@ -19,9 +19,9 @@ namespace Fennec.Insights.Tests.Restore;
 /// <summary>
 /// The database and its application role can take the Fennec name and give it back without losing
 /// anything (fennec-racing#36). A database holding rows from before provenance, carried up the real
-/// migration chain, plus current accounts and consent, is renamed in place, used by the actual API
-/// under the new name, and renamed back. Every row, key, constraint, index and migration record is
-/// compared, and what was written under the new name must survive the return.
+/// migration chain, plus current accounts and consent, is renamed in place and restored from backup.
+/// The API writes to the restored database before it takes back the old name. Every row, key,
+/// constraint, index and migration record is compared, including the later writes.
 /// </summary>
 [Collection(PostgreSqlCollection.Name)]
 public sealed class IdentityRenameRollbackTests(PostgreSqlFixture postgres)
@@ -41,6 +41,9 @@ public sealed class IdentityRenameRollbackTests(PostgreSqlFixture postgres)
         await AdministerAsync($"CREATE ROLE \"{apexRacers.Role}\" LOGIN PASSWORD '{RolePassword}'",
             $"CREATE DATABASE \"{apexRacers.Database}\" OWNER \"{apexRacers.Role}\"");
         await MigrateRepresentativeDatabaseAsync(Options(apexRacers));
+        // Start from a recovered migration fixture. PostgreSQL can redistribute casts in IN
+        // expressions on the first dump/restore. Compare subsequent definitions byte for byte.
+        await RecoverBackupAsync(apexRacers);
         var journal = await PersistedSyntheticJournal.CreateAsync(postgres, new LifecycleGates(), Ct);
 
         // Under the ApexRacers name: accounts, a session, both consents and an unread confirmation link.
@@ -74,6 +77,9 @@ public sealed class IdentityRenameRollbackTests(PostgreSqlFixture postgres)
         Assert.All(RepresentativeTables, table => Assert.NotEmpty(original.Rows[table]));
 
         await RenameAsync(apexRacers, fennec);
+        AssertSame(original, await CaptureAsync(fennec));
+
+        await RecoverBackupAsync(fennec);
         AssertSame(original, await CaptureAsync(fennec));
 
         // Under the Fennec name: the same credentials work, and new choices are recorded.
@@ -208,6 +214,19 @@ public sealed class IdentityRenameRollbackTests(PostgreSqlFixture postgres)
     private Task RenameAsync(Identity from, Identity to) => AdministerAsync(
         $"ALTER DATABASE \"{from.Database}\" RENAME TO \"{to.Database}\"",
         $"ALTER ROLE \"{from.Role}\" RENAME TO \"{to.Role}\"");
+
+    // Retain the source separately. All subsequent writes and the rollback use the restored copy.
+    private async Task RecoverBackupAsync(Identity identity)
+    {
+        var target = identity with { Database = "fennec_insights_restore_legacy_" + Guid.NewGuid().ToString("N") };
+        await AdministerAsync($"ALTER DATABASE \"{identity.Database}\" RENAME TO \"{target.Database}\"");
+        var connection = Connection(target);
+        var backup = await PrimarySnapshot.CaptureAsync(postgres, connection, Ct);
+        await AdministerAsync($"ALTER DATABASE \"{target.Database}\" RENAME TO \"retained_{Guid.NewGuid():N}\"",
+            $"CREATE DATABASE \"{target.Database}\" OWNER \"{target.Role}\"");
+        await backup.RestoreAsync(postgres, connection, Ct);
+        await AdministerAsync($"ALTER DATABASE \"{target.Database}\" RENAME TO \"{identity.Database}\"");
+    }
 
     private async Task AdministerAsync(params string[] statements)
     {
