@@ -2,6 +2,10 @@
   "Keep historical Overlays downloads reachable in the original repository": {
     "site/download.html": "sha256:a95d6918c24da26c07d8c638f67024b8e7a114dde2bc017e9f2853ad36489d13"
   },
+  "Recognize the old Insights host and explain missing bookmarks until legacy routing retires": {
+    "scripts/domain-routing.mjs": "sha256:95d0f369a7a253de7b4a0f110e594cced6810f41a29cf1508cdf2df97d23f0c3",
+    "scripts/domain-routing.test.mjs": "sha256:5b0cdc75f642fd583dd5f79255066f63f737fd5640684982fac557d4f323b643"
+  },
   "Pinned shared skill examples and generated mirrors retain original handoff keys until upstream updates them": {
     ".agents/skills/handoff/settings/handoffs.md": "sha256:c9a5f33010b577c4db05825d55f8961a0abbeea1d1444b77f33fb15f03596c48",
     ".agents/skills/lets-go/settings/handoffs.md": "sha256:c9a5f33010b577c4db05825d55f8961a0abbeea1d1444b77f33fb15f03596c48",
