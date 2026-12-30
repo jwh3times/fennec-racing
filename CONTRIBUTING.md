@@ -38,6 +38,39 @@ You can also run the same commands directly from these directories.
 Validation is a quick local check. Keep the product-specific checks below
 and the native CI gates for changes in those products.
 
+### Rehearsing domain changes
+
+Run `node --test scripts/domain-routing.test.mjs` offline. The
+[preview](scripts/domain-routing.mjs) takes synthetic certificate and consent
+evidence. Its `route(request)` returns a redirect, a recovery page or `null`
+when the origin should serve the request. It never contacts a host or changes
+DNS, the Worker, Azure or provider settings. The tests pass redirected bookmarks
+through the app's sign-in helpers. Use the
+[browser scenarios](products/insights/web/e2e/address-change.spec.ts) separately
+to check actual sign-in and outstanding email actions against the test stack.
+
+1. Before an approved switch, serve the build from #69 on the old host long
+   enough for cached sign-in pages to refresh. Verify `Cache-Control: no-cache`.
+   Check real certificate chains, hostnames and validity for both site hosts
+   and both app hosts. Save the prior routing and callback settings separately.
+2. Immediately before switching, privately review deployed consent behavior,
+   history, records and pending requests for both scopes. A database check
+   misses browser-only requests. Omit legacy withdrawal recovery only if real
+   consent was never active and no real records or outstanding operations exist.
+   Stop for maintainer review on any uncertainty or contradiction.
+3. Start with `temporary` (302). Set and read back
+   `APP_BASE_URL=https://insights.fennecracing.com`. Verify new emails, existing
+   actions and same-origin assets, API and callback exclusions and single-hop
+   redirects. Only numeric recommendation parameters and support topic slugs
+   travel with app bookmarks. Leave the unfinished provider integration disabled.
+4. Rehearse rollback with `original` and restore the previous email base.
+   Restore callback configuration independently (`callbackOrigin` in the
+   preview). Verify both addresses again without undoing account writes.
+5. Only after stabilization and validation use `validated` (301) for the
+   public www and old homepage redirects. Keep app redirects temporary.
+   Retain the old domain and renew its certificates for at least 12 months
+   after switching and while practical thereafter. Review renewal annually.
+
 ### Checking legacy identifiers
 
 Run `node scripts/legacy-identifiers.mjs` at the suite root. The root Node tests
