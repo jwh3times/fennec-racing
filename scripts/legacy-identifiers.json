@@ -1,5 +1,5 @@
 {
-  "Keep historical Overlays downloads reachable in the original repository": {
+  "Keep historical Overlays downloads reachable until a verified replacement hosts the archived releases": {
     "site/download.html": "sha256:a95d6918c24da26c07d8c638f67024b8e7a114dde2bc017e9f2853ad36489d13"
   },
   "Recognize the old Insights host and explain missing bookmarks until legacy routing retires": {
