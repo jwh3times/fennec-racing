@@ -6,6 +6,18 @@ on the current PR head. The [PR workflow](../../.github/workflows/ci.yml) runs o
 pull requests. When the gate reports a failed product job, read that job's first
 failure. A skipped product job gives no test result for that product.
 
+## Delivery runs
+
+A delivery run's grant covers the pull requests it opens.
+
+The grant applies only to the tickets the maintainer selected for that run.
+Pull requests touching [held paths](delivery.md) stay open for maintainer review. The same review and
+Unified CI requirements apply throughout the run.
+
+After each push to `main`, [Main verification](../../.github/workflows/main.yml)
+checks repository controls, agent settings, documentation and script tests on
+the merged commit. Wait for it to pass before starting the next ticket.
+
 ## Dependency pull requests
 
 Review each group with `/dependabot` using the [dependency settings](dependabot.md).

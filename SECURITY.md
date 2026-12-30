@@ -76,8 +76,10 @@ links and exceptions privately. Stop on missing access, exposure or a failed che
    current **Unified CI** from GitHub Actions. In a disposable repository demonstrate
    that a stale head, failing check, unresolved thread and direct user push are blocked.
    There is no general reviewer-count requirement. Keep auto-merge and Actions PR approval
-   disabled. Use `/dependabot` for review. Require explicit maintainer authorization
-   naming the PRs before `/land` merges them, including grouped updates. This is a
+   disabled. A maintainer who starts a [delivery run](docs/agents/merging.md#delivery-runs)
+   authorizes it to merge only its own eligible PRs. For all other PRs, require explicit
+   maintainer authorization naming the PRs before `/land` merges them. This includes
+   grouped dependency updates, which use `/dependabot` for review. This is a
    maintainer decision, separate from GitHub's approving-review count. Check installed
    Apps and repository workflows for automatic merge paths as well.
 2. Install the dedicated release App only on the intended repository with minimum contents
