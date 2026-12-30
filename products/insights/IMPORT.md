@@ -133,9 +133,11 @@ Dependency updates are not listed.
 - For [suite issue #52](https://github.com/jwh3times/fennec-racing/issues/52), signing in opens the
   page a signed-out User asked for (`signInDestination.ts`, `App.tsx`, `LoginPage.tsx` and
   `SettingsPage.tsx`), and links out of the emailed-link pages load from the server. The redirect
-  planned in [suite issue #61](https://github.com/jwh3times/fennec-racing/issues/61) relies on that
-  to move a User to the new address without the link's token. It must redirect only page loads,
-  leave the emailed-link pages alone and keep the path and query of the rest. The old address keeps
+  in the [offline rehearsal](../../CONTRIBUTING.md#rehearsing-domain-changes) for
+  [suite issue #61](https://github.com/jwh3times/fennec-racing/issues/61) relies on that
+  to move a User to the new address without the link's token. It redirects only page loads,
+  leaves emailed-link pages alone and preserves recognized bookmark paths with only the
+  query parameters listed in the rehearsal guide. The old address keeps
   serving the API and the static files: the content security policy blocks scripts and styles that
   redirect to another address, which would leave the emailed-link pages blank.
 - The same issue sends the web app's page with `Cache-Control: no-cache` (`Program.cs`,
