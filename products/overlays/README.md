@@ -1,7 +1,7 @@
 # Fennec Overlays
 
 This [migration snapshot](IMPORT.md) builds independently on Windows.
-It keeps the original tray icon. The
+The installer and tray share the lime Fennec Overlays icon. The
 [original repository](https://github.com/jwh3times/RaceEngineerOverlays)
 still publishes releases. See the [glossary](GLOSSARY.md) and
 [release history](CHANGELOG.md).
@@ -115,7 +115,7 @@ the Race Engineer Overlays program. Its old settings folder is yours to keep or 
 Start `fennec-overlays.exe` before or after iRacing, and leave it running: it waits for the sim, and
 shows its widgets only while you're in a session. It has no window. Its icon in the notification
 area has **Open settings folder**, which opens `%APPDATA%\Fennec Racing\Overlays\`, the
-[updates](#updates) and **Quit**, which stops it. Only one runs at a time: starting it again leaves
+[updates](#updates) and **Quit Fennec Overlays**, which stops it. Only one runs at a time: starting it again leaves
 the first one running.
 
 Run iRacing in **borderless** or **windowed** mode. Exclusive fullscreen draws over every other
@@ -180,6 +180,12 @@ Run these commands from `products/overlays/` on Windows,
 with the Rust toolchain from [rustup](https://rustup.rs/). `rust-toolchain.toml` pins Rust
 1.100, which rustup installs on the first build.
 
+For a branded local build, use Node 26 and set `FENNEC_BRAND_KIT` to the absolute path of
+the [approved ZIP](../../assets/brand/README.md) before running Cargo. Without the variable,
+development builds and tests use the snapshot icon. A supplied kit must pass verification.
+The tray uses the original pixel cuts at 16 and 20 px. Windows draws its native menu in the
+system theme. The icon leaves Relative and your saved theme alone.
+
 ```bash
 cargo build --release --locked -p fennec-cli         # target/release/fennec-cli.exe
 cargo build --release --locked -p fennec-overlays    # target/release/fennec-overlays.exe, the overlay app
@@ -189,6 +195,8 @@ cargo test --workspace --locked
 ### Packing the installer and the ZIP
 
 This also needs Node 26 and the .NET SDK, which fetches the pinned version of Velopack's `vpk` tool.
+Keep `FENNEC_BRAND_KIT` set for the build, packaging and rehearsals. Packing requires the
+verified icon in the executable. Keep these packages local pending redistribution clearance.
 
 ```bash
 cargo build --workspace --release --locked
