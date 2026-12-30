@@ -38,7 +38,7 @@ test("bookmarks keep only app queries through sign-in and stay temporary", () =>
     "login", "terms", "privacy", "series", "cars", "tracks", "dashboard", "my-laps",
     "telemetry", "profile", "support", "settings", "analytics", "progression",
     "recommendations", "races", "leaderboards", "compare", "live", "admin", "cars/1",
-    "tracks/2", "races/345", "series/7/schedule", "series/7/standings", "series/7/weeks/0",
+    "tracks/2", "cars/%31", "races/345", "series/7/schedule", "series/7/standings", "series/7/weeks/0",
     "series/7/weeks/0/strategy", "series/7/weeks/0/cars/1/percentile", "Settings/",
     "support?topic=laps", "recommendations?seriesId=7&raceWeekIndex=0",
   ];
@@ -61,7 +61,8 @@ test("only document reads move and unknown bookmarks recover without echoing inp
     for (const path of [
       "/reset-password", "/VERIFY-email/", "/cancel-deletion", "/forgot-password",
       "/api", "/API/auth/callback", "/auth/callback", "/callback", "/oauth/callback",
-      "/%61pi/auth", "/%72eset-password", "/icons/icon", "/fonts/font",
+      "/%61pi/auth", "/%72eset-password", "/icons/icon", "/fonts/font", "/api%2Fauth", "/bad%zz",
+      "/%2561pi/auth",
       "/assets/chunk", "/theme-bootstrap.js", "/fonts/font.woff2", "/favicon.ico",
     ]) assert.equal(route(page(host + path + "?token=example")), null, path);
     assert.equal(route(page(host + "/login", "POST")), null);
@@ -71,7 +72,7 @@ test("only document reads move and unknown bookmarks recover without echoing inp
     })), null);
     assert.equal(route(page(host + "/login", "HEAD")).status, 302);
   }
-  for (const path of ["/missing", "/cars/abc", "//other", "/series/4/weeks/2/extra"]) {
+  for (const path of ["/missing", "/missing%20page", "/cars/abc", "//other", "/series/4/weeks/2/extra"]) {
     const response = route(page(legacy + path + "?token=example"));
     assert.equal(response.status, 404);
     assert.match(response.headers.get("content-type"), /text\/html/);

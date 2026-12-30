@@ -71,9 +71,16 @@ export function preview({
   const status = phase === "validated" ? 301 : 302;
   function route(request) {
     const url = new URL(request.url);
-    const { origin, pathname } = url;
+    const { origin } = url;
+    // Classify the spelling the app sees, but keep the original escape sequences in Location.
+    let pathname;
+    try {
+      pathname = decodeURIComponent(url.pathname);
+    } catch {
+      return null;
+    }
     if (staysLocal(request, pathname)) return null;
-    if (origin === www) return Response.redirect(site + pathname, status);
+    if (origin === www) return Response.redirect(site + url.pathname, status);
     if (origin !== legacy) return null;
     // Explicit empty fragments prevent inheritance across the change of domain.
     if (pathname === "/") return Response.redirect(site + "/insights#", status);
