@@ -103,17 +103,17 @@ function downloads(tag, reference) {
   const { links, pin, sums } = verified;
   // Keep the first approved bytes for every tag, independent of signing key and date.
   const pointer = path.join(root, "downloads.json");
-  if (!existsSync(pin)) {
-    const versions = readdirSync(root).flatMap(name =>
-      name.match(/^verified-(\d+\.\d+\.\d+)\.txt$/)?.slice(1) ?? []);
-    if (existsSync(pointer)) versions.push(JSON.parse(readFileSync(pointer)).tag.slice("overlays/v".length));
-    if (versions.some(version => version.localeCompare(verified.version, "en", { numeric: true }) >= 0)) {
-      throw new Error("Missing original checksums for " + tag);
-    }
-    writeFileSync(pin, sums, { flag: "wx" });
-  }
+  // Rolling back the pointer must never roll back the record of the newest approval.
+  const newest = path.join(root, "newest-version.txt");
+  const previous = existsSync(pointer) || existsSync(newest) ? readFileSync(newest, "utf8") : null;
+  const advance = previous === null || previous.localeCompare(verified.version, "en", { numeric: true }) < 0;
+  if (advance && !existsSync(pin)) writeFileSync(pin, sums, { flag: "wx" });
   checkPin(verified);
   const temporary = path.join(root, randomUUID() + ".json");
+  if (advance) {
+    writeFileSync(temporary, verified.version);
+    renameSync(temporary, newest);
+  }
   writeFileSync(temporary, JSON.stringify(links));
   renameSync(temporary, pointer);
 }
