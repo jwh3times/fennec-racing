@@ -3,9 +3,8 @@
 Use GitHub’s **Security → Report a vulnerability** on the affected repository
 when available. During migration, the [Insights](https://github.com/jwh3times/apexracers/security)
 and [Overlays](https://github.com/jwh3times/RaceEngineerOverlays/security) repositories
-still publish their products. For the suite use [Fennec Racing security](https://github.com/jwh3times/fennec-racing/security).
-If private reporting is unavailable, use the existing security mailbox
-<security@apexracers.gg> until the new address has been verified.
+still publish their products. For the suite, or if the private form is unavailable,
+email <security@fennecracing.com>.
 
 Keep details out of public issues, discussions, commits and pull requests. Include
 the affected product, version, impact and minimal steps using synthetic data.

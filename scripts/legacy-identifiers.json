@@ -1,8 +1,8 @@
 {
-  "Keep previous product names and reporting routes until migration ends and replacement contacts are verified": {
+  "Keep previous product names and reporting routes for the existing releases during migration": {
     "site/insights.html": "sha256:0d246a10d5fd56dee54650d7c7a13ea25411f304870964727b3f1b97fa56f660",
     "site/migration.html": "sha256:0e77c1c4ba7337bc8746cf4b20650544fd6852dc27469001468427fda56e9a58",
-    "site/support.html": "sha256:cae3da912723ad09c6f2ba977603d788d2207d733a046d392e2a094a7df7a65e"
+    "site/support.html": "sha256:876da03e321820b83c91e4d00c8c07d6ba8dfa41399f20bad4b8e402811a7710"
   },
   "Keep historical Overlays downloads reachable until a verified replacement hosts the archived releases": {
     "site/download.html": "sha256:a95d6918c24da26c07d8c638f67024b8e7a114dde2bc017e9f2853ad36489d13"
@@ -43,9 +43,8 @@
     "scripts/import-pins.json": "sha256:ad332f1d884acfd66b2f6b4c78858b7aca0b36003eab1416933d7aa449448669",
     "site/README.md": "sha256:d6bc94afb7a696dbda0b4f25ec1652a85dce3f82b584c1d6fe07f6c33fea119a"
   },
-  "Route reports to monitored source contacts until verified forwarding under #60": {
-    "CODE_OF_CONDUCT.md": "sha256:cf492aba450d6b3b82f515b50c52e2ed081cb09e164e24dfb0fa24f9a71c9670",
-    "SECURITY.md": "sha256:1a1d4b590cf45ec3dc9656ea841d24ce8d4aec9c103bec86ae5b1999091f9944",
+  "Preserve private reporting and issue links for releases published from the original repositories": {
+    "SECURITY.md": "sha256:b0d8cf7d2b37fce743f1e20b6874b1e8550fee5c9dc3252fe526db6cc4050032",
     "SUPPORT.md": "sha256:5c772fe354d2e90d5d9b74dd3ddc926a029c48762829b7e9080d4bd2e6d68012"
   },
   "Preserve recorded decisions, research, imported design history and original release notes": {

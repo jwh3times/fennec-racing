@@ -80,8 +80,8 @@ and throwaway keys. Keep the last working preview available while checking the c
 
 ## Support launch checks
 
-The maintainer owns all escalations. Keep the preview on existing contacts until
-the following checks pass. Record results and dates privately.
+The maintainer owns all escalations. Repeat the following checks before
+publication. Record results and dates privately.
 
 - At fennecracing.com, test inbound delivery and replies for support (setup and
   accounts), privacy (consent and deletion), security (vulnerabilities) and
@@ -94,8 +94,6 @@ the following checks pass. Record results and dates privately.
 - Verify access as a reporter to both product choices in both issue forms and
   to GitHub’s private vulnerability reporting form. Keep the private email
   fallback in [Security](../SECURITY.md). Never submit test reports publicly.
-- Once verified, switch the directory’s support, privacy, security and conduct
-  addresses to fennecracing.com. Link the suite’s private vulnerability form
-  and keep email as a fallback. Update the [support policy](../SUPPORT.md)
-  together with the security and conduct contacts. Recheck every destination
-  before publishing.
+- When the suite is public, verify its private vulnerability form as a reporter
+  before linking it. Keep email as a fallback. Check that the directory and
+  [support policy](../SUPPORT.md) agree with the security and conduct contacts.
