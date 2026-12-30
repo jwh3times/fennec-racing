@@ -13,6 +13,9 @@ const pages = {
   "index.html": "Fennec Racing — Insights and Overlays for iRacing",
   "insights.html": "Demo lap — Fennec Insights",
   "download.html": "Windows downloads — Fennec Overlays",
+  "support.html": "Support and FAQ — Fennec Racing",
+  "migration.html": "Migration guide — Fennec Racing",
+  "404.html": "Page not found — Fennec Racing",
 };
 
 function renderPages() {

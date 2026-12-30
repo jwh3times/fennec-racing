@@ -151,7 +151,11 @@ strong { color: var(--fr-insights) }
 .setup, footer { border-top: 1px solid var(--line); padding-block: 2.25rem }
 .setup p { max-width: 44rem }
 .setup a { display: inline-block; padding: 1rem 1.5rem 0 0 }
-.detail { max-width: 48rem; padding-block: 5rem }
+.detail { max-width: 48rem; padding-block: 5rem; overflow-wrap: anywhere }
+.detail a, .comparison p a { text-decoration: underline; text-underline-offset: .2em }
+.detail li { margin-block: .75rem }
+.detail ul, .detail ol { padding-left: 1.4rem; margin-bottom: 2rem }
+.comparison .button + p { margin-top: 1rem }
 .detail h1 { font-size: clamp(3rem, 6vw, 5rem) }
 .detail p { margin-bottom: 2rem }
 footer { justify-content: space-between; font-size: .875rem; flex-wrap: wrap }

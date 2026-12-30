@@ -51,3 +51,26 @@ before publishing. The preview sends `noindex` and has no release API or scripts
 5. Run an accessibility scan. Check contrast over the photograph separately.
    Confirm the CSS, media and fonts load locally, `/wrangler.jsonc` returns 404 and
    no requests go to live services.
+6. Follow both product help links and every question at `/support#faq`.
+   Check an unknown nested URL returns HTTP 404 with working links to migration,
+   the FAQ and private help. Inspect mail destinations without sending messages.
+
+## Support launch checks
+
+The maintainer owns all escalations. Keep the preview on existing contacts until
+the following checks pass. Record results and dates privately.
+
+- At fennecracing.com, test inbound delivery and replies for support (setup and
+  accounts), privacy (consent and deletion), security (vulnerabilities) and
+  conduct (community reports). Use synthetic messages and verify only the
+  intended recipient receives each. Confirm automated mail from noreply reaches
+  a test inbox and directs questions to support.
+- Send separate synthetic tests through each legacy address. Verify forwarding
+  to the corresponding monitored inbox, check for duplicates and loops, and
+  confirm the maintainer monitors delivery failures after the switch.
+- Verify access as a reporter to both product choices in both issue forms and
+  to GitHub’s private vulnerability reporting form. Keep the private email
+  fallback in [Security](../SECURITY.md). Never submit test reports publicly.
+- Once verified, update the preview directory and [support policy](../SUPPORT.md)
+  together with the security and conduct contacts. Recheck every destination
+  before publishing.
