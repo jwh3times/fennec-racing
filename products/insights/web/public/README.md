@@ -1,31 +1,15 @@
-# ApexRacers Icon Pack
+# Fennec Insights icons
 
-Primary mark:
+The standard build and Linux visual baselines use an original cyan F on a dark tile.
+The `insights/` directory provides browser icons at 16 and 32 pixels, the Apple
+touch icon at 180 pixels and installed app icons at 192 and 512 pixels.
 
-- Electric cyan: #00E0FF
-- Dark ground: #0B0B0C
+## Local kit preview
 
-Included:
+Set `FENNEC_BRAND_KIT` to the approved external ZIP. From the web directory run
+`npm run build`, then `node preview-brand.mjs` and `npm run preview`.
+The preview script verifies the archive digest before copying only the five
+Insights cuts into `dist/insights/`. Rebuilding resets the icons.
 
-- `apexracers.svg` — scalable vector, transparent background
-- `apexracers-dark.svg` — scalable vector on #0B0B0C
-- `apexracers.ico` — multi-resolution ICO
-- `favicon.ico` — same ICO using the conventional browser filename
-- `png-transparent/` — transparent PNGs
-- `png-dark/` — PNGs on the near-black background
-
-PNG sizes:
-16x16, 20x20, 24x24, 29x29, 32x32, 36x36, 40x40, 48x48, 57x57, 58x58, 60x60, 64x64, 72x72, 76x76, 80x80, 87x87, 96x96, 114x114, 120x120, 128x128, 144x144, 152x152, 167x167, 180x180, 192x192, 256x256, 384x384, 512x512, 1024x1024
-
-ICO sizes:
-16x16, 24x24, 32x32, 48x48, 64x64, 128x128, 256x256
-
-Suggested web set:
-
-- favicon.ico
-- 16x16 PNG
-- 32x32 PNG
-- 180x180 PNG (Apple touch icon)
-- 192x192 PNG (PWA)
-- 512x512 PNG (PWA / install icon)
-- SVG as the preferred scalable favicon where supported
+Keep this preview local while redistribution clearance is pending. Do not publish
+its output or use it to refresh the visual baselines.

@@ -59,8 +59,8 @@ export default function PrivacyPolicyPage() {
       <section className="mb-8">
         <h2 className={sectionHeading}>3. How We Use Your Information</h2>
         <p className={body}>
-          Your information is used solely to provide the ApexRacers service — signing you in and
-          keeping your account secure, showing iRacing&apos;s series, schedule, car and track
+          Your information is used solely to provide the Fennec Insights service — signing you in
+          and keeping your account secure, showing iRacing&apos;s series, schedule, car and track
           information, and running the preview described in section 2. We use your email address to
           send account messages: confirming your address, resetting your password, confirming an
           email change, and warning you when someone appears to be guessing at your password. We do
@@ -90,17 +90,17 @@ export default function PrivacyPolicyPage() {
           </li>
         </ul>
         <p className={`${body} mt-3`}>
-          The site loads no other outside resources: its fonts are served by ApexRacers itself, and
-          there are no third-party analytics, advertising, or tracking scripts.
+          The site loads no other outside resources: its fonts are served by Fennec Insights itself,
+          and there are no third-party analytics, advertising, or tracking scripts.
         </p>
       </section>
 
       <section className="mb-8">
         <h2 className={sectionHeading}>5. Request Logs</h2>
         <p className={body}>
-          Every request to ApexRacers is logged with the page or API address requested, the result,
-          how long it took, and the IP address it came from. We use these logs to keep the service
-          running and to investigate abuse. They are kept for 90 days and then deleted
+          Every request to Fennec Insights is logged with the page or API address requested, the
+          result, how long it took, and the IP address it came from. We use these logs to keep the
+          service running and to investigate abuse. They are kept for 90 days and then deleted
           automatically. The emails we send are logged by subject only, never by recipient.
         </p>
       </section>
@@ -159,11 +159,11 @@ export default function PrivacyPolicyPage() {
           tell exactly what was sent; the checksum cannot be turned back into the data. They never
           contain a name, an email address, a lap, or any statistics. Each is a pseudonymous record:
           the whole record is encrypted, and it is stored under a name that cannot be turned back
-          into an ID. Only the ApexRacers service can read them, and an administrator who is given
-          temporary access for a specific purpose; the keys are kept in our secret store. They are
-          never used to rebuild a deleted account or its data. They are kept in write-once storage
-          for at least 10 years and cannot be deleted before then by anyone, including us — even
-          when you ask us to delete your account.
+          into an ID. Only the Fennec Insights service can read them, and an administrator who is
+          given temporary access for a specific purpose; the keys are kept in our secret store. They
+          are never used to rebuild a deleted account or its data. They are kept in write-once
+          storage for at least 10 years and cannot be deleted before then by anyone, including us —
+          even when you ask us to delete your account.
         </p>
       </section>
 

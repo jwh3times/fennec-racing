@@ -50,7 +50,12 @@ function DistributionChart({ bins }: { bins: DistributionBin[] }) {
             width={barW - gap * 2}
             height={barH}
             rx={2}
-            fill={bin.containsUser ? 'var(--color-primary-container)' : 'rgba(255,255,255,0.12)'}
+            fill={
+              bin.containsUser
+                ? 'var(--color-primary-container)'
+                : 'var(--color-on-surface-variant)'
+            }
+            stroke={bin.containsUser ? 'var(--color-on-surface)' : 'none'}
           />
         );
       })}

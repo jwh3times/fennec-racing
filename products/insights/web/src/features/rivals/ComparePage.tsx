@@ -10,7 +10,7 @@ import { SharedDriverCard } from '../../components/DriverDisclosure';
 import { formatLapTime } from '../../utils/lapTime';
 import { useRivalComparison } from './useRivalComparison';
 
-const RIVAL_COLOR = '#f5a623';
+const RIVAL_COLOR = 'var(--rival)';
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (

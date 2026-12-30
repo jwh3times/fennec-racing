@@ -67,7 +67,7 @@ export default function SupportPage() {
         <p className="text-eyebrow text-primary-container">SUPPORT</p>
         <h1 className="text-page-title text-on-surface mt-2 mb-1">Help &amp; support</h1>
         <p className="text-body-fluid text-on-surface-variant">
-          Find answers or reach the ApexRacers crew.
+          Find answers or reach the Fennec Insights crew.
         </p>
       </div>
 

@@ -6,24 +6,24 @@ export default function TermsOfServicePage() {
       <section className="mb-8">
         <h2 className="font-headline-md text-headline-md mb-3">1. Acceptance of Terms</h2>
         <p className="font-body-lg text-body-lg text-on-surface-variant">
-          By accessing or using ApexRacers, you agree to be bound by these Terms of Service. If you
-          do not agree to these terms, please do not use the service.
+          By accessing or using Fennec Insights, you agree to be bound by these Terms of Service. If
+          you do not agree to these terms, please do not use the service.
         </p>
       </section>
 
       <section className="mb-8">
         <h2 className="font-headline-md text-headline-md mb-3">2. Use of Service</h2>
         <p className="font-body-lg text-body-lg text-on-surface-variant">
-          ApexRacers is provided for personal, non-commercial use. You may not use the service to
-          collect, scrape, or redistribute data in bulk, or for any unlawful purpose.
+          Fennec Insights is provided for personal, non-commercial use. You may not use the service
+          to collect, scrape, or redistribute data in bulk, or for any unlawful purpose.
         </p>
       </section>
 
       <section className="mb-8">
         <h2 className="font-headline-md text-headline-md mb-3">3. iRacing Data</h2>
         <p className="font-body-lg text-body-lg text-on-surface-variant">
-          ApexRacers is not affiliated with iRacing.com Motorsport Simulations. All iRacing lap time
-          and series data is sourced from the iRacing public API and remains the property of
+          Fennec Insights is not affiliated with iRacing.com Motorsport Simulations. All iRacing lap
+          time and series data is sourced from the iRacing public API and remains the property of
           iRacing.com.
         </p>
       </section>
