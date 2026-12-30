@@ -240,10 +240,16 @@ Account emails are sent through the configured email provider when `ACS_CONNECTI
 set: account confirmation, the notice that someone tried to register an address that already has a
 confirmed account, password reset, the suspicious sign-in notice, email-change verification and
 the notice sent to the old address, and the account-deletion request and its cancellation. The API
-also reads `ACS_SENDER_ADDRESS` and `APP_BASE_URL` to build account links. When
-`ACS_CONNECTION_STRING` is not set, the API logs a warning that the message was withheld and
-delivers nothing; neither the subject nor the link is logged, because account links carry
-credentials.
+uses `APP_BASE_URL` to build account links. Azure mail defaults to
+`noreply@fennecracing.com`. An explicit `ACS_SENDER_ADDRESS` overrides the sender.
+Replies go to `support@fennecracing.com` in either case. When
+`ACS_CONNECTION_STRING` is absent and no local mail drop is configured, the API
+logs a warning that the message was withheld. It omits the subject and link
+because account links carry credentials.
+
+Run `dotnet test --filter-class Fennec.Insights.Tests.Services.AcsEmailSenderTests`
+to check the request serialized by the Azure SDK with a local HTTP handler.
+This check needs no Azure credentials and sends no mail.
 
 To follow a reset or confirmation link locally, set `DEV_MAIL_DROP_PATH` to a directory and the
 API writes each outbound email there as JSON instead of sending it. `docker compose up` does this

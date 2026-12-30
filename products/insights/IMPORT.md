@@ -149,6 +149,11 @@ Dependency updates are not listed.
   could send two overlapping requests and report a link that worked as invalid. It adds
   `web/e2e/address-change.spec.ts` and extends the two account link test classes to both
   addresses.
+- For the mail rehearsal, check the effective `ACS_SENDER_ADDRESS` before switching.
+  An explicit deployment value takes precedence over the new Fennec default.
+  Verify the sender and the support reply address with the
+  [local mail check](README.md#transactional-email). Retain the prior sender
+  setting for rollback.
 - Set `APP_BASE_URL` to the new address at the switch: without it, emails still link to
   `https://apexracers.gg`.
 - For [suite issue #53](https://github.com/jwh3times/fennec-racing/issues/53), a consent withdrawal

@@ -112,11 +112,10 @@
     "products/overlays/docs/research/widget-data-weather-incidents-pit-setup.md": "sha256:90a2d381db5907bad959090ae0def8bd9ba013eddc8d559f1077494832b0b64e",
     "scripts/lint-agent-neutrality.mjs": "sha256:23ca787ec82ed5cc49e6d46d0cd1a644e99ec080b0212100a5aeb38482b43eb8"
   },
-  "Keep the source host and sender reachable until the routing and mail switches under #60 and #61": {
-    "products/insights/.env.example": "sha256:453fee8bd54d136e8a3b23c59b444c07f173afe445e698ca86a09a8b6dc0b650",
+  "Keep the source host as the fallback for account links until the domain switch": {
+    "products/insights/.env.example": "sha256:1e22594174176a74d47e1d281cdd886a9836ea0c4b9fb8092f660389b8e7e5f7",
     "products/insights/src/Fennec.Insights.Api/Services/AccountDeletionService.cs": "sha256:9d26d2232c1185407625d3a16635203159b6251fe9e36b8f0fcccae4a4259654",
     "products/insights/src/Fennec.Insights.Api/Services/AuthService.cs": "sha256:9d26d2232c1185407625d3a16635203159b6251fe9e36b8f0fcccae4a4259654",
-    "products/insights/src/Fennec.Insights.Api/Services/Email/AcsEmailSender.cs": "sha256:efa011a2ae591e6cad6ee542b363eaa4b461034b6bf71caa897262e7e8b68857",
     "products/insights/src/Fennec.Insights.Api/Services/SignInProtection.cs": "sha256:9d26d2232c1185407625d3a16635203159b6251fe9e36b8f0fcccae4a4259654",
     "products/insights/web/.env.cloud": "sha256:6388e0e46b96fbd83a2787315dd510127801db22853c2cb7bc0ec74eee94670e"
   },
