@@ -7,8 +7,11 @@
     <p>Your old ZIP can’t update itself to Fennec Overlays. Each Fennec product starts
       its own version history at 0.1.0, so the new number may look lower.</p>
     <ol>
-      <li>Exit Overlays and its command-line tool. Keep the old folder and back up
-        both profiles, layouts and custom themes.</li>
+      <li>Exit Overlays and its command-line tool. Keep the old ZIP folder.
+        Your settings live elsewhere. In File Explorer, open <samp>%APPDATA%\reo\</samp>
+        and back up <samp>layout.toml</samp> and <samp>theme.toml</samp>.
+        If <samp>%APPDATA%\Fennec Racing\Overlays\</samp> already exists,
+        back up its files separately.</li>
       <li>Choose the Windows installer for automatic updates or extract the portable ZIP
         into a fresh folder for manual updates. <a href="/download#checksums">Verify the file</a> before opening it.</li>
       <li>Start Fennec Overlays alone. First launch copies compatible version 1 profiles
@@ -35,11 +38,14 @@
       check your inbox and spam folder for the verification link. If it expired
       or you still can’t get in, <a href="/support#private">contact support privately</a>.</p>
     <h3 id="withdrawal">Interrupted consent withdrawal</h3>
-    <p>Keep the original browser data. Return to the same browser and account,
-      check the affected consent and choose Retry withdrawal if offered.
-      This reuses the original request ID for the same consent scope.
-      Don’t start a separate request or assume success after a connection error.
-      If confirmation is missing, <a href="/support#private">contact the maintainer privately</a>.</p>
+    <p>Keep the original tab open and don’t clear browser data. If the browser
+      couldn’t save your request, that tab may be the only place you can retry it.
+      The new site can’t read a request saved on the old site.</p>
+    <p>On the site where you started, use the same browser and account.
+      Choose <strong>Retry withdrawal</strong> for the affected consent if offered.
+      This reuses the original request ID. If the site redirects you, the retry
+      is unavailable or you get no confirmation, <a href="/support#private">contact
+      the maintainer privately</a>. Don’t start a second request or assume the first one succeeded.</p>
     <h3 id="deletion">Pending deletion</h3>
     <p>Access stays restricted. Trying to sign in won’t cancel deletion or restart
       the original seven-day window. To keep your account, choose Cancel deletion

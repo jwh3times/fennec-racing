@@ -1,7 +1,7 @@
 {
   "Keep previous product names and reporting routes until migration ends and replacement contacts are verified": {
     "site/insights.html": "sha256:0d246a10d5fd56dee54650d7c7a13ea25411f304870964727b3f1b97fa56f660",
-    "site/migration.html": "sha256:364394f49c46ce5f8127672b59e37dea1e931398ce8219c35fe2ce01340c2b94",
+    "site/migration.html": "sha256:0e77c1c4ba7337bc8746cf4b20650544fd6852dc27469001468427fda56e9a58",
     "site/support.html": "sha256:cae3da912723ad09c6f2ba977603d788d2207d733a046d392e2a094a7df7a65e"
   },
   "Keep historical Overlays downloads reachable until a verified replacement hosts the archived releases": {

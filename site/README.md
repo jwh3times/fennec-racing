@@ -94,6 +94,8 @@ the following checks pass. Record results and dates privately.
 - Verify access as a reporter to both product choices in both issue forms and
   to GitHub’s private vulnerability reporting form. Keep the private email
   fallback in [Security](../SECURITY.md). Never submit test reports publicly.
-- Once verified, update the preview directory and [support policy](../SUPPORT.md)
+- Once verified, switch the directory’s support, privacy, security and conduct
+  addresses to fennecracing.com. Link the suite’s private vulnerability form
+  and keep email as a fallback. Update the [support policy](../SUPPORT.md)
   together with the security and conduct contacts. Recheck every destination
   before publishing.
