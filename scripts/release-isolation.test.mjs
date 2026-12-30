@@ -3,7 +3,7 @@ import { execFileSync, fork, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { once } from "node:events";
 import {
-  lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmdirSync, rmSync, statSync,
+  copyFileSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmdirSync, rmSync, statSync,
   symlinkSync, unlinkSync, writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -60,7 +60,15 @@ function fixture(t) {
   }
   const select = tag => spawnSync(process.execPath, [adapter, "downloads", tag, reference],
     { cwd, env, encoding: "utf8" });
-  return { cwd, env, git, root, published, pointers, sign, select };
+  function offer(release) {
+    const dir = published(release.tag);
+    mkdirSync(dir, { recursive: true });
+    for (const [name, bytes] of Object.entries(artifacts(release.version))) writeFileSync(path.join(dir, name), bytes);
+    sign(release.tag, release);
+    const result = select(release.tag);
+    assert.equal(result.status, 0, result.stderr);
+  }
+  return { cwd, env, git, root, published, pointers, sign, select, reference, offer };
 }
 
 function manifest(version) {
@@ -76,6 +84,110 @@ function manifest(version) {
     }),
   };
 }
+
+test("site renders matching no-script and dynamic downloads only after verification", async t => {
+  const { renderPages } = await import("../site/build.mjs");
+  const { root, reference, published, offer, select } = fixture(t);
+  const render = () => renderPages(reference, root);
+  const preview = await renderPages();
+  assert.match(preview.get("overlays.html"), /relative.png/);
+  assert.match(preview.get("download.html"), /no verified installer/);
+  assert.ok(!preview.has("_redirects"));
+  await assert.rejects(render, /downloads.json/);
+  offer(manifest("0.1.0"));
+  for (const version of ["0.2.0", "0.1.0"]) {
+    const release = manifest(version);
+    const dir = published(release.tag);
+    offer(release);
+    const pages = await render();
+    const page = pages.get("download.html");
+    assert.doesNotMatch(page, /<script|\.nupkg|updates\.fennecracing/);
+    assert.match(page, /unsigned/);
+    for (const file of release.files.slice(0, 2)) {
+      assert.ok(page.includes('href="' + file.url + '"'));
+      assert.ok(pages.get("overlays.html").includes('href="/download/' + file.kind + '"'));
+      assert.ok(pages.get("_redirects").includes("/download/" + file.kind + " " + file.url + " 302"));
+      assert.ok(pages.get("SHA256SUMS.txt").includes(file.sha256 + "  " + file.name));
+    }
+    for (const name of ["release.json", "release.json.sig"]) {
+      assert.deepEqual(pages.get(name), readFileSync(path.join(dir, name)));
+    }
+    assert.equal(pages.get("release-key.txt").trim(), readFileSync(reference, "utf8").trim().replace(" fixture", ""));
+    assert.equal(select("insights/v" + version).status, 1);
+    assert.deepEqual(await render(), pages);
+    const trusted = readFileSync(reference);
+    writeFileSync(reference, trusted + "extra line");
+    await assert.rejects(render, /independent Overlays release key/);
+    writeFileSync(reference, trusted);
+    writeFileSync(path.join(dir, portable), "broken");
+    await assert.rejects(render, /Unverified portable/);
+    writeFileSync(path.join(dir, portable), artifacts(version)[portable]);
+    writeFileSync(path.join(root, "verified-" + version + ".txt"), "mismatch");
+    await assert.rejects(render, /Changed artifacts/);
+  }
+});
+
+test("rollback accepts a replacement signature only for the original three files", t => {
+  const { root, published, pointers, offer, select, reference } = fixture(t);
+  const first = manifest("0.1.0");
+  const next = manifest("0.1.1");
+  offer(first);
+  offer(next);
+  const pin = path.join(root, "verified-0.1.0.txt");
+  const newest = path.join(root, "newest-version.txt");
+  // Retry an interrupted advance after the new pin reached disk but before the version did.
+  assert.equal(select(first.tag).status, 0);
+  writeFileSync(newest, first.version);
+  assert.equal(select(next.tag).status, 0);
+  assert.equal(readFileSync(newest, "utf8"), next.version);
+  assert.equal(pointers().tag, next.tag);
+  unlinkSync(newest);
+  assert.equal(select(next.tag).status, 1);
+  assert.equal(pointers().tag, next.tag);
+  writeFileSync(newest, next.version);
+  const sums = readFileSync(pin);
+  unlinkSync(pin);
+  assert.equal(select(first.tag).status, 1);
+  assert.equal(pointers().tag, next.tag);
+  unlinkSync(path.join(root, "downloads.json"));
+  assert.equal(select(first.tag).status, 1);
+  assert.throws(() => readFileSync(pin), { code: "ENOENT" });
+  assert.equal(select(next.tag).status, 0);
+  writeFileSync(pin, sums);
+  const replacement = fixture(t);
+  const originalKey = readFileSync(reference);
+  copyFileSync(replacement.reference, reference);
+  assert.equal(select(first.tag).status, 1);
+  mkdirSync(replacement.published(first.tag), { recursive: true });
+  function resign(description) {
+    replacement.sign(first.tag, description);
+    for (const name of ["release.json", "release.json.sig"]) {
+      copyFileSync(path.join(replacement.published(first.tag), name), path.join(published(first.tag), name));
+    }
+  }
+  for (const file of first.files) {
+    const local = path.join(published(first.tag), file.name);
+    const changed = structuredClone(first);
+    writeFileSync(local, "x".repeat(file.size));
+    changed.files.find(f => f.kind === file.kind).sha256 = createHash("sha256").update(readFileSync(local)).digest("hex");
+    resign(changed);
+    assert.equal(select(first.tag).status, 1, file.kind);
+    assert.equal(pointers().tag, next.tag);
+    writeFileSync(local, artifacts(first.version)[file.name]);
+  }
+  resign({ ...first, promoted: "2026-02-01T00:00:00Z" });
+  assert.equal(select(first.tag).status, 0);
+  assert.equal(pointers().tag, first.tag);
+  const latest = path.join(root, "verified-0.1.1.txt");
+  assert.equal(readFileSync(newest, "utf8"), next.version);
+  unlinkSync(latest);
+  writeFileSync(reference, originalKey);
+  assert.equal(select(next.tag).status, 1);
+  assert.equal(pointers().tag, first.tag);
+  copyFileSync(replacement.reference, reference);
+  unlinkSync(pin);
+  assert.equal(select(first.tag).status, 1);
+});
 
 test("download links change together only for verified Overlays files", t => {
   const { published, pointers, sign, select } = fixture(t);
