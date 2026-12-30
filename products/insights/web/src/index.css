@@ -7,18 +7,19 @@
 /* ── Palette — dark (default) ─────────────────────────────── */
 html {
   --accent: #00e0ff;
-  --bg: #0b0b0c;
+  --bg: #0b1119;
   --surface-dim: #131314;
-  --surface: #171719;
+  --surface: #16232f;
   --surface-2: #1d1d21;
   --surface-3: #242429;
   --line: rgba(255, 255, 255, 0.07);
   --line-2: rgba(255, 255, 255, 0.12);
-  --text: #f2f2f4;
-  --text-dim: #9a9aa3;
+  --text: #f5f7f2;
+  --text-dim: #b9c9d5;
   --text-faint: #646470;
   --slow: #ff5267;
   --warn: #ffc24b;
+  --rival: #f5a623;
   --accent-soft: color-mix(in oklab, var(--accent) 16%, transparent);
   --accent-line: color-mix(in oklab, var(--accent) 38%, transparent);
   --accent-text: var(--accent);
@@ -47,6 +48,7 @@ html.theme-light {
   --text-faint: #9498a3;
   --slow: #c81e39;
   --warn: #c98208;
+  --rival: #874600;
   --accent-soft: color-mix(in oklab, var(--accent) 20%, white);
   --accent-line: color-mix(in oklab, var(--accent) 55%, white);
   --accent-text: color-mix(in oklab, var(--accent) 78%, black);
@@ -90,6 +92,7 @@ html.theme-light {
     --text-faint: #9498a3;
     --slow: #c81e39;
     --warn: #c98208;
+    --rival: #874600;
     --accent-soft: color-mix(in oklab, var(--accent) 20%, white);
     --accent-line: color-mix(in oklab, var(--accent) 55%, white);
     --accent-text: color-mix(in oklab, var(--accent) 78%, black);
@@ -472,8 +475,8 @@ html.theme-light {
    The pcs- local vars are thin aliases so the rules stay self-contained.
    ─────────────────────────────────────────────────────────────────────────── */
 .pcs {
-  --pcs-accent: var(--accent);
-  --pcs-accent-ink: #001f26;
+  --pcs-accent: var(--color-primary-container);
+  --pcs-accent-ink: var(--color-on-primary-fixed);
   --pcs-accent-soft: var(--accent-soft);
   --pcs-accent-line: var(--accent-line);
   --pcs-surface: var(--surface);
@@ -507,7 +510,7 @@ html.theme-light {
 /* ── mode tiles ──────────────────────────────────────────────────────────── */
 .pcs-tiles {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
   gap: 12px;
 }
 

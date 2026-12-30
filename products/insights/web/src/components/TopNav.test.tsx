@@ -77,9 +77,21 @@ describe('TopNav', () => {
   // TopNav component — basic rendering
   // -------------------------------------------------------------------------
 
-  it('renders the ApexRacers brand name', () => {
+  it('renders the Fennec Insights brand name', () => {
     renderTopNav();
-    expect(screen.getByText('ApexRacers')).toBeInTheDocument();
+    expect(screen.getByText('Fennec Insights')).toBeInTheDocument();
+  });
+
+  it('returns focus to the navigation button on Escape', async () => {
+    const user = userEvent.setup();
+    renderTopNav();
+    const trigger = screen.getByRole('button', { name: /open navigation menu/i });
+    trigger.focus();
+    await user.keyboard('{Enter}{Tab}');
+    expect(screen.getByRole('link', { name: /home/i })).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(trigger).toHaveFocus();
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('renders the user menu button', () => {
@@ -90,7 +102,7 @@ describe('TopNav', () => {
   it('shows guest nav items when no user is logged in', () => {
     mockUser = null;
     renderTopNav();
-    // GUEST_NAV slice(1) = Browse Series only (Home is index 0, skipped)
+    fireEvent.click(screen.getByRole('button', { name: /open navigation menu/i }));
     expect(screen.getByRole('link', { name: /browse series/i })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /dashboard/i })).not.toBeInTheDocument();
   });
@@ -98,12 +110,11 @@ describe('TopNav', () => {
   it('shows authenticated nav items when a user is logged in', () => {
     mockUser = { ...baseUser };
     renderTopNav();
-    // AUTH_NAV slice(1) = all except Dashboard
+    fireEvent.click(screen.getByRole('button', { name: /open navigation menu/i }));
     expect(screen.getByRole('link', { name: /browse series/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /analytics/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /recommendations/i })).toBeInTheDocument();
-    // Dashboard is index 0 and is sliced off in TopNav
-    expect(screen.queryByRole('link', { name: /dashboard/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /dashboard/i })).toBeInTheDocument();
   });
 
   // -------------------------------------------------------------------------
@@ -241,25 +252,28 @@ describe('TopNav', () => {
   // -------------------------------------------------------------------------
 
   it('applies the active text class to a NavLink when its route is the current path', () => {
-    mockUser = { ...baseUser }; // AUTH_NAV so we have /analytics in slice(1)
+    mockUser = { ...baseUser };
     renderTopNav('/analytics');
+    fireEvent.click(screen.getByRole('button', { name: /open navigation menu/i }));
     const analyticsLink = screen.getByRole('link', { name: /analytics/i });
-    expect(analyticsLink).toHaveClass('text-on-surface');
+    expect(analyticsLink).toHaveClass('text-primary-fixed-dim');
   });
 
   it('applies the inactive text class to NavLinks that do not match the current path', () => {
     mockUser = { ...baseUser };
     renderTopNav('/analytics');
+    fireEvent.click(screen.getByRole('button', { name: /open navigation menu/i }));
     const recLink = screen.getByRole('link', { name: /recommendations/i });
     expect(recLink).toHaveClass('text-on-surface-variant');
-    expect(recLink).not.toHaveClass('text-on-surface');
+    expect(recLink).not.toHaveClass('text-primary-fixed-dim');
   });
 
   it('applies the active class to the correct guest nav link', () => {
     mockUser = null;
     renderTopNav('/series');
+    fireEvent.click(screen.getByRole('button', { name: /open navigation menu/i }));
     const seriesLink = screen.getByRole('link', { name: /browse series/i });
-    expect(seriesLink).toHaveClass('text-on-surface');
+    expect(seriesLink).toHaveClass('text-primary-fixed-dim');
   });
 
   // -------------------------------------------------------------------------
@@ -274,7 +288,6 @@ describe('TopNav', () => {
   it('mobile nav dropdown is closed by default', () => {
     mockUser = { ...baseUser };
     renderTopNav();
-    // Dashboard appears only in the mobile dropdown (inline links slice it off).
     expect(screen.queryByRole('link', { name: /dashboard/i })).not.toBeInTheDocument();
   });
 
@@ -338,28 +351,25 @@ describe('TopNav', () => {
     expect(within(crumb).getByText('Support')).toBeInTheDocument();
   });
 
-  // #590: live data alone shows the catalog and hides the legacy Driver surfaces, inline and
-  // in the mobile drawer.
+  // #590: live data alone shows the catalog and hides the legacy Driver surfaces.
   it('shows only the catalog entries under live data alone', async () => {
     const user = userEvent.setup();
     mockUser = { ...baseUser };
     mockFlag = false;
     mockLiveFlag = true;
     renderTopNav();
-    expect(screen.getByRole('link', { name: /browse series/i })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /analytics/i })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /open navigation menu/i }));
     expect(screen.getByRole('link', { name: /dashboard/i })).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: /browse series/i })).toHaveLength(2);
+    expect(screen.getByRole('link', { name: /browse series/i })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /analytics/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /leaderboards/i })).not.toBeInTheDocument();
   });
 
-  it('hides gated inline nav links when iracing-live is off', () => {
+  it('hides gated nav links when iracing-live is off', () => {
     mockUser = { ...baseUser };
     mockFlag = false;
     renderTopNav();
-    // /analytics is gated → gone from the inline (slice(1)) links
+    fireEvent.click(screen.getByRole('button', { name: /open navigation menu/i }));
     expect(screen.queryByRole('link', { name: /analytics/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /browse series/i })).not.toBeInTheDocument();
     // always-on items must still be present (filter must not drop everything)

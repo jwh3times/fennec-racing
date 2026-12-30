@@ -39,11 +39,15 @@ before publishing. The preview sends `noindex` and has no release API or scripts
    headline stays legible against the photo and neither product requires horizontal
    scrolling. Check focus outlines and the high contrast view.
 2. Disable JavaScript. Tab from the skip link through navigation and both actions.
-   Press Enter to reach the static example at `/insights` and the Windows guidance
+   Press Enter to reach the lap comparison at `/insights` and the Windows guidance
    at `/download`. The preview serves no installer or portable ZIP.
-3. Open `/#install`, `/#install-title`, `/#download`, `/#checksums` and
+3. On `/insights`, tab to the selected lap and use the arrow keys to try all three
+   times. From fastest to slowest, the chart marker should move right and the
+   result should show 92, 68 and 30 of 100 drivers beaten, respectively.
+   Tab to the sign-in link without opening the live dashboard.
+4. Open `/#install`, `/#install-title`, `/#download`, `/#checksums` and
    `/download#checksums`. Confirm each target is visible. Check image alternatives
    convey the example lap and the gap ahead without relying on color.
-4. Run an accessibility scan. Check contrast over the photograph separately.
+5. Run an accessibility scan. Check contrast over the photograph separately.
    Confirm the CSS, media and fonts load locally, `/wrangler.jsonc` returns 404 and
    no requests go to live services.

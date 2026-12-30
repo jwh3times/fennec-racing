@@ -41,7 +41,7 @@ function formatDelta(best: number | null, median: number | null): string {
 
 function dotColor(carId: number): string {
   const palette = [
-    '#00e0ff',
+    'var(--color-primary-container)',
     '#f59e0b',
     '#10b981',
     '#8b5cf6',
@@ -145,7 +145,7 @@ export default function WeekDetailPage() {
   return (
     <main className="page-wrap">
       {/* Page head */}
-      <div className="flex items-start justify-between mb-6">
+      <div className="flex flex-wrap items-start justify-between mb-6">
         <div>
           <Link
             to="/series"
@@ -168,7 +168,7 @@ export default function WeekDetailPage() {
           )}
         </div>
 
-        <div className="flex items-center gap-3 mt-8">
+        <div className="flex flex-wrap items-center gap-3 mt-8">
           {seriesId && (
             <Link
               to={`/series/${seriesId}/schedule`}
@@ -275,14 +275,14 @@ export default function WeekDetailPage() {
       ) : (
         <div className="card-r card-shadow border border-line-2 bg-surface overflow-hidden">
           {/* Card header with sort controls */}
-          <div className="scan-texture flex items-center justify-between card-hp border-b border-line-2">
+          <div className="scan-texture flex flex-wrap gap-3 items-center justify-between card-hp border-b border-line-2">
             <div>
               <h3 className="text-section-head text-on-surface">Car breakdown</h3>
               <p className="text-small-fluid text-on-surface-variant mt-0.5">
                 all cars running this week
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {(
                 [
                   ['best', 'Best lap'],
@@ -292,6 +292,7 @@ export default function WeekDetailPage() {
               ).map(([mode, label]) => (
                 <button
                   key={mode}
+                  aria-pressed={sort === mode}
                   onClick={() => setSort(mode)}
                   className={`btn-fluid-sm border transition-colors font-mono uppercase tracking-wider ${
                     sort === mode
@@ -305,7 +306,12 @@ export default function WeekDetailPage() {
             </div>
           </div>
 
-          <div className="overflow-x-auto">
+          <section
+            className="overflow-x-auto"
+            aria-label="Weekly lap comparison"
+            // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Arrow keys scroll the wide timing table.
+            tabIndex={0}
+          >
             <table className="w-full text-left whitespace-nowrap">
               <thead>
                 <tr>
@@ -345,16 +351,13 @@ export default function WeekDetailPage() {
                 {sorted.map((car, i) => {
                   const isFirst = i === 0;
                   const personalPercentile = myPercentiles.get(car.carId);
+                  const destination = `/series/${seriesId}/weeks/${raceWeekIndex}/cars/${car.carId}/percentile`;
+                  const state = { carName: car.carName };
                   return (
                     <tr
                       key={car.carId}
                       className="cursor-pointer hover:bg-surface-container transition-colors"
-                      onClick={() =>
-                        navigate(
-                          `/series/${seriesId}/weeks/${raceWeekIndex}/cars/${car.carId}/percentile`,
-                          { state: { carName: car.carName } }
-                        )
-                      }
+                      onClick={() => navigate(destination, { state })}
                     >
                       {/* Car name + colored dot */}
                       <td
@@ -366,11 +369,14 @@ export default function WeekDetailPage() {
                             className="w-2 h-2 rounded-full shrink-0"
                             style={{ backgroundColor: dotColor(car.carId) }}
                           />
-                          <span
-                            className={`font-semibold ${isFirst ? 'text-on-surface' : 'text-on-surface'}`}
+                          <Link
+                            to={destination}
+                            state={state}
+                            onClick={event => event.stopPropagation()}
+                            className="font-semibold text-primary-container underline"
                           >
                             {car.carName}
-                          </span>
+                          </Link>
                         </div>
                       </td>
                       {/* Class pill */}
@@ -443,7 +449,7 @@ export default function WeekDetailPage() {
                 })}
               </tbody>
             </table>
-          </div>
+          </section>
         </div>
       )}
     </main>

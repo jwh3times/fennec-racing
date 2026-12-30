@@ -96,7 +96,7 @@ export default function LoginPage() {
           />
           <div className="relative z-10">
             <h1 className="font-display-lg text-display-lg text-primary-fixed-dim font-extrabold tracking-tighter mb-2">
-              ApexRacers
+              Fennec Insights
             </h1>
             <p className="font-headline-sm text-headline-sm text-on-surface-variant max-w-[250px]">
               Elite Telemetry &amp; Performance Analytics.
@@ -118,7 +118,7 @@ export default function LoginPage() {
           {/* Mobile header */}
           <div className="md:hidden mb-8 text-center">
             <h1 className="font-headline-md text-headline-md text-primary-fixed-dim font-extrabold tracking-tighter">
-              ApexRacers
+              Fennec Insights
             </h1>
           </div>
 

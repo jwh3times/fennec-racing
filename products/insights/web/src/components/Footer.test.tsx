@@ -14,7 +14,7 @@ describe('Footer', () => {
 
   it('renders the brand and legal links', () => {
     renderFooter();
-    expect(screen.getByText('ApexRacers')).toBeInTheDocument();
+    expect(screen.getByText('Fennec Insights')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /terms of service/i })).toHaveAttribute(
       'href',
       '/terms'
@@ -32,7 +32,7 @@ describe('Footer', () => {
       'https://apex-racers.betteruptime.com/'
     );
     expect(
-      screen.getByText(new RegExp(`© ${new Date().getFullYear()} ApexRacers`))
+      screen.getByText(new RegExp(`© ${new Date().getFullYear()} Fennec Insights`))
     ).toBeInTheDocument();
   });
 });

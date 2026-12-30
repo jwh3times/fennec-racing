@@ -41,11 +41,9 @@ function TimingStrip() {
         className="flex items-center justify-between px-[18px] py-[15px] border-b border-line-2"
       >
         <span className="font-mono text-[11px] tracking-[.16em] uppercase text-primary-container font-semibold">
-          ILLUSTRATION · IMSA GT3 · WATKINS GLEN
+          SYNTHETIC ILLUSTRATION · IMSA GT3 · WATKINS GLEN
         </span>
-        <span className="font-mono text-[11px] text-on-surface-variant/50">
-          WK 9 · 4,820 drivers
-        </span>
+        <span className="font-mono text-[11px] text-on-surface-variant">WK 9 · 4,820 drivers</span>
       </figcaption>
 
       <ol>
@@ -61,7 +59,7 @@ function TimingStrip() {
               <div className="flex items-center gap-[13px] min-w-0">
                 <span
                   className={`font-mono text-[13px] font-bold w-[38px] shrink-0 ${
-                    isUser ? 'text-primary-container' : 'text-on-surface-variant/50'
+                    isUser ? 'text-primary-container' : 'text-on-surface-variant'
                   }`}
                 >
                   P{r.p}
@@ -79,7 +77,7 @@ function TimingStrip() {
                   <div
                     className={
                       isUser
-                        ? 'text-[11.5px] text-on-surface-variant/60 truncate'
+                        ? 'text-[11.5px] text-on-surface-variant truncate'
                         : 'font-semibold text-[13.5px] text-on-surface truncate'
                     }
                   >
@@ -89,7 +87,7 @@ function TimingStrip() {
               </div>
               <div className="flex items-center gap-4 shrink-0">
                 <span className="font-mono text-[13.5px] font-semibold">{formatLapTime(r.t)}</span>
-                <span className="font-mono text-[12px] text-on-surface-variant/50 w-[52px] text-right">
+                <span className="font-mono text-[12px] text-on-surface-variant w-[52px] text-right">
                   {gapToUser(r.t)}
                 </span>
               </div>
@@ -138,15 +136,10 @@ export default function HomePage() {
         className="h-[70px] flex items-center px-[clamp(20px,5vw,64px)] border-b border-line-2 sticky top-0 z-20 backdrop-blur-[12px]"
         style={{ background: 'color-mix(in oklab, var(--color-background) 84%, transparent)' }}
       >
-        <div className="flex items-center gap-[11px]">
-          <div
-            className="w-7 h-7 shrink-0 rounded-[7px] bg-primary-container grid place-items-center text-on-primary-fixed font-extrabold text-[17px]"
-            style={{ boxShadow: '0 0 22px -4px var(--color-primary-container)' }}
-          >
-            A
-          </div>
+        <div className="flex items-center gap-2 text-primary-container">
+          <img src="/insights/192.png" width="28" height="28" alt="" />
           <span className="font-bold tracking-[-0.02em] text-[16px] whitespace-nowrap">
-            APEX<b className="text-primary-container font-bold">//</b>RACERS
+            Fennec Insights
           </span>
         </div>
 
@@ -168,7 +161,7 @@ export default function HomePage() {
           </Link>
           <Link
             to="/login"
-            className="btn-fluid inline-flex items-center gap-2 font-semibold text-on-primary-fixed bg-primary-container hover:brightness-105 transition-all"
+            className="btn-fluid hidden sm:inline-flex items-center gap-2 font-semibold text-on-primary-fixed bg-primary-container hover:brightness-105 transition-all"
             style={{ boxShadow: '0 0 26px -8px var(--color-primary-container)' }}
           >
             Start free
@@ -197,10 +190,10 @@ export default function HomePage() {
           </h1>
 
           <p className="text-[17px] text-on-surface-variant mt-[22px] max-w-[44ch] leading-[1.55]">
-            ApexRacers will turn iRacing&apos;s official race results into your Percentile Rank in
-            every Field — so you know which car and which series give you your best shot at the win.
-            Live iRacing data isn&apos;t connected yet: today you can browse the series catalog, or
-            sign in and opt into the synthetic preview.
+            Fennec Insights will turn iRacing&apos;s official race results into your Percentile Rank
+            in every Field — so you know which car and which series give you your best shot at the
+            win. Live iRacing data isn&apos;t connected yet: today you can browse the series
+            catalog, or sign in and opt into the synthetic preview.
           </p>
 
           <div className="flex gap-3 mt-[30px] flex-wrap">
@@ -288,9 +281,9 @@ export default function HomePage() {
       {/* ── Footer ────────────────────────────────────────────── */}
       <footer className="mt-auto border-t border-line-2 px-[clamp(20px,5vw,64px)] py-[26px] flex items-center gap-4 text-on-surface-variant text-[12.5px] flex-wrap">
         <span className="font-bold tracking-[-0.02em] text-[14px] whitespace-nowrap text-on-surface-variant">
-          APEX<b className="text-primary-container font-bold">//</b>RACERS
+          Fennec Insights
         </span>
-        <span className="ml-auto">© 2026 ApexRacers · Not affiliated with iRacing.com</span>
+        <span className="ml-auto">© 2026 Fennec Insights · Not affiliated with iRacing.com</span>
         <Link to="/terms" className="hover:text-on-surface-variant transition-colors">
           Terms
         </Link>

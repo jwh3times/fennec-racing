@@ -173,7 +173,7 @@ function SettingsForm() {
 
           <div className="text-center md:text-left flex-1">
             <h2 className="font-headline-md text-headline-md text-on-surface">
-              {displayName || 'ApexRacers Driver'}
+              {displayName || 'Fennec Insights Driver'}
             </h2>
             <p className="font-body-sm text-body-sm text-on-surface-variant mt-1">
               Account Settings

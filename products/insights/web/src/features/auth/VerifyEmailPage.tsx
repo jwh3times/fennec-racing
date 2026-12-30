@@ -46,6 +46,7 @@ export default function VerifyEmailPage() {
   return (
     <div className="bg-background text-on-background antialiased min-h-screen flex items-center justify-center p-4">
       <main className="relative z-10 w-full max-w-md bg-surface border border-line-2 rounded-xl shadow-2xl p-8 md:p-10">
+        <p className="font-bold text-primary-container">Fennec Insights</p>
         <h1 className="font-headline-md text-headline-md text-primary-fixed-dim font-extrabold tracking-tighter mb-2">
           {mode === 'change' ? 'Confirm Email Change' : 'Confirm Your Email'}
         </h1>
