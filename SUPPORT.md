@@ -14,5 +14,7 @@ Choose **Fennec Overlays** for Windows setup, widgets and on-track gaps.
 - Follow [Security](SECURITY.md) for vulnerabilities and the
   [code of conduct](CODE_OF_CONDUCT.md) for community concerns.
 
-The maintainer owns escalations. The launch support directory and verified
-mail routes are tracked in [#60](https://github.com/jwh3times/fennec-racing/issues/60).
+The maintainer owns escalations. In the [local preview](site/README.md#run-locally),
+visit `/support` for the FAQ and private contacts or `/migration` for help moving
+your settings or account. Keep using the existing contacts until the
+[launch checks](site/README.md#support-launch-checks) pass.

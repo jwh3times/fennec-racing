@@ -33,6 +33,28 @@ favicon, tokens, web fonts and notices, plus the chase plate and two synthetic e
 Keep the generated directory local. Artwork and media redistribution must be cleared
 before publishing. The preview sends `noindex` and has no release API or scripts.
 
+## Preview a promoted release
+
+The default preview shows the installation guide without offering a release.
+For a local rehearsal, use the [isolated publication checkout](../docs/agents/releases.md#isolated-publication)
+and throwaway keys. Keep the last working preview available while checking the candidate.
+
+1. Select the exact promoted Overlays tag with the `downloads` command in that guide.
+2. Set `FENNEC_RELEASE_KEY` to the absolute path of the same independently obtained
+   public `release-key.txt`. Run `node site/build.mjs --check`, then build as above.
+   Both commands recheck the signature and all three files with the selected tag.
+   They need Git and OpenSSH with `ssh-keygen -Y verify`.
+3. Inspect the two temporary redirects in `site/public/_redirects` used by
+   `/overlays`. Each should point to the matching direct link in `/download`.
+   Check the generated SHA-256 list against the signed description. Keep the HTML,
+   redirects, signed files, key and checksums together as one build. The local
+   checks cannot confirm availability on GitHub. Don't follow synthetic URLs.
+4. To roll back, select the earlier approved tag and repeat both checks and the build.
+   After a key change, use the [newly signed description](../products/overlays/docs/recovering-from-a-bad-release.md#signing-the-last-good-release-again)
+   and current public key. Retain the original installer, ZIP and package.
+   If selection or building fails, keep serving the last good build. The update
+   feed has its own recovery procedure.
+
 ## Check the preview
 
 1. At 320, 375, 768, 1024 and 1440 CSS pixels, check that both choices fit, the
@@ -40,7 +62,8 @@ before publishing. The preview sends `noindex` and has no release API or scripts
    scrolling. Check focus outlines and the high contrast view.
 2. Disable JavaScript. Tab from the skip link through navigation and both actions.
    Press Enter to reach the lap comparison at `/insights` and the Windows guidance
-   at `/download`. The preview serves no installer or portable ZIP.
+   at `/download`. Check Relative at `/overlays`. With a selected release, check
+   keyboard focus and both download destinations on each page at every width.
 3. On `/insights`, tab to the selected lap and use the arrow keys to try all three
    times. From fastest to slowest, the chart marker should move right and the
    result should show 92, 68 and 30 of 100 drivers beaten, respectively.

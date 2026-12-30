@@ -30,10 +30,10 @@ pub fn set_aside(folder: &Path) -> Option<String> {
         match set_aside_file(folder, name, reads) {
             Ok(None) => {}
             Ok(Some(new_name)) => {
-                eprintln!("fennec-overlays: {name} is from a newer version; kept it as {new_name}");
+                eprintln!("Fennec Overlays: {name} is from a newer version; kept it as {new_name}");
                 kept.push(new_name);
             }
-            Err(e) => eprintln!("fennec-overlays: {name} is from a newer version: {e:#}"),
+            Err(e) => eprintln!("Fennec Overlays: {name} is from a newer version: {e:#}"),
         }
     }
     (!kept.is_empty()).then(|| {

@@ -3,14 +3,20 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-import { APP, ID, PORTABLE, TITLE, release, root } from "./packages.mjs";
+import { overlaysIcon } from "./icon.mjs";
+import { APP, ID, PORTABLE, TITLE, release } from "./packages.mjs";
 import { unzip } from "./this-pc.mjs";
 
 /** The `dotnet` arguments that pack `folder` as `version`. Run them from this folder. */
 export function vpkPack(folder, version, output) {
+  const icon = overlaysIcon();
+  assert(readFileSync(path.join(folder, APP)).includes(icon),
+    "Build the app with FENNEC_BRAND_KIT before packing it.");
+  const iconPath = path.join(path.dirname(folder), "overlays.ico");
+  writeFileSync(iconPath, icon);
   return [
     "vpk", "--yes", "--skip-updates", "--legacyConsole", "pack",
     "--packId", ID,
@@ -19,7 +25,7 @@ export function vpkPack(folder, version, output) {
     "--packAuthors", "Fennec Racing",
     "--packDir", folder,
     "--mainExe", APP,
-    "--icon", path.join(root, "assets", "brand", "favicon.ico"),
+    "--icon", iconPath,
     "--runtime", "win-x64",
     // Updates use full packages only.
     "--delta", "None",

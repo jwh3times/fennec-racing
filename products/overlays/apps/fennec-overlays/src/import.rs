@@ -53,7 +53,7 @@ pub fn run(from: &Path, to: &Path) -> Vec<&'static str> {
         };
         if let Err(e) = done {
             eprintln!(
-                "fennec-overlays: the old {name} isn't copied yet; trying again at the next start: {e:#}"
+                "Fennec Overlays: the old {name} isn't copied yet; trying again at the next start: {e:#}"
             );
             held.push(name);
         }
@@ -63,7 +63,7 @@ pub fn run(from: &Path, to: &Path) -> Vec<&'static str> {
     if held.is_empty()
         && let Err(e) = fs::write(&marker, DONE_TEXT)
     {
-        eprintln!("fennec-overlays: writing {}: {e}", marker.display());
+        eprintln!("Fennec Overlays: writing {}: {e}", marker.display());
     }
     held
 }

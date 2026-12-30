@@ -2,6 +2,9 @@
 {
   "name": "fennec-racing-site",
   "compatibility_date": "2026-12-18",
-  "assets": { "directory": "./public" },
+  "assets": {
+    "directory": "./public",
+    "not_found_handling": "404-page"
+  },
   "previews": {}
 }

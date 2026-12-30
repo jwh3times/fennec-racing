@@ -56,7 +56,7 @@ pub fn file(folder: &Path, name: &str, default: &str) -> Result<PathBuf> {
                 return Err(e).with_context(|| format!("writing {}", path.display()));
             }
             eprintln!(
-                "fennec-overlays: wrote the default {name} to {}",
+                "Fennec Overlays: wrote the default {name} to {}",
                 path.display()
             );
         }
@@ -114,7 +114,7 @@ impl Files {
                     true => Ok(f.join(name)),
                     false => file(f, name, default),
                 });
-            path.inspect_err(|e| eprintln!("fennec-overlays: {e:#}; using the default {name}"))
+            path.inspect_err(|e| eprintln!("Fennec Overlays: {e:#}; using the default {name}"))
                 .ok()
         };
         Self {
@@ -179,13 +179,13 @@ impl<T> Setting<T> {
         let value = match self.path.as_deref().map(|path| read(path, self.parse)) {
             Some(Ok(value)) => value,
             Some(Err(e)) => {
-                eprintln!("fennec-overlays: {e:#}");
+                eprintln!("Fennec Overlays: {e:#}");
                 if self.given {
-                    eprintln!("fennec-overlays: keeping the last good {}", self.what);
+                    eprintln!("Fennec Overlays: keeping the last good {}", self.what);
                     return None;
                 }
                 eprintln!(
-                    "fennec-overlays: using the default {} until it is fixed",
+                    "Fennec Overlays: using the default {} until it is fixed",
                     self.what
                 );
                 (self.default)()
@@ -230,8 +230,8 @@ pub fn theme(path: Option<PathBuf>) -> Setting<Style> {
 pub fn automatic_updates(path: Option<&Path>) -> bool {
     let Some(path) = path else { return false };
     read(path, |text| Ok(updates::parse(text)?)).unwrap_or_else(|e| {
-        eprintln!("fennec-overlays: {e:#}");
-        eprintln!("fennec-overlays: not checking for updates automatically until it is fixed");
+        eprintln!("Fennec Overlays: {e:#}");
+        eprintln!("Fennec Overlays: not checking for updates automatically until it is fixed");
         false
     })
 }

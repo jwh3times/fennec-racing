@@ -52,7 +52,8 @@ target/release/fennec-cli watch
 target/release/fennec-cli record            # record to tapes/; Ctrl+C or the sim exiting stops it
 target/release/fennec-overlays              # waits for iRacing and draws over it; Ctrl+C or Quit stops it
 
-# Build everything the packaging scripts use, then pack the installer and the portable ZIP, in
+# Set FENNEC_BRAND_KIT to the approved ZIP's absolute path before building and keep it set
+# for packing and rehearsals. Build everything, then pack the installer and portable ZIP in
 # target/packaging/release/
 cargo build --workspace --release --locked
 node packaging/pack.mjs
@@ -137,7 +138,8 @@ tests with `node --test scripts/check-cargo-version.test.mjs`. Use the
   `FennecRacing.Overlays`, is permanent.
 - `docs/`: architecture, the maintainer's promotion and recovery procedures, how a driver checks a download,
   numbered decisions and dated research.
-- `assets/brand/favicon.ico`: the embedded tray icon for this snapshot.
+- `assets/brand/favicon.ico`: development fallback without the kit. The app's build script
+  and Velopack use `packaging/icon.mjs` for the verified lime tile.
 - `tapes/`: ignored local recordings for manual validation. Use synthetic
   data in tests and never commit recordings.
 

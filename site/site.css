@@ -49,7 +49,7 @@ img { display: block; max-width: 100%; height: auto }
   padding-block: clamp(4rem, 6vw, 7rem);
   border-block: 1px solid var(--line);
 }
-.hero img, .hero::after {
+.hero > img, .hero::after {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -151,11 +151,19 @@ strong { color: var(--fr-insights) }
 .setup, footer { border-top: 1px solid var(--line); padding-block: 2.25rem }
 .setup p { max-width: 44rem }
 .setup a { display: inline-block; padding: 1rem 1.5rem 0 0 }
-.detail { max-width: 48rem; padding-block: 5rem; overflow-wrap: anywhere }
 .detail a, .comparison p a { text-decoration: underline; text-underline-offset: .2em }
-.detail li { margin-block: .75rem }
 .detail ul, .detail ol { padding-left: 1.4rem; margin-bottom: 2rem }
 .comparison .button + p { margin-top: 1rem }
+.track, .detail { --accent: var(--fr-overlays) }
+.track em { color: var(--accent) }
+.track figure { max-width: 24rem; grid-template-rows: auto }
+.track .setup a:not(.button) { padding: .5rem 0 }
+.track .setup .button { display: flex; padding: 1rem }
+.detail { max-width: 48rem; padding-block: 3rem; overflow-wrap: anywhere }
+.detail li { margin-bottom: 1rem }
+.detail code { display: block; padding: 1rem; background: var(--fr-surface); font: .9rem/1.6 DM, monospace }
+.proof { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin-block: 1rem 2rem }
+.proof a { padding-block: .7rem }
 .detail h1 { font-size: clamp(3rem, 6vw, 5rem) }
 .detail p { margin-bottom: 2rem }
 footer { justify-content: space-between; font-size: .875rem; flex-wrap: wrap }
@@ -174,7 +182,7 @@ footer { justify-content: space-between; font-size: .875rem; flex-wrap: wrap }
   .logo { width: 100% }
   .logo img { width: 10rem }
   .hero { padding-block: 2rem 3rem }
-  .hero img { height: 53%; object-position: 76% 50% }
+  .hero > img { height: 53%; object-position: 76% 50% }
   .hero::after { background: linear-gradient(0deg, #0b1119 47%, #0b1119cf calc(100% - 37vw - 2rem), transparent 85%) }
   .hero .label { margin-top: 37vw }
   h1 { font-size: 12.2vw }
@@ -188,7 +196,7 @@ footer { justify-content: space-between; font-size: .875rem; flex-wrap: wrap }
   .comparison svg { fill: CanvasText }
   .marker { fill: Highlight }
   .button { border: 2px solid LinkText }
-  .hero img, .hero::after, .label::before { display: none }
+  .hero > img, .hero::after, .label::before { display: none }
   .hero .label { margin-top: 0 }
   .logo img, figure img {
     forced-color-adjust: none;
