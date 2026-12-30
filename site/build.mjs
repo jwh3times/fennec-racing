@@ -16,6 +16,13 @@ const pages = {
   "download.html": "Windows downloads — Fennec Overlays",
 };
 
+function buttons(installer, portable) {
+  return `<div class="actions">
+    <a class="button lime" href="${installer}">Windows installer ↓</a>
+    <a class="button" href="${portable}">Portable ZIP ↓</a>
+  </div>`;
+}
+
 export async function renderPages(reference, directory) {
   const layout = readFileSync(path.join(import.meta.dirname, "layout.html"), "utf8");
   const rendered = new Map();
@@ -32,10 +39,7 @@ export async function renderPages(reference, directory) {
 /download/portable ${links.portable} 302
 `);
     downloads = `<h2>Version ${version}</h2>
-      <div class="actions">
-        <a class="button lime" href="${links.installer}">Windows installer ↓</a>
-        <a class="button" href="${links.portable}">Portable ZIP ↓</a>
-      </div>
+      ${buttons(links.installer, links.portable)}
       <div class="proof">
         <a href="/SHA256SUMS.txt" download>SHA256SUMS.txt</a>
         <a href="/release.json" download>release.json</a>
@@ -43,10 +47,7 @@ export async function renderPages(reference, directory) {
         <a href="/release-key.txt" download>release-key.txt</a>
       </div>`;
     actions = `<p>Version ${version} · Windows x64</p>
-      <div class="actions">
-        <a class="button lime" href="/download/installer">Windows installer ↓</a>
-        <a class="button" href="/download/portable">Portable ZIP ↓</a>
-      </div>`;
+      ${buttons("/download/installer", "/download/portable")}`;
   }
   for (const [name, title] of Object.entries(pages)) {
     const main = readFileSync(path.join(import.meta.dirname, name), "utf8").trim()

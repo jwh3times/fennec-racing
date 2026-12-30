@@ -60,7 +60,15 @@ function fixture(t) {
   }
   const select = tag => spawnSync(process.execPath, [adapter, "downloads", tag, reference],
     { cwd, env, encoding: "utf8" });
-  return { cwd, env, git, root, published, pointers, sign, select, reference };
+  function offer(release) {
+    const dir = published(release.tag);
+    mkdirSync(dir, { recursive: true });
+    for (const [name, bytes] of Object.entries(artifacts(release.version))) writeFileSync(path.join(dir, name), bytes);
+    sign(release.tag, release);
+    const result = select(release.tag);
+    assert.equal(result.status, 0, result.stderr);
+  }
+  return { cwd, env, git, root, published, pointers, sign, select, reference, offer };
 }
 
 function manifest(version) {
@@ -79,20 +87,18 @@ function manifest(version) {
 
 test("site renders matching no-script and dynamic downloads only after verification", async t => {
   const { renderPages } = await import("../site/build.mjs");
-  const { root, reference, published, sign, select } = fixture(t);
+  const { root, reference, published, offer, select } = fixture(t);
   const render = () => renderPages(reference, root);
   const preview = await renderPages();
   assert.match(preview.get("overlays.html"), /relative.png/);
   assert.match(preview.get("download.html"), /no verified installer/);
   assert.ok(!preview.has("_redirects"));
   await assert.rejects(render, /downloads.json/);
+  offer(manifest("0.1.0"));
   for (const version of ["0.2.0", "0.1.0"]) {
     const release = manifest(version);
     const dir = published(release.tag);
-    mkdirSync(dir, { recursive: true });
-    for (const [name, bytes] of Object.entries(artifacts(version))) writeFileSync(path.join(dir, name), bytes);
-    sign(release.tag, release);
-    assert.equal(select(release.tag).status, 0);
+    offer(release);
     const pages = await render();
     const page = pages.get("download.html");
     assert.doesNotMatch(page, /<script|\.nupkg|updates\.fennecracing/);
@@ -122,16 +128,17 @@ test("site renders matching no-script and dynamic downloads only after verificat
 });
 
 test("rollback accepts a replacement signature only for the original three files", t => {
-  const { published, pointers, sign, select, reference } = fixture(t);
+  const { root, published, pointers, offer, select, reference } = fixture(t);
   const first = manifest("0.1.0");
   const next = manifest("0.1.1");
-  for (const release of [first, next]) {
-    const dir = published(release.tag);
-    mkdirSync(dir, { recursive: true });
-    for (const [name, bytes] of Object.entries(artifacts(release.version))) writeFileSync(path.join(dir, name), bytes);
-    sign(release.tag, release);
-    assert.equal(select(release.tag).status, 0);
-  }
+  offer(first);
+  offer(next);
+  const pin = path.join(root, "verified-0.1.0.txt");
+  const sums = readFileSync(pin);
+  unlinkSync(pin);
+  assert.equal(select(first.tag).status, 1);
+  assert.equal(pointers().tag, next.tag);
+  writeFileSync(pin, sums);
   const replacement = fixture(t);
   copyFileSync(replacement.reference, reference);
   assert.equal(select(first.tag).status, 1);
@@ -155,6 +162,10 @@ test("rollback accepts a replacement signature only for the original three files
   resign({ ...first, promoted: "2026-02-01T00:00:00Z" });
   assert.equal(select(first.tag).status, 0);
   assert.equal(pointers().tag, first.tag);
+  const latest = path.join(root, "verified-0.1.1.txt");
+  unlinkSync(latest);
+  unlinkSync(pin);
+  assert.equal(select(first.tag).status, 1);
 });
 
 test("download links change together only for verified Overlays files", t => {
