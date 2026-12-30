@@ -135,6 +135,12 @@ test("rollback accepts a replacement signature only for the original three files
   offer(next);
   const pin = path.join(root, "verified-0.1.0.txt");
   const newest = path.join(root, "newest-version.txt");
+  // Retry an interrupted advance after the new pin reached disk but before the version did.
+  assert.equal(select(first.tag).status, 0);
+  writeFileSync(newest, first.version);
+  assert.equal(select(next.tag).status, 0);
+  assert.equal(readFileSync(newest, "utf8"), next.version);
+  assert.equal(pointers().tag, next.tag);
   unlinkSync(newest);
   assert.equal(select(next.tag).status, 1);
   assert.equal(pointers().tag, next.tag);
@@ -143,6 +149,10 @@ test("rollback accepts a replacement signature only for the original three files
   unlinkSync(pin);
   assert.equal(select(first.tag).status, 1);
   assert.equal(pointers().tag, next.tag);
+  unlinkSync(path.join(root, "downloads.json"));
+  assert.equal(select(first.tag).status, 1);
+  assert.throws(() => readFileSync(pin), { code: "ENOENT" });
+  assert.equal(select(next.tag).status, 0);
   writeFileSync(pin, sums);
   const replacement = fixture(t);
   const originalKey = readFileSync(reference);
