@@ -104,6 +104,12 @@ mod tests {
     #[test]
     fn the_shipped_icon_has_an_image_for_the_tray() {
         let favicon = crate::tray::ICON;
+        let snapshot = include_bytes!("../../../assets/brand/favicon.ico");
+        assert_eq!(
+            favicon == snapshot,
+            option_env!("FENNEC_BRAND_KIT").is_none(),
+            "only builds without the kit should embed the snapshot icon"
+        );
         // The small-icon size at 100 %, 125 %, 150 %, 175 % and 200 %
         // scaling: each has a PNG frame of exactly that width, so Windows
         // never scales one.
