@@ -44,9 +44,14 @@ and `ALTER ROLE … RENAME`, and taking it back. The database holds the legacy d
 up the real migration chain, plus current accounts, a session, both Driver consents, a Field
 Exclusion, and a tracked Demo race and Follow.
 
-After each rename, every row of every table, and every column, constraint, index and trigger, equals
-what was there before it, migration history included, and the role still owns every table. The
-actual API runs under each name. While the database has the Fennec name, one User withdraws sharing
+After the first rename, the test takes a logical backup with `pg_dump`, keeps the source database
+under a separate name and restores the dump with `psql` into a new database. A different PostgreSQL
+database OID confirms the switch. All later writes and the rollback use the restored copy.
+
+After each rename and the restore, the test compares every row, including migration history, and
+checks columns, constraints, indexes, triggers and trigger function definitions. The application
+role must still own every table. The actual API runs under each name. While the restored database
+has the Fennec name, one User withdraws sharing
 consent and another asks for account deletion. After the rollback both choices still hold, the first
 User's personal consent is intact, the same passwords sign in, and a confirmation link sent before
 the first rename still works. No row outside the accounts that acted has changed. Ordinary startup has

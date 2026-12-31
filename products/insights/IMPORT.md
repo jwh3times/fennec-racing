@@ -71,6 +71,9 @@ Dependency updates are not listed.
   refresh. The account deletion and Field Exclusion HTTP tests now share `SyntheticAccounts`, the
   migration restore test seeds through `LegacyRestoreDataset.SeedAsync`, and `OrdinaryApiHost`
   also accepts `fennec_insights_test_` databases.
+- For [suite issue #54](https://github.com/jwh3times/fennec-racing/issues/54),
+  `IdentityRenameRollbackTests` uses `PrimarySnapshot` to exercise
+  [rollback on a restored database](docs/research/driver-migration-restore.md#database-and-role-rename).
 - For [suite issue #37](https://github.com/jwh3times/fennec-racing/issues/37), the solution, the six
   projects and their folders, namespaces and assemblies changed from `ApexRacers` to
   `Fennec.Insights`. On a refresh, apply the same replacement to the incoming source before
