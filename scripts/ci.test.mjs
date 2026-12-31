@@ -75,12 +75,20 @@ test("site discovery uses only public page URLs and keeps previews out of search
     const html = files.get(route === "/" ? "index.html" : route.slice(1) + ".html");
     assert.ok(html.includes(`<link rel="canonical" href="${origin}${route}">`));
     assert.ok(html.includes(`<meta property="og:url" content="${origin}${route}">`));
-    const card = ["/overlays", "/download"].includes(route) ? "social" : "github-preview";
-    assert.ok(html.includes(`<meta property="og:image" content="${origin}/campaign/${card}.png">`));
+    assert.ok(html.includes(`<meta property="og:image" content="${origin}/media/chase.png">`));
+    assert.doesNotMatch(html, /\/campaign\/|undefined/);
     assert.match(html, /name="robots" content="noindex"/);
   }
   assert.doesNotMatch(files.get("404.html"), /canonical|og:url/);
   assert.match(files.get("404.html"), /noindex/);
+});
+
+test("site rehearsal refuses an unsigned preview when downloads are required", () => {
+  const result = spawnSync(process.execPath, ["site/build.mjs", "--check", "--require-downloads"], {
+    encoding: "utf8", env: { ...process.env, FENNEC_RELEASE_KEY: "" },
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /requires an independent release key/);
 });
 
 test("site check validates local links without the private kit or public output", t => {

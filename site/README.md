@@ -29,8 +29,7 @@ outside the checkout before rebuilding. Edit `site/layout.html` for shared navig
 and the footer. The other HTML files in `site/` supply each page's main content.
 
 The build verifies the entire ZIP before extraction. It selects the dark signature,
-favicon, tokens, web fonts and notices, the chase plate, two synthetic examples
-and two campaign cards.
+favicon, tokens, web fonts and notices, the chase plate and two synthetic examples.
 Keep the generated directory local. Artwork and media redistribution must be cleared
 before publishing. The preview sends `noindex` and has no release API or scripts.
 
@@ -94,7 +93,8 @@ access. Use a separate Worker without live routes, domains, production tokens
 or a production deploy command. Confirm the preview name matches the isolated
 project. Keep the existing Worker and its domain attachments in place.
 
-- Use the repository root, Node 26 and the preview build above. Supply verified
+- Use the repository root, Node 26 and `node site/build.mjs --require-downloads`.
+  This keeps preview noindex protections and requires a signed selection. Supply verified
   inputs through the isolated build environment. Stop if any required input is
   missing. Do not include the private companion or archive in published assets.
 - Include `site/**`, `assets/brand/**`, `scripts/brand.mjs`,
@@ -109,8 +109,9 @@ project. Keep the existing Worker and its domain attachments in place.
   query strings. Check for a single hop and avoid forwarding account tokens.
   [Static asset redirects](https://developers.cloudflare.com/workers/static-assets/redirects/)
   cannot implement a domain-level redirect.
-- Fetch `/robots.txt`, `/sitemap.xml`, the favicon and both Open Graph images.
-  Check the suite card at 1280 × 640 and the Overlays card at 1200 × 630.
+- Fetch `/robots.txt`, `/sitemap.xml`, the favicon and the Open Graph chase photo.
+  Keep all campaign exports offline and separate from site output. Check the
+  suite card at 1280 × 640 and the Overlays card at 1200 × 630 in the kit.
   Inspect the square and story cuts in the kit at 1080 × 1080 and 1080 × 1920.
   Check that logos, headings and example data remain visible at placement size.
   Verify ownership and retained verification records in the webmaster dashboards.

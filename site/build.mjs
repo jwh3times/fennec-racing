@@ -6,28 +6,39 @@ import kit from "../assets/brand/kit.json" with { type: "json" };
 const assets = [
   "identity/master-dark.svg", "icons/master/favicon.ico", "tokens.css",
   "media/chase.png", "media/relative.png", "media/distribution.svg",
-  "campaign/github-preview.png", "campaign/social.png",
   ...Object.keys(kit.files).filter(name => name.startsWith("fonts/")),
 ];
 
 const origin = "https://fennecracing.com";
-const descriptions = {
-  "index.html": "Compare your weekly lap times with the iRacing field before you race. See live gaps to nearby drivers on track.",
-  "insights.html": "Try a sample lap and see how many drivers you beat with Fennec Insights.",
-  "overlays.html": "See live gaps to nearby drivers in iRacing with Fennec Overlays for Windows.",
-  "download.html": "Find Windows installation instructions and verify your Fennec Overlays download.",
-  "support.html": "Get help with Fennec Racing setup, accounts, privacy and security.",
-  "migration.html": "Keep your layouts and account access when moving to Fennec Racing.",
-  "404.html": "Find help and updated links for Fennec Racing.",
-};
 const pages = {
-  "index.html": "Fennec Racing — Insights and Overlays for iRacing",
-  "insights.html": "Demo lap — Fennec Insights",
-  "overlays.html": "Relative on track — Fennec Overlays",
-  "download.html": "Windows downloads — Fennec Overlays",
-  "support.html": "Support and FAQ — Fennec Racing",
-  "migration.html": "Migration guide — Fennec Racing",
-  "404.html": "Page not found — Fennec Racing",
+  "index.html": {
+    title: "Fennec Racing — Insights and Overlays for iRacing",
+    description: "Compare your weekly lap times with the iRacing field before you race. See live gaps to nearby drivers on track.",
+  },
+  "insights.html": {
+    title: "Demo lap — Fennec Insights",
+    description: "Try a sample lap and see how many drivers you beat with Fennec Insights.",
+  },
+  "overlays.html": {
+    title: "Relative on track — Fennec Overlays",
+    description: "See live gaps to nearby drivers in iRacing with Fennec Overlays for Windows.",
+  },
+  "download.html": {
+    title: "Windows downloads — Fennec Overlays",
+    description: "Find Windows installation instructions and verify your Fennec Overlays download.",
+  },
+  "support.html": {
+    title: "Support and FAQ — Fennec Racing",
+    description: "Get help with Fennec Racing setup, accounts, privacy and security.",
+  },
+  "migration.html": {
+    title: "Migration guide — Fennec Racing",
+    description: "Keep your layouts and account access when moving to Fennec Racing.",
+  },
+  "404.html": {
+    title: "Page not found — Fennec Racing",
+    description: "Find help and updated links for Fennec Racing.",
+  },
 };
 
 function buttons(installer, portable) {
@@ -37,8 +48,8 @@ function buttons(installer, portable) {
   </div>`;
 }
 
-export async function renderPages(reference, directory, { candidate = false } = {}) {
-  if (candidate && !reference) throw new Error("A site candidate requires an independent release key");
+export async function renderPages(reference, directory, { candidate = false, requireDownloads = false } = {}) {
+  if ((candidate || requireDownloads) && !reference) throw new Error("This build requires an independent release key");
   const layout = readFileSync(path.join(import.meta.dirname, "layout.html"), "utf8");
   const rendered = new Map();
   const headers = readFileSync(path.join(import.meta.dirname, "_headers"), "utf8");
@@ -67,28 +78,25 @@ export async function renderPages(reference, directory, { candidate = false } = 
       ${buttons("/download/installer", "/download/portable")}`;
   }
   const locations = [];
-  for (const [name, title] of Object.entries(pages)) {
+  for (const [name, { title, description }] of Object.entries(pages)) {
     const main = readFileSync(path.join(import.meta.dirname, name), "utf8").trim()
       .replace("{{downloads}}", downloads).replace("{{actions}}", actions);
     let discovery = "";
     if (name !== "404.html") {
       const url = origin + "/" + (name === "index.html" ? "" : name.slice(0, -5));
       locations.push(`  <url><loc>${url}</loc></url>`);
-      const overlays = name === "overlays.html" || name === "download.html";
-      const image = overlays ? "social" : "github-preview";
-      const alt = overlays ? "Fennec Overlays showing nearby drivers and gaps on track" : "Fennec Racing tools for iRacing, Insights and Overlays";
       discovery = `<link rel="canonical" href="${url}">
   <meta property="og:type" content="website">
   <meta property="og:title" content="${title}">
-  <meta property="og:description" content="${descriptions[name]}">
+  <meta property="og:description" content="${description}">
   <meta property="og:url" content="${url}">
-  <meta property="og:image" content="${origin}/campaign/${image}.png">
-  <meta property="og:image:alt" content="${alt}">
+  <meta property="og:image" content="${origin}/media/chase.png">
+  <meta property="og:image:alt" content="A driver follows two GT cars into a sunlit right-hand bend.">
   <meta name="twitter:card" content="summary_large_image">`;
     }
     const robots = candidate && name !== "404.html" ? "" : '<meta name="robots" content="noindex">';
     rendered.set(name, layout.replace("{{robots}}", robots)
-      .replace("{{title}}", title).replace("{{description}}", descriptions[name])
+      .replace("{{title}}", title).replace("{{description}}", description)
       .replace("{{discovery}}", discovery).replace("{{main}}", () => main));
   }
   rendered.set("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>
@@ -105,7 +113,7 @@ ${locations.join("\n")}
 // Media is pinned by the archive digest only, outside the hashed brand bundle.
 function checkSite(files) {
   for (const name of assets) {
-    if (!/^(media|campaign)\//.test(name) && !Object.hasOwn(kit.files, name)) {
+    if (!name.startsWith("media/") && !Object.hasOwn(kit.files, name)) {
       throw new Error(`Missing brand asset: ${name}`);
     }
   }
@@ -146,9 +154,13 @@ function buildSite(output, files) {
 
 if (import.meta.main) {
   const args = process.argv.slice(2);
-  if (args.some(arg => !["--check", "--candidate"].includes(arg))) throw new Error("Expected --check or --candidate");
+  if (args.some(arg => !["--check", "--candidate", "--require-downloads"].includes(arg))) {
+    throw new Error("Expected --check, --candidate or --require-downloads");
+  }
   const candidate = args.includes("--candidate");
-  const files = await renderPages(process.env.FENNEC_RELEASE_KEY, undefined, { candidate });
+  const files = await renderPages(process.env.FENNEC_RELEASE_KEY, undefined, {
+    candidate, requireDownloads: args.includes("--require-downloads"),
+  });
   checkSite(files);
   if (!args.includes("--check")) buildSite(path.join(import.meta.dirname, candidate ? "candidate" : "public"), files);
 }
