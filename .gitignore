@@ -23,3 +23,5 @@ docker-compose.override.yml
 # Local Worker preview, including the externally supplied brand kit.
 /site/public/
 /site/.wrangler/
+/site/candidate/
+/.wrangler/

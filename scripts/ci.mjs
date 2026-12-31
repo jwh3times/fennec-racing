@@ -12,6 +12,9 @@ function affected(file) {
   if (file === privacyContract) return ["insights"];
   if (file.endsWith(".md") || /^(\.agents|\.claude|\.codex)\//.test(file) ||
       file === "skills-lock.json") return [];
+  // The site imports the download verifier and its Overlays artifact names.
+  if (file === "scripts/rehearsal.mjs") return jobs;
+  if (file === "products/overlays/packaging/packages.mjs") return ["overlays", "site"];
   if (file.startsWith("products/overlays/")) return ["overlays"];
   if (file.startsWith("products/insights/")) return ["insights"];
   if (file.startsWith("site/")) return ["site"];

@@ -109,7 +109,9 @@ Driver Privacy Contract. To inspect the selection locally in Bash, run
 `git diff --no-renames --name-only -z origin/main...HEAD -- | node scripts/ci.mjs plan`.
 
 Brand changes select the consumers declared in `assets/brand/kit.json`. Update
-that list when another product starts using the kit. Site changes run the
+that list when another product starts using the kit. Site changes and edits to
+the download verifier (`scripts/rehearsal.mjs`) or artifact names
+(`products/overlays/packaging/packages.mjs`) run the
 [offline site check](site/README.md#check-without-the-zip).
 Keep the [full kit verification](assets/brand/README.md) and
 [preview checks](site/README.md) local. PR jobs never deploy or release.

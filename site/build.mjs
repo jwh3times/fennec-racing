@@ -9,14 +9,36 @@ const assets = [
   ...Object.keys(kit.files).filter(name => name.startsWith("fonts/")),
 ];
 
+const origin = "https://fennecracing.com";
 const pages = {
-  "index.html": "Fennec Racing — Insights and Overlays for iRacing",
-  "insights.html": "Demo lap — Fennec Insights",
-  "overlays.html": "Relative on track — Fennec Overlays",
-  "download.html": "Windows downloads — Fennec Overlays",
-  "support.html": "Support and FAQ — Fennec Racing",
-  "migration.html": "Migration guide — Fennec Racing",
-  "404.html": "Page not found — Fennec Racing",
+  "index.html": {
+    title: "Fennec Racing — Insights and Overlays for iRacing",
+    description: "Compare your weekly lap times with the iRacing field before you race. See live gaps to nearby drivers on track.",
+  },
+  "insights.html": {
+    title: "Demo lap — Fennec Insights",
+    description: "Try a sample lap and see how many drivers you beat with Fennec Insights.",
+  },
+  "overlays.html": {
+    title: "Relative on track — Fennec Overlays",
+    description: "See live gaps to nearby drivers in iRacing with Fennec Overlays for Windows.",
+  },
+  "download.html": {
+    title: "Windows downloads — Fennec Overlays",
+    description: "Find Windows installation instructions and verify your Fennec Overlays download.",
+  },
+  "support.html": {
+    title: "Support and FAQ — Fennec Racing",
+    description: "Get help with Fennec Racing setup, accounts, privacy and security.",
+  },
+  "migration.html": {
+    title: "Migration guide — Fennec Racing",
+    description: "Keep your layouts and account access when moving to Fennec Racing.",
+  },
+  "404.html": {
+    title: "Page not found — Fennec Racing",
+    description: "Find help and updated links for Fennec Racing.",
+  },
 };
 
 function buttons(installer, portable) {
@@ -26,9 +48,12 @@ function buttons(installer, portable) {
   </div>`;
 }
 
-export async function renderPages(reference, directory) {
+export async function renderPages(reference, directory, { candidate = false, requireDownloads = false } = {}) {
+  if ((candidate || requireDownloads) && !reference) throw new Error("This build requires an independent release key");
   const layout = readFileSync(path.join(import.meta.dirname, "layout.html"), "utf8");
   const rendered = new Map();
+  const headers = readFileSync(path.join(import.meta.dirname, "_headers"), "utf8");
+  rendered.set("_headers", candidate ? headers : headers.trimEnd() + "\n  X-Robots-Tag: noindex\n");
   let downloads = "<p>This preview has no verified installer or portable ZIP yet.</p>";
   let actions = "";
   if (reference) {
@@ -52,11 +77,35 @@ export async function renderPages(reference, directory) {
     actions = `<p>Version ${version} · Windows x64</p>
       ${buttons("/download/installer", "/download/portable")}`;
   }
-  for (const [name, title] of Object.entries(pages)) {
+  const locations = [];
+  for (const [name, { title, description }] of Object.entries(pages)) {
     const main = readFileSync(path.join(import.meta.dirname, name), "utf8").trim()
       .replace("{{downloads}}", downloads).replace("{{actions}}", actions);
-    rendered.set(name, layout.replace("{{title}}", title).replace("{{main}}", () => main));
+    let discovery = "";
+    if (name !== "404.html") {
+      const url = origin + "/" + (name === "index.html" ? "" : name.slice(0, -5));
+      locations.push(`  <url><loc>${url}</loc></url>`);
+      discovery = `<link rel="canonical" href="${url}">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="${title}">
+  <meta property="og:description" content="${description}">
+  <meta property="og:url" content="${url}">
+  <meta property="og:image" content="${origin}/media/chase.png">
+  <meta property="og:image:alt" content="A driver follows two GT cars into a sunlit right-hand bend.">
+  <meta name="twitter:card" content="summary_large_image">`;
+    }
+    const robots = candidate && name !== "404.html" ? "" : '<meta name="robots" content="noindex">';
+    rendered.set(name, layout.replace("{{robots}}", robots)
+      .replace("{{title}}", title).replace("{{description}}", description)
+      .replace("{{discovery}}", discovery).replace("{{main}}", () => main));
   }
+  rendered.set("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${locations.join("\n")}
+</urlset>
+`);
+  // Let crawlers see the preview's noindex header. Never announce a preview hostname.
+  rendered.set("robots.txt", `User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`);
   return rendered;
 }
 
@@ -68,7 +117,6 @@ function checkSite(files) {
       throw new Error(`Missing brand asset: ${name}`);
     }
   }
-  readFileSync(path.join(import.meta.dirname, "_headers"));
   const css = readFileSync(path.join(import.meta.dirname, "site.css"), "utf8");
   for (const [name, content] of [...files, ["site.css", css]]) {
     if (!name.endsWith(".html") && name !== "site.css") continue;
@@ -97,9 +145,7 @@ function buildSite(output, files) {
       mkdirSync(path.dirname(target), { recursive: true });
       copyFileSync(path.join(directory, name), target);
     }
-    for (const name of ["site.css", "_headers"]) {
-      copyFileSync(path.join(import.meta.dirname, name), path.join(output, name));
-    }
+    copyFileSync(path.join(import.meta.dirname, "site.css"), path.join(output, "site.css"));
     for (const [name, html] of files) {
       writeFileSync(path.join(output, name), html);
     }
@@ -107,7 +153,14 @@ function buildSite(output, files) {
 }
 
 if (import.meta.main) {
-  const files = await renderPages(process.env.FENNEC_RELEASE_KEY);
+  const args = process.argv.slice(2);
+  if (args.some(arg => !["--check", "--candidate", "--require-downloads"].includes(arg))) {
+    throw new Error("Expected --check, --candidate or --require-downloads");
+  }
+  const candidate = args.includes("--candidate");
+  const files = await renderPages(process.env.FENNEC_RELEASE_KEY, undefined, {
+    candidate, requireDownloads: args.includes("--require-downloads"),
+  });
   checkSite(files);
-  if (process.argv[2] !== "--check") buildSite(path.join(import.meta.dirname, "public"), files);
+  if (!args.includes("--check")) buildSite(path.join(import.meta.dirname, candidate ? "candidate" : "public"), files);
 }
