@@ -54,7 +54,7 @@ function recovery(method) {
 export function preview({
   phase = "original", callbackOrigin = legacy, evidence, certificates, now = Date.now(),
 } = {}) {
-  if (![legacy, app].includes(callbackOrigin)) throw new Error("Unknown callback origin");
+  if (callbackOrigin !== legacy && callbackOrigin !== app) throw new Error("Unknown callback origin");
   const callback = callbackOrigin + "/api/auth/callback";
   if (phase === "original") return { callback, APP_BASE_URL: legacy, route: () => null };
   if (!["temporary", "validated"].includes(phase)) throw new Error("Unknown routing phase");

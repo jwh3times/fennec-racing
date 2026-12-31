@@ -1,10 +1,10 @@
+import { randomUUID } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
 import { waitForEmailedLink } from './mail';
 
-/** A unique, valid email per call so tests never collide on the shared dev DB. */
+/** Give each test account its own address on the shared development database. */
 export function uniqueEmail(prefix = 'fennec-e2e'): string {
-  const stamp = `${Date.now()}-${Math.floor(Math.random() * 1_000_000)}`;
-  return `${prefix}-${stamp}@example.com`;
+  return `${prefix}-${randomUUID()}@example.com`;
 }
 
 /** Meets the API Identity policy: length >= 8, with a digit, an uppercase, and a lowercase. */
