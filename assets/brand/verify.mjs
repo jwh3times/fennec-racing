@@ -4,12 +4,39 @@ import { appendFileSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmS
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { vpkPack } from "../../products/overlays/packaging/vpk.mjs";
 
 const script = path.resolve(import.meta.dirname, "../../scripts/brand.mjs");
 
 function run(...args) {
   execFileSync(process.execPath, [script, ...args], { windowsHide: true, stdio: "pipe" });
 }
+
+test("Overlays setup requires the approved tray icon in the app", (t) => {
+  const archive = process.env.FENNEC_BRAND_KIT;
+  assert.ok(archive, "Set FENNEC_BRAND_KIT to the approved ZIP");
+  const root = mkdtempSync(path.join(tmpdir(), "overlays-setup-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const source = path.join(root, "source");
+  const bundle = path.join(root, "bundle");
+  run("--import", archive, source);
+  run("--build", source, bundle);
+  const app = path.join(bundle, "fennec-overlays.exe");
+  const pack = () => vpkPack(bundle, "0.1.0", path.join(root, "output"));
+  writeFileSync(app, "app with no tray icon");
+  assert.throws(pack, /Build the app with FENNEC_BRAND_KIT/);
+  const icon = readFileSync(path.join(bundle, "icons/overlays/favicon.ico"));
+  appendFileSync(app, icon);
+  const args = pack();
+  assert.ok(args.includes("--icon"));
+  assert.deepEqual(readFileSync(args[args.indexOf("--icon") + 1]), icon);
+  try {
+    delete process.env.FENNEC_BRAND_KIT;
+    assert.throws(pack, /Set FENNEC_BRAND_KIT/);
+  } finally {
+    process.env.FENNEC_BRAND_KIT = archive;
+  }
+});
 
 test("approved kit builds identical bundles and detects drift", (t) => {
   assert.ok(process.env.FENNEC_BRAND_KIT, "Set FENNEC_BRAND_KIT to the approved ZIP");

@@ -3,12 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex">
+  {{robots}}
   <link rel="icon" href="/icons/master/favicon.ico">
   <link rel="stylesheet" href="/tokens.css">
   <link rel="stylesheet" href="/site.css">
   <title>{{title}}</title>
-  <meta name="description" content="Compare your weekly lap times with the iRacing field before you race. See live gaps to nearby drivers on track.">
+  <meta name="description" content="{{description}}">
+  {{discovery}}
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -16,13 +17,15 @@
     <nav class="wrap" aria-label="Main">
       <a class="logo" href="/"><img src="/identity/master-dark.svg" width="199" height="32" alt="Fennec Racing"></a>
       <a href="/insights">Insights</a>
-      <a href="/#overlays">Overlays</a>
+      <a href="/overlays">Overlays</a>
       <a class="install" href="/#install">Install <span aria-hidden="true">↓</span></a>
     </nav>
   </header>
   {{main}}
   <footer class="wrap">
     <a href="/">Fennec Racing</a>
+    <a href="/support">Support</a>
+    <a href="/migration">Migration guide</a>
     <span>Independent tools for iRacing</span>
   </footer>
 </body>

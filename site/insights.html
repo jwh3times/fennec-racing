@@ -1,10 +1,39 @@
-  <main class="detail wrap" id="main">
-    <p class="label">Fennec Insights · Demo data</p>
-    <h1>Where does your lap land?</h1>
-    <p>The highlighted lap of <strong>1:43.220</strong> is faster than the busiest part of this example field. Taller bars mean more drivers in that time range.</p>
-    <figure>
-      <img src="/media/distribution.svg" width="460" height="80" alt="The highlighted seventh time group is two groups faster than the tallest bar.">
-      <figcaption>Faster laps on the left · Slower laps on the right</figcaption>
-    </figure>
-    <a href="/">← Back to Fennec Racing</a>
+  <main id="main" class="showcase">
+    <section class="hero" aria-labelledby="headline">
+      <img src="/media/chase.png" width="1672" height="941" fetchpriority="high" alt="Two GT cars lead the way through a right-hand bend.">
+      <div class="wrap">
+        <p class="label">Fennec Insights · Before the race</p>
+        <h1 id="headline">Where does<br><em>your lap land?</em></h1>
+        <p class="intro">See how your best lap compares with<br>this week’s iRacing field.</p>
+      </div>
+    </section>
+    <section class="comparison wrap" aria-labelledby="demo">
+      <p class="label">Synthetic data · No account needed</p>
+      <h2 id="demo">Try a lap</h2>
+      <fieldset>
+        <legend>Pick a time or use the arrow keys to change laps.</legend>
+        <div class="laps">
+          <label><input type="radio" name="lap" id="fast" aria-describedby="fast-result">1:42.220</label>
+          <label><input type="radio" name="lap" id="middle" aria-describedby="middle-result" checked>1:43.220</label>
+          <label><input type="radio" name="lap" id="slow" aria-describedby="slow-result">1:44.220</label>
+        </div>
+        <figure>
+          <div class="results">
+            <p id="fast-result">1:42.220 is faster than 92 of 100 drivers.</p>
+            <p id="middle-result">1:43.220 is faster than 68 of 100 drivers.</p>
+            <p id="slow-result">1:44.220 is faster than 30 of 100 drivers.</p>
+          </div>
+          <!-- Half-second groups starting at 1:41.220. Each unit of height is one driver. -->
+          <svg viewBox="0 0 90 25" aria-hidden="true">
+            <path d="M1 25v-2h8v2 M11 25v-6h8v6 M21 25v-10h8v10 M31 25v-14h8v14
+                     M41 25v-18h8v18 M51 25v-20h8v20 M61 25v-14h8v14 M71 25v-10h8v10 M81 25v-6h8v6"/>
+            <path class="marker" d="M-3 0h6L0 4Z M-0.6 3h1.2v22h-1.2Z"/>
+          </svg>
+          <figcaption>Faster laps on the left, slower on the right. The arrow marks your lap.
+            Taller bars mean more drivers per half second. The busiest group starts at 1:43.720.</figcaption>
+        </figure>
+      </fieldset>
+      <a class="button" href="https://insights.fennecracing.com/dashboard">Sign in to Fennec Insights <span aria-hidden="true">→</span></a>
+      <p><a href="/migration#sign-in">Returning from ApexRacers or having trouble signing in?</a></p>
+    </section>
   </main>

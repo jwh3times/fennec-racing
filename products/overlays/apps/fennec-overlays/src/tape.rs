@@ -79,12 +79,12 @@ impl TelemetrySource for TapeSource {
                 }
                 Ok(Some(_)) => {}
                 Ok(None) => {
-                    eprintln!("fennec-overlays: the tape has ended");
+                    eprintln!("Fennec Overlays: the tape has ended");
                     self.ended = true;
                     return Poll::Disconnected;
                 }
                 Err(e) => {
-                    eprintln!("fennec-overlays: reading the tape: {e}");
+                    eprintln!("Fennec Overlays: reading the tape: {e}");
                     self.ended = true;
                     return Poll::Disconnected;
                 }

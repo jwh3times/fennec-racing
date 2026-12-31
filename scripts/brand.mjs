@@ -24,7 +24,7 @@ function verified(name, bytes) {
   return bytes;
 }
 
-function readVerified(directory, name) {
+export function readVerified(directory, name) {
   return verified(name, readFileSync(path.join(directory, name)));
 }
 
