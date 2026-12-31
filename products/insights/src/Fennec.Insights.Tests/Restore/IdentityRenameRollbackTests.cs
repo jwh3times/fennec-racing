@@ -221,7 +221,7 @@ public sealed class IdentityRenameRollbackTests(PostgreSqlFixture postgres)
         await AdministerAsync($"ALTER DATABASE \"{identity.Database}\" RENAME TO \"{target.Database}\"");
         var connection = Connection(target);
         var backup = await PrimarySnapshot.CaptureAsync(postgres, connection, Ct);
-        await AdministerAsync($"ALTER DATABASE \"{target.Database}\" RENAME TO \"retained_{Guid.NewGuid():N}\"",
+        await AdministerAsync($"ALTER DATABASE \"{target.Database}\" RENAME TO \"fennec_insights_retained_{Guid.NewGuid():N}\"",
             $"CREATE DATABASE \"{target.Database}\" OWNER \"{target.Role}\"");
         await backup.RestoreAsync(postgres, connection, Ct);
         await AdministerAsync($"ALTER DATABASE \"{target.Database}\" RENAME TO \"{identity.Database}\"");
@@ -253,8 +253,8 @@ public sealed class IdentityRenameRollbackTests(PostgreSqlFixture postgres)
         Assert.Equal(expected.Schema, actual.Schema);
     }
 
-    /// <summary>Reads every row of every table, and every column, constraint, index and trigger, as the
-    /// application role itself. Also requires that role to own every table.</summary>
+    /// <summary>As the application role, reads every row, column, constraint, index, trigger and
+    /// trigger function definition. Also requires that role to own every table.</summary>
     private async Task<Contents> CaptureAsync(Identity identity)
     {
         await using var connection = new NpgsqlConnection(Connection(identity));
@@ -307,7 +307,7 @@ public sealed class IdentityRenameRollbackTests(PostgreSqlFixture postgres)
               SELECT 'index ' || pg_get_indexdef(i.indexrelid)
                 FROM pg_index i JOIN pg_class c ON c.oid = i.indrelid JOIN pg_namespace n ON n.oid = c.relnamespace WHERE {ours}
               UNION ALL
-              SELECT 'trigger ' || pg_get_triggerdef(t.oid)
+              SELECT 'trigger ' || pg_get_triggerdef(t.oid) || chr(10) || pg_get_functiondef(t.tgfoid)
                 FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid JOIN pg_namespace n ON n.oid = c.relnamespace WHERE {ours} AND NOT t.tgisinternal
             ) all_definitions ORDER BY d COLLATE "C"
             """);
