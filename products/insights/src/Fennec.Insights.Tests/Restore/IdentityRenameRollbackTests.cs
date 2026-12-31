@@ -19,9 +19,9 @@ namespace Fennec.Insights.Tests.Restore;
 /// <summary>
 /// The database and its application role can take the Fennec name and give it back without losing
 /// anything (fennec-racing#36). A database holding rows from before provenance, carried up the real
-/// migration chain, plus current accounts and consent, is renamed in place, used by the actual API
-/// under the new name, and renamed back. Every row, key, constraint, index and migration record is
-/// compared, and what was written under the new name must survive the return.
+/// migration chain, plus current accounts and consent, is renamed in place and restored from backup.
+/// The API writes to the restored database before it takes back the old name. Every row, key,
+/// constraint, index and migration record is compared, including the later writes.
 /// </summary>
 [Collection(PostgreSqlCollection.Name)]
 public sealed class IdentityRenameRollbackTests(PostgreSqlFixture postgres)
@@ -75,6 +75,11 @@ public sealed class IdentityRenameRollbackTests(PostgreSqlFixture postgres)
 
         await RenameAsync(apexRacers, fennec);
         AssertSame(original, await CaptureAsync(fennec));
+
+        await RecoverBackupAsync(fennec);
+        var restored = await CaptureAsync(fennec);
+        Assert.NotEqual(original.DatabaseOid, restored.DatabaseOid);
+        AssertSame(original, restored);
 
         // Under the Fennec name: the same credentials work, and new choices are recorded.
         DateTimeOffset deletionDueAt;
@@ -150,7 +155,7 @@ public sealed class IdentityRenameRollbackTests(PostgreSqlFixture postgres)
         ["identity.Users", "identity.UserRoles", "identity.RefreshTokens", "identity.KnownDevices", "iracing.ScopedRivals"];
 
     private sealed record Identity(string Database, string Role);
-    private sealed record Contents(SortedDictionary<string, List<string>> Rows, List<string> Schema);
+    private sealed record Contents(SortedDictionary<string, List<string>> Rows, List<string> Schema, string DatabaseOid);
 
     private sealed class SyntheticProof : IDriverOwnershipProof
     {
@@ -209,6 +214,19 @@ public sealed class IdentityRenameRollbackTests(PostgreSqlFixture postgres)
         $"ALTER DATABASE \"{from.Database}\" RENAME TO \"{to.Database}\"",
         $"ALTER ROLE \"{from.Role}\" RENAME TO \"{to.Role}\"");
 
+    // Retain the source separately. All subsequent writes and the rollback use the restored copy.
+    private async Task RecoverBackupAsync(Identity identity)
+    {
+        var target = identity with { Database = "fennec_insights_restore_legacy_" + Guid.NewGuid().ToString("N") };
+        await AdministerAsync($"ALTER DATABASE \"{identity.Database}\" RENAME TO \"{target.Database}\"");
+        var connection = Connection(target);
+        var backup = await PrimarySnapshot.CaptureAsync(postgres, connection, Ct);
+        await AdministerAsync($"ALTER DATABASE \"{target.Database}\" RENAME TO \"fennec_insights_retained_{Guid.NewGuid():N}\"",
+            $"CREATE DATABASE \"{target.Database}\" OWNER \"{target.Role}\"");
+        await backup.RestoreAsync(postgres, connection, Ct);
+        await AdministerAsync($"ALTER DATABASE \"{target.Database}\" RENAME TO \"{identity.Database}\"");
+    }
+
     private async Task AdministerAsync(params string[] statements)
     {
         await using var connection = new NpgsqlConnection(postgres.Container.GetConnectionString());
@@ -235,8 +253,8 @@ public sealed class IdentityRenameRollbackTests(PostgreSqlFixture postgres)
         Assert.Equal(expected.Schema, actual.Schema);
     }
 
-    /// <summary>Reads every row of every table, and every column, constraint, index and trigger, as the
-    /// application role itself. Also requires that role to own every table.</summary>
+    /// <summary>As the application role, reads every row, column, constraint, index, trigger and
+    /// trigger function definition. Also requires that role to own every table.</summary>
     private async Task<Contents> CaptureAsync(Identity identity)
     {
         await using var connection = new NpgsqlConnection(Connection(identity));
@@ -257,6 +275,22 @@ public sealed class IdentityRenameRollbackTests(PostgreSqlFixture postgres)
             var (schema, name) = (table[..table.IndexOf('.')], table[(table.IndexOf('.') + 1)..]);
             rows[table] = await ReadAsync($"SELECT to_jsonb(t)::text FROM \"{schema}\".\"{name}\" t ORDER BY 1");
         }
+        // A dump/reload can redistribute array casts and flatten nested AND expressions.
+        // Let PostgreSQL reparse the affected checks on empty temporary copies before comparing.
+        await using var normalize = new NpgsqlCommand("""
+            DO $$
+            DECLARE item record;
+            BEGIN
+              FOR item IN SELECT conrelid::regclass AS source, conname, pg_get_constraintdef(oid) AS definition
+                            FROM pg_constraint WHERE contype = 'c' AND connamespace = 'iracing'::regnamespace
+                             AND conname IN ('CK_ClassifiedPercentile_Selection', 'CK_EvidenceCopy_Clock')
+              LOOP
+                EXECUTE format('CREATE TEMP TABLE %I (LIKE %s, CONSTRAINT %I %s)',
+                               item.conname, item.source, item.conname, item.definition);
+              END LOOP;
+            END $$;
+            """, connection);
+        await normalize.ExecuteNonQueryAsync(Ct);
         var definitions = await ReadAsync($"""
             SELECT d FROM (
               SELECT format('column %s.%s.%s %s %s %s', n.nspname, c.relname, a.attname, format_type(a.atttypid, a.atttypmod), a.attnotnull, pg_get_expr(x.adbin, x.adrelid)) d
@@ -264,17 +298,20 @@ public sealed class IdentityRenameRollbackTests(PostgreSqlFixture postgres)
                 LEFT JOIN pg_attrdef x ON x.adrelid = a.attrelid AND x.adnum = a.attnum
                WHERE {ours} AND c.relkind = 'r' AND a.attnum > 0 AND NOT a.attisdropped
               UNION ALL
-              SELECT format('constraint %s.%s %s', n.nspname, k.conname, pg_get_constraintdef(k.oid))
-                FROM pg_constraint k JOIN pg_namespace n ON n.oid = k.connamespace WHERE {ours}
+              SELECT format('constraint %s.%s %s', n.nspname, k.conname, pg_get_constraintdef(coalesce(reparsed.oid, k.oid)))
+                FROM pg_constraint k JOIN pg_namespace n ON n.oid = k.connamespace
+                LEFT JOIN pg_constraint reparsed ON reparsed.connamespace = pg_my_temp_schema()
+                    AND reparsed.conname = k.conname AND n.nspname = 'iracing'
+               WHERE {ours}
               UNION ALL
               SELECT 'index ' || pg_get_indexdef(i.indexrelid)
                 FROM pg_index i JOIN pg_class c ON c.oid = i.indrelid JOIN pg_namespace n ON n.oid = c.relnamespace WHERE {ours}
               UNION ALL
-              SELECT 'trigger ' || pg_get_triggerdef(t.oid)
+              SELECT 'trigger ' || pg_get_triggerdef(t.oid) || chr(10) || pg_get_functiondef(t.tgfoid)
                 FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid JOIN pg_namespace n ON n.oid = c.relnamespace WHERE {ours} AND NOT t.tgisinternal
             ) all_definitions ORDER BY d COLLATE "C"
             """);
         Assert.Contains(definitions, d => d.StartsWith("constraint ", StringComparison.Ordinal) && d.Contains("FOREIGN KEY", StringComparison.Ordinal));
-        return new(rows, definitions);
+        return new(rows, definitions, Assert.Single(await ReadAsync("SELECT oid::text FROM pg_database WHERE datname = current_database()")));
     }
 }
