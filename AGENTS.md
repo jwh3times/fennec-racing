@@ -46,7 +46,7 @@ For workflow, Dependabot or security checker changes also run the
 For brand changes also follow the
 [brand verification steps](assets/brand/README.md) with the external kit.
 For site changes, follow the [local preview checks](site/README.md). Keep the generated
-`site/public/` directory local.
+`site/public/` and `site/candidate/` directories local.
 
 The script tests rehearse snapshot imports and independent product releases in temporary
 Git repositories. For real pins, follow the [snapshot rehearsal guide](docs/import-snapshots.md).

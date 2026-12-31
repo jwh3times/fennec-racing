@@ -66,8 +66,9 @@ node site/build.mjs --candidate --check
 node site/build.mjs --candidate
 ```
 
-The second command requires a fresh `site/candidate/`. Keep it local. This is
-an indexable build for inspection, separate from the `site/public/` preview
+The second command creates `site/candidate/` and fails if it already exists.
+Move each completed candidate outside the checkout before rebuilding. Keep
+these indexable builds local, separate from the `site/public/` preview
 Wrangler serves. The six public pages have HTTPS canonical links. The 404
 keeps its noindex directive and has no canonical URL. The preview also sends
 noindex in HTTP headers. Allow crawlers to read that directive. Never submit
