@@ -14,6 +14,9 @@ const pages = {
   "insights.html": "Demo lap — Fennec Insights",
   "overlays.html": "Relative on track — Fennec Overlays",
   "download.html": "Windows downloads — Fennec Overlays",
+  "support.html": "Support and FAQ — Fennec Racing",
+  "migration.html": "Migration guide — Fennec Racing",
+  "404.html": "Page not found — Fennec Racing",
 };
 
 function buttons(installer, portable) {

@@ -151,6 +151,9 @@ strong { color: var(--fr-insights) }
 .setup, footer { border-top: 1px solid var(--line); padding-block: 2.25rem }
 .setup p { max-width: 44rem }
 .setup a { display: inline-block; padding: 1rem 1.5rem 0 0 }
+.detail a, .comparison p a { text-decoration: underline; text-underline-offset: .2em }
+.detail ul, .detail ol { padding-left: 1.4rem; margin-bottom: 2rem }
+.comparison .button + p { margin-top: 1rem }
 .track, .detail { --accent: var(--fr-overlays) }
 .track em { color: var(--accent) }
 .track figure { max-width: 24rem; grid-template-rows: auto }

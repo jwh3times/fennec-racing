@@ -1,4 +1,9 @@
 {
+  "Keep previous product names and reporting routes for the existing releases during migration": {
+    "site/insights.html": "sha256:0d246a10d5fd56dee54650d7c7a13ea25411f304870964727b3f1b97fa56f660",
+    "site/migration.html": "sha256:0e77c1c4ba7337bc8746cf4b20650544fd6852dc27469001468427fda56e9a58",
+    "site/support.html": "sha256:876da03e321820b83c91e4d00c8c07d6ba8dfa41399f20bad4b8e402811a7710"
+  },
   "Keep historical Overlays downloads reachable until a verified replacement hosts the archived releases": {
     "site/download.html": "sha256:a95d6918c24da26c07d8c638f67024b8e7a114dde2bc017e9f2853ad36489d13"
   },
@@ -38,9 +43,8 @@
     "scripts/import-pins.json": "sha256:ad332f1d884acfd66b2f6b4c78858b7aca0b36003eab1416933d7aa449448669",
     "site/README.md": "sha256:d6bc94afb7a696dbda0b4f25ec1652a85dce3f82b584c1d6fe07f6c33fea119a"
   },
-  "Route reports to monitored source contacts until verified forwarding under #60": {
-    "CODE_OF_CONDUCT.md": "sha256:cf492aba450d6b3b82f515b50c52e2ed081cb09e164e24dfb0fa24f9a71c9670",
-    "SECURITY.md": "sha256:1a1d4b590cf45ec3dc9656ea841d24ce8d4aec9c103bec86ae5b1999091f9944",
+  "Preserve private reporting and issue links for releases published from the original repositories": {
+    "SECURITY.md": "sha256:b0d8cf7d2b37fce743f1e20b6874b1e8550fee5c9dc3252fe526db6cc4050032",
     "SUPPORT.md": "sha256:5c772fe354d2e90d5d9b74dd3ddc926a029c48762829b7e9080d4bd2e6d68012"
   },
   "Preserve recorded decisions, research, imported design history and original release notes": {
@@ -108,11 +112,10 @@
     "products/overlays/docs/research/widget-data-weather-incidents-pit-setup.md": "sha256:90a2d381db5907bad959090ae0def8bd9ba013eddc8d559f1077494832b0b64e",
     "scripts/lint-agent-neutrality.mjs": "sha256:23ca787ec82ed5cc49e6d46d0cd1a644e99ec080b0212100a5aeb38482b43eb8"
   },
-  "Keep the source host and sender reachable until the routing and mail switches under #60 and #61": {
-    "products/insights/.env.example": "sha256:453fee8bd54d136e8a3b23c59b444c07f173afe445e698ca86a09a8b6dc0b650",
+  "Keep the source host as the fallback for account links until the domain switch": {
+    "products/insights/.env.example": "sha256:1e22594174176a74d47e1d281cdd886a9836ea0c4b9fb8092f660389b8e7e5f7",
     "products/insights/src/Fennec.Insights.Api/Services/AccountDeletionService.cs": "sha256:9d26d2232c1185407625d3a16635203159b6251fe9e36b8f0fcccae4a4259654",
     "products/insights/src/Fennec.Insights.Api/Services/AuthService.cs": "sha256:9d26d2232c1185407625d3a16635203159b6251fe9e36b8f0fcccae4a4259654",
-    "products/insights/src/Fennec.Insights.Api/Services/Email/AcsEmailSender.cs": "sha256:efa011a2ae591e6cad6ee542b363eaa4b461034b6bf71caa897262e7e8b68857",
     "products/insights/src/Fennec.Insights.Api/Services/SignInProtection.cs": "sha256:9d26d2232c1185407625d3a16635203159b6251fe9e36b8f0fcccae4a4259654",
     "products/insights/web/.env.cloud": "sha256:6388e0e46b96fbd83a2787315dd510127801db22853c2cb7bc0ec74eee94670e"
   },

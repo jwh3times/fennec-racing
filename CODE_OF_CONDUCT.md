@@ -71,7 +71,7 @@ this Code of Conduct reinforces encouraged behaviors and norms that can help
 avoid conflicts and minimize harm.
 
 When an incident does occur, it is important to report it promptly. To report a
-possible violation before the contact cutover, email **<conduct@apexracers.gg>** with the subject line
+possible violation, email **<conduct@fennecracing.com>** with the subject line
 `[CONDUCT] Fennec Racing`. Include what happened, who was involved, any links, logs,
 or screenshots, and how you would like to be contacted. Reports are handled
 confidentially.

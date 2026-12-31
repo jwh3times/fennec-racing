@@ -11,7 +11,7 @@ namespace Fennec.Insights.Api.Services.Email;
 public sealed class AcsEmailSender(EmailClient client, IConfiguration config, ILogger<AcsEmailSender> logger)
     : IEmailSender
 {
-    private string SenderAddress => config["ACS_SENDER_ADDRESS"] ?? "noreply@apexracers.gg";
+    private string SenderAddress => config["ACS_SENDER_ADDRESS"] ?? "noreply@fennecracing.com";
 
     public async Task SendAsync(OutboundEmail email, CancellationToken ct = default)
     {
@@ -20,6 +20,7 @@ public sealed class AcsEmailSender(EmailClient client, IConfiguration config, IL
             ? new EmailAddress(email.To)
             : new EmailAddress(email.To, email.ToName);
         var message = new EmailMessage(SenderAddress, new EmailRecipients([recipient]), content);
+        message.ReplyTo.Add(new EmailAddress("support@fennecracing.com"));
 
         try
         {
