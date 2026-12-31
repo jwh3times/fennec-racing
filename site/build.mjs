@@ -6,9 +6,20 @@ import kit from "../assets/brand/kit.json" with { type: "json" };
 const assets = [
   "identity/master-dark.svg", "icons/master/favicon.ico", "tokens.css",
   "media/chase.png", "media/relative.png", "media/distribution.svg",
+  "campaign/github-preview.png", "campaign/social.png",
   ...Object.keys(kit.files).filter(name => name.startsWith("fonts/")),
 ];
 
+const origin = "https://fennecracing.com";
+const descriptions = {
+  "index.html": "Compare your weekly lap times with the iRacing field before you race. See live gaps to nearby drivers on track.",
+  "insights.html": "Try a sample lap and see how many drivers you beat with Fennec Insights.",
+  "overlays.html": "See live gaps to nearby drivers in iRacing with Fennec Overlays for Windows.",
+  "download.html": "Find Windows installation instructions and verify your Fennec Overlays download.",
+  "support.html": "Get help with Fennec Racing setup, accounts, privacy and security.",
+  "migration.html": "Keep your layouts and account access when moving to Fennec Racing.",
+  "404.html": "Find help and updated links for Fennec Racing.",
+};
 const pages = {
   "index.html": "Fennec Racing — Insights and Overlays for iRacing",
   "insights.html": "Demo lap — Fennec Insights",
@@ -26,9 +37,12 @@ function buttons(installer, portable) {
   </div>`;
 }
 
-export async function renderPages(reference, directory) {
+export async function renderPages(reference, directory, { candidate = false } = {}) {
+  if (candidate && !reference) throw new Error("A site candidate requires an independent release key");
   const layout = readFileSync(path.join(import.meta.dirname, "layout.html"), "utf8");
   const rendered = new Map();
+  const headers = readFileSync(path.join(import.meta.dirname, "_headers"), "utf8");
+  rendered.set("_headers", candidate ? headers : headers.trimEnd() + "\n  X-Robots-Tag: noindex\n");
   let downloads = "<p>This preview has no verified installer or portable ZIP yet.</p>";
   let actions = "";
   if (reference) {
@@ -52,11 +66,38 @@ export async function renderPages(reference, directory) {
     actions = `<p>Version ${version} · Windows x64</p>
       ${buttons("/download/installer", "/download/portable")}`;
   }
+  const locations = [];
   for (const [name, title] of Object.entries(pages)) {
     const main = readFileSync(path.join(import.meta.dirname, name), "utf8").trim()
       .replace("{{downloads}}", downloads).replace("{{actions}}", actions);
-    rendered.set(name, layout.replace("{{title}}", title).replace("{{main}}", () => main));
+    let discovery = "";
+    if (name !== "404.html") {
+      const url = origin + "/" + (name === "index.html" ? "" : name.slice(0, -5));
+      locations.push(`  <url><loc>${url}</loc></url>`);
+      const overlays = name === "overlays.html" || name === "download.html";
+      const image = overlays ? "social" : "github-preview";
+      const alt = overlays ? "Fennec Overlays showing nearby drivers and gaps on track" : "Fennec Racing tools for iRacing, Insights and Overlays";
+      discovery = `<link rel="canonical" href="${url}">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="${title}">
+  <meta property="og:description" content="${descriptions[name]}">
+  <meta property="og:url" content="${url}">
+  <meta property="og:image" content="${origin}/campaign/${image}.png">
+  <meta property="og:image:alt" content="${alt}">
+  <meta name="twitter:card" content="summary_large_image">`;
+    }
+    const robots = candidate && name !== "404.html" ? "" : '<meta name="robots" content="noindex">';
+    rendered.set(name, layout.replace("{{robots}}", robots)
+      .replace("{{title}}", title).replace("{{description}}", descriptions[name])
+      .replace("{{discovery}}", discovery).replace("{{main}}", () => main));
   }
+  rendered.set("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${locations.join("\n")}
+</urlset>
+`);
+  // Let crawlers see the preview's noindex header. Never announce a preview hostname.
+  rendered.set("robots.txt", `User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`);
   return rendered;
 }
 
@@ -64,11 +105,10 @@ export async function renderPages(reference, directory) {
 // Media is pinned by the archive digest only, outside the hashed brand bundle.
 function checkSite(files) {
   for (const name of assets) {
-    if (!name.startsWith("media/") && !Object.hasOwn(kit.files, name)) {
+    if (!/^(media|campaign)\//.test(name) && !Object.hasOwn(kit.files, name)) {
       throw new Error(`Missing brand asset: ${name}`);
     }
   }
-  readFileSync(path.join(import.meta.dirname, "_headers"));
   const css = readFileSync(path.join(import.meta.dirname, "site.css"), "utf8");
   for (const [name, content] of [...files, ["site.css", css]]) {
     if (!name.endsWith(".html") && name !== "site.css") continue;
@@ -97,9 +137,7 @@ function buildSite(output, files) {
       mkdirSync(path.dirname(target), { recursive: true });
       copyFileSync(path.join(directory, name), target);
     }
-    for (const name of ["site.css", "_headers"]) {
-      copyFileSync(path.join(import.meta.dirname, name), path.join(output, name));
-    }
+    copyFileSync(path.join(import.meta.dirname, "site.css"), path.join(output, "site.css"));
     for (const [name, html] of files) {
       writeFileSync(path.join(output, name), html);
     }
@@ -107,7 +145,10 @@ function buildSite(output, files) {
 }
 
 if (import.meta.main) {
-  const files = await renderPages(process.env.FENNEC_RELEASE_KEY);
+  const args = process.argv.slice(2);
+  if (args.some(arg => !["--check", "--candidate"].includes(arg))) throw new Error("Expected --check or --candidate");
+  const candidate = args.includes("--candidate");
+  const files = await renderPages(process.env.FENNEC_RELEASE_KEY, undefined, { candidate });
   checkSite(files);
-  if (process.argv[2] !== "--check") buildSite(path.join(import.meta.dirname, "public"), files);
+  if (!args.includes("--check")) buildSite(path.join(import.meta.dirname, candidate ? "candidate" : "public"), files);
 }

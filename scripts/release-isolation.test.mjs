@@ -85,6 +85,30 @@ function manifest(version) {
   };
 }
 
+test("site candidate restores signed download pointers without exposing the preview to search", async t => {
+  const { renderPages } = await import("../site/build.mjs");
+  const { root, reference, offer, select } = fixture(t);
+  const candidate = () => renderPages(reference, root, { candidate: true });
+  await assert.rejects(() => renderPages(undefined, root, { candidate: true }), /release key/i);
+  const first = manifest("0.1.0");
+  offer(first);
+  const previous = await candidate();
+  assert.doesNotMatch(previous.get("_headers"), /X-Robots-Tag/i);
+  assert.match(previous.get("_headers"), /Content-Security-Policy/);
+  assert.doesNotMatch(previous.get("index.html"), /noindex/);
+  assert.match(previous.get("404.html"), /noindex/);
+  offer(manifest("0.2.0"));
+  const next = await candidate();
+  assert.match(next.get("_redirects"), /overlays\/v0\.2\.0\//);
+  assert.deepEqual(next.get("index.html"), previous.get("index.html"));
+  assert.equal(select(first.tag).status, 0);
+  assert.deepEqual(await candidate(), previous);
+  const preview = await renderPages(reference, root);
+  assert.match(preview.get("_headers"), /X-Robots-Tag: noindex/);
+  assert.match(preview.get("index.html"), /noindex/);
+  assert.equal(preview.get("_redirects"), previous.get("_redirects"));
+});
+
 test("site renders matching no-script and dynamic downloads only after verification", async t => {
   const { renderPages } = await import("../site/build.mjs");
   const { root, reference, published, offer, select } = fixture(t);

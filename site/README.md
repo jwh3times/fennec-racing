@@ -29,7 +29,8 @@ outside the checkout before rebuilding. Edit `site/layout.html` for shared navig
 and the footer. The other HTML files in `site/` supply each page's main content.
 
 The build verifies the entire ZIP before extraction. It selects the dark signature,
-favicon, tokens, web fonts and notices, plus the chase plate and two synthetic examples.
+favicon, tokens, web fonts and notices, the chase plate, two synthetic examples
+and two campaign cards.
 Keep the generated directory local. Artwork and media redistribution must be cleared
 before publishing. The preview sends `noindex` and has no release API or scripts.
 
@@ -54,6 +55,67 @@ and throwaway keys. Keep the last working preview available while checking the c
    and current public key. Retain the original installer, ZIP and package.
    If selection or building fails, keep serving the last good build. The update
    feed has its own recovery procedure.
+
+## Rehearse a site release and rollback
+
+Keep production publishers disabled in the rehearsal. Use a disposable checkout,
+the approved kit and the signed selection above. Run the two commands below
+from the root with the same independent key.
+
+```sh
+node site/build.mjs --candidate --check
+node site/build.mjs --candidate
+```
+
+The second command requires a fresh `site/candidate/`. Keep it local. This is
+an indexable build for inspection, separate from the `site/public/` preview
+Wrangler serves. The six public pages have HTTPS canonical links. The 404
+keeps its noindex directive and has no canonical URL. The preview also sends
+noindex in HTTP headers. Allow crawlers to read that directive. Never submit
+a preview URL to a search engine.
+
+1. Record the last working site revision, Worker version, domain bindings,
+   release tag and verified file hashes privately. Retain the entire build.
+   Keep the independent key reference and approval history outside the output.
+2. Change only the site revision and rebuild with the same signed release.
+   Compare both download locations and proof files. Restore the prior site
+   revision and rebuild with the same selection. Check the previous content
+   returns. To roll back downloads independently, keep the new site revision,
+   select the earlier signed release and rebuild. Compare the redirects,
+   direct links and checksums together. Never repoint the desktop update feed.
+3. Run `node --test scripts/ci.test.mjs scripts/release-isolation.test.mjs`.
+   The fixtures exercise path selection, failed verification and signed
+   rollback. They cannot verify a hosted build trigger.
+
+## Check an isolated Workers Builds project
+
+Before uploading assets, confirm redistribution rights and restrict preview
+access. Use a separate Worker without live routes, domains, production tokens
+or a production deploy command. Confirm the preview name matches the isolated
+project. Keep the existing Worker and its domain attachments in place.
+
+- Use the repository root, Node 26 and the preview build above. Supply verified
+  inputs through the isolated build environment. Stop if any required input is
+  missing. Do not include the private companion or archive in published assets.
+- Include `site/**`, `assets/brand/**`, `scripts/brand.mjs`,
+  `scripts/rehearsal.mjs` and `products/overlays/packaging/packages.mjs` in
+  watch paths. Exclude Markdown. Confirm a site edit starts a preview and a
+  docs-only or unrelated product edit does not. Check actual build history.
+- Exercise the previous and candidate revisions on the isolated Worker.
+  Verify the rollback using HTTP, then compare live domain bindings and
+  deployment IDs with the baseline. Record evidence privately.
+- Verify valid TLS for the apex and www hostnames. Rehearse a host redirect
+  at the zone level from www to the HTTPS apex. Preserve public paths and
+  query strings. Check for a single hop and avoid forwarding account tokens.
+  [Static asset redirects](https://developers.cloudflare.com/workers/static-assets/redirects/)
+  cannot implement a domain-level redirect.
+- Fetch `/robots.txt`, `/sitemap.xml`, the favicon and both Open Graph images.
+  Check the suite card at 1280 × 640 and the Overlays card at 1200 × 630.
+  Inspect the square and story cuts in the kit at 1080 × 1080 and 1080 × 1920.
+  Check that logos, headings and example data remain visible at placement size.
+  Verify ownership and retained verification records in the webmaster dashboards.
+  Only after publication, confirm the canonical pages are indexable, submit
+  the apex sitemap and inspect the selected canonical URLs.
 
 ## Check the preview
 

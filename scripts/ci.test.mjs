@@ -40,6 +40,15 @@ test("routing selects affected jobs from NUL-delimited Git paths", () => {
   }
 });
 
+test("site routing includes the signed download inputs and skips unrelated product edits", () => {
+  for (const file of ["scripts/rehearsal.mjs", "products/overlays/packaging/packages.mjs",
+    "site/wrangler.jsonc", "site/_headers", "assets/brand/kit.json", "scripts/brand.mjs"]) {
+    const result = ci("plan", file + "\0");
+    assert.match(result.stdout, /^site=true$/m, file);
+  }
+  assert.match(ci("plan", "site/README.md\0products/overlays/Cargo.toml\0").stdout, /^site=false$/m);
+});
+
 test("brand routing honors declared outputs and rejects unknown consumers", t => {
   const cwd = mkdtempSync(path.join(tmpdir(), "ci-brand-"));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
@@ -52,6 +61,26 @@ test("brand routing honors declared outputs and rejects unknown consumers", t =>
   }
   assert.match(plan(["insights", "site"]).stdout, /insights=true/);
   for (const invalid of [undefined, [], ["unknown"]]) assert.equal(plan(invalid).status, 1);
+});
+
+test("site discovery uses only public page URLs and keeps previews out of search", async () => {
+  const { renderPages } = await import("../site/build.mjs");
+  const files = await renderPages();
+  const origin = "https://fennecracing.com";
+  const paths = ["/", "/insights", "/overlays", "/download", "/support", "/migration"];
+  assert.deepEqual(Array.from(files.get("sitemap.xml").matchAll(/<loc>(.*?)<\/loc>/g), m => m[1]),
+    paths.map(route => origin + route));
+  assert.match(files.get("robots.txt"), /^User-agent: \*\nAllow: \/\nSitemap: https:\/\/fennecracing\.com\/sitemap\.xml\n$/);
+  for (const route of paths) {
+    const html = files.get(route === "/" ? "index.html" : route.slice(1) + ".html");
+    assert.ok(html.includes(`<link rel="canonical" href="${origin}${route}">`));
+    assert.ok(html.includes(`<meta property="og:url" content="${origin}${route}">`));
+    const card = ["/overlays", "/download"].includes(route) ? "social" : "github-preview";
+    assert.ok(html.includes(`<meta property="og:image" content="${origin}/campaign/${card}.png">`));
+    assert.match(html, /name="robots" content="noindex"/);
+  }
+  assert.doesNotMatch(files.get("404.html"), /canonical|og:url/);
+  assert.match(files.get("404.html"), /noindex/);
 });
 
 test("site check validates local links without the private kit or public output", t => {
