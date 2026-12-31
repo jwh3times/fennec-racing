@@ -175,14 +175,17 @@ forward-only cutover, expiry/dependency checks and limits on backup/log-retentio
 
 ### 7. Run the ingestion worker (optional)
 
-This source workflow is outside the migration rehearsal. Leave ingestion disabled
-for all synthetic checks.
+For migration rehearsals, keep the scheduled worker paused. Use the
+[isolated ingestion check](IMPORT.md#isolated-ingestion-check) to run the
+active-season filter once on synthetic data without credentials.
+
+The following command starts the scheduled worker outside the rehearsal.
 
 ```bash
 dotnet run --project src/Fennec.Insights.Ingestion
 ```
 
-The worker needs all four `IRACING_*` settings to start. Real acquisition is currently closed, so
+The scheduled worker needs all four `IRACING_*` settings to start. Real acquisition is currently closed, so
 each run stops before its first iRacing call and persists nothing (see `src/AGENTS.md`, "iRacing
 data ingestion"). Use the Seeder for local data.
 

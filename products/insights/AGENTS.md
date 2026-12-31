@@ -12,7 +12,8 @@ agent setup, policy and release settings. See the [import record](IMPORT.md).
 Check iRacing field shapes against the pinned SDK and approved documentation.
 Avoid inferring wire formats from demos. Keep live data, identities and credentials
 out of this checkout. Use synthetic catalogs and the local PostgreSQL and Azurite
-test fixtures. Avoid running ingestion or using cloud targets during rehearsal.
+test fixtures. Keep scheduled ingestion paused and avoid cloud targets during rehearsal.
+Use the [isolated ingestion check](IMPORT.md#isolated-ingestion-check) for the worker.
 
 ## Commands
 
