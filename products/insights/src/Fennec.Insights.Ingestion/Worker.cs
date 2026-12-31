@@ -43,6 +43,9 @@ public sealed class Worker(
     private static Task<T> FetchAsync<T>(DriverOperatingCollection collection, string catalog, string collectionScope, Func<Task<T>> fetch, CancellationToken ct) =>
         collection.CollectAsync(new(catalog, collectionScope, OperatingWork.BackgroundCollection, DataProvenance.Real, null, OperatingAudience.Visitor), _ => fetch(), ct);
 
+    internal static List<SeasonSeries> ActiveSeasons(IEnumerable<SeasonSeries> seasons) =>
+        seasons.Where(s => s.Active).ToList();
+
     private async Task RunAsync(CancellationToken ct)
     {
         using var scope = scopeFactory.CreateScope();
@@ -55,7 +58,7 @@ public sealed class Worker(
 
         // Step 1 — Fetch all active seasons (includes per-week schedule/track info).
         var seasonsResponse = await FetchAsync(collection, "seasons", "active-seasons", () => client.GetSeasonsAsync(includeSeries: true, ct), ct);
-        var activeSeries = seasonsResponse.Data.Where(s => s.Active).ToList();
+        var activeSeries = ActiveSeasons(seasonsResponse.Data);
         logger.LogDebug("Found {Count} active series", activeSeries.Count);
 
         // Step 1b — Refresh the full car/track catalog (specs + assets) for the catalog explorer.
