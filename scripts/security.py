@@ -112,6 +112,15 @@ def automation(config):
     for name, job in config["jobs"].items():
         permissions = job.get("permissions", config.get("permissions", {}))
         environment = job.get("environment")
+        if name == "deploy-insights" or environment == "insights-rehearsal":
+            if (name != "deploy-insights" or environment != "insights-rehearsal"
+                    or triggers != {"push": {"branches": ["main"]}}
+                    or job.get("if") != "github.ref == 'refs/heads/main'"
+                    or job.get("needs") != "validate-insights"
+                    or permissions != {"contents": "read", "id-token": "write"}
+                    or "secrets" in json.dumps(job).lower()):
+                raise ValueError("Invalid Insights deployment boundary")
+            continue
         writable = permissions == "write-all" or (
             isinstance(permissions, dict) and "write" in permissions.values())
         if environment is None and not writable and "secrets" not in json.dumps(job).lower():

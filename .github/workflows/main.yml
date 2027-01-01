@@ -9,11 +9,18 @@ permissions:
 jobs:
   verify:
     name: Verify merged repository
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+      sha: ${{ steps.release.outputs.sha }}
+    permissions:
+      contents: read
+      pull-requests: read
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
@@ -32,3 +39,58 @@ jobs:
           node scripts/lint-agent-neutrality.mjs
           node scripts/check-docs.mjs
       - run: node --test "scripts/*.test.mjs"
+      - name: Select the Insights release at this merge
+        id: release
+        if: vars.INSIGHTS_REHEARSAL_ENABLED == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release.mjs insights >> "$GITHUB_OUTPUT"
+
+  validate-insights:
+    needs: verify
+    if: needs.verify.outputs.version != ''
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ needs.verify.outputs.version }}
+      sha: ${{ needs.verify.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - run: npm ci
+        working-directory: products/insights/web
+      - run: node scripts/product.mjs validate insights
+      - run: node scripts/product.mjs test insights
+
+  deploy-insights:
+    needs: validate-insights
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: insights-rehearsal
+    concurrency:
+      group: insights-rehearsal
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Verify identity and rehearse deployment
+        env:
+          RELEASE_SHA: ${{ needs.validate-insights.outputs.sha }}
+          RELEASE_VERSION: ${{ needs.validate-insights.outputs.version }}
+        run: node scripts/deploy-insights.mjs

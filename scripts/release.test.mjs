@@ -39,6 +39,20 @@ function fixture(t) {
   return { cwd, git, commit, base, run, plan };
 }
 
+test("deployment selects only the current Insights merge and preserves its ledger version", t => {
+  const { base, run, commit } = fixture(t);
+  const select = () => {
+    const result = run("insights", base);
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout.trim();
+  };
+  commit({ [insights + "/api.cs"]: "first", [insights + "/changelog.d/a.md"]: note("API") });
+  commit({ [overlays + "/app.rs"]: "only", [overlays + "/changelog.d/b.md"]: note("App") });
+  assert.equal(select(), "");
+  const sha = commit({ [insights + "/api.cs"]: "second", [insights + "/changelog.d/c.md"]: note("Update") });
+  assert.equal(select(), "version=0.1.1\nsha=" + sha);
+});
+
 test("Compose fallback covers only the verified Insights manifest", t => {
   const { base, commit, run, plan } = fixture(t);
   const file = insights + "/docker-compose.yml";

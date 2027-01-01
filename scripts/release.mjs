@@ -50,7 +50,7 @@ function entries(git, parent, sha, dependency) {
       return categories;
     });
     if (!parsed.length) {
-      if (!dependency || consumers.includes(product) || !sources.every(dependencyManifest)) {
+      if (consumers.includes(product) || !sources.every(dependencyManifest) || !dependency()) {
         throw new Error(product + " needs a fragment");
       }
       const title = prTitleEntry(git("log", "-1", "--format=%B", sha));
@@ -84,7 +84,7 @@ function history(git, base, isDependency, head = "HEAD") {
   const releases = [];
   for (let i = end - 1; i >= 0; i--) {
     const sha = commits[i];
-    const changes = entries(git, commits[i + 1], sha, isDependency(sha));
+    const changes = entries(git, commits[i + 1], sha, () => isDependency(sha));
     for (const [product, { categories, line }] of changes) {
       const version = nextVersion(releases, product, line);
       const date = git("log", "-1", "--format=%cs", sha);
@@ -136,22 +136,34 @@ export async function publish(cwd, base, dependencies, publishers) {
   }
 }
 
+// Only ask GitHub when the coordinator needs the dependency-only exception.
+function mergedByDependabot(sha) {
+  const pulls = JSON.parse(execFileSync("gh", ["api",
+    "repos/jwh3times/fennec-racing/commits/" + sha + "/pulls"], { encoding: "utf8" }));
+  return pulls.some(pr => pr.merged_at && pr.merge_commit_sha === sha &&
+    pr.base.ref === "main" && pr.user.login === "dependabot[bot]");
+}
+
 if (import.meta.main) {
   const git = repository(process.cwd());
   const [command, base = baseline, ...args] = process.argv.slice(2);
   if (command === "check") {
     const [head, author, start = baseline] = args;
-    const candidate = entries(git, git("merge-base", base, head), head, author === "dependabot[bot]");
+    const candidate = entries(git, git("merge-base", base, head), head, () => author === "dependabot[bot]");
     // Only reconstruct lines here. Publication independently verifies the dependency list.
     for (const [product, { line }] of candidate) {
       if (line === undefined) continue;
       const prior = history(git, start, () => true, base);
       nextVersion(prior, product, line);
     }
+  } else if (command === "insights") {
+    const head = git("rev-parse", "HEAD");
+    const release = history(git, base, mergedByDependabot).find(r => r.sha === head && r.product === "insights");
+    if (release) console.log("version=" + release.version + "\nsha=" + head);
   } else if (command === "plan") {
     console.log(JSON.stringify(history(git, base, sha => args.includes(sha))));
   } else if (command === "publish") {
     const [adapter, ...dependencies] = args;
     await publish(process.cwd(), base, dependencies, await import(pathToFileURL(adapter)));
-  } else throw new Error("Expected check, plan or publish");
+  } else throw new Error("Expected check, insights, plan or publish");
 }
