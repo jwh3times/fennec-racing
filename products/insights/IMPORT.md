@@ -179,6 +179,22 @@ Dependency updates are not listed.
   still need their original identities. See the [suite audit](../../CONTRIBUTING.md#checking-legacy-identifiers)
   before accepting differences on refresh.
 
+## Isolated ingestion check
+
+For [suite issue #54](https://github.com/jwh3times/fennec-racing/issues/54),
+build from `products/insights/` and run the local image once without networking.
+
+```sh
+docker build -f ingestion.Dockerfile -t fennec-insights-ingestion:fixture-54-local .
+docker run --rm --network none --read-only fennec-insights-ingestion:fixture-54-local --fixture
+```
+
+Expect `Synthetic active seasons: 501,503` and exit 0. The command shares the
+worker's active-season filter and skips the scheduler, database, vault and
+iRacing client. Extra arguments or live worker settings cause exit 2.
+Keep the scheduled worker paused. This check covers neither persistence nor
+permission to collect Real data.
+
 ## Verify independently
 
 Use an isolated checkout with no Overlays directory. For a staged import,

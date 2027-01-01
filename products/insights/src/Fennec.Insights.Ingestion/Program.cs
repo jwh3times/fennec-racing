@@ -6,6 +6,30 @@ using Fennec.Insights.Ingestion;
 using Aydsko.iRacingData;
 using Microsoft.EntityFrameworkCore;
 
+// Never let a mixed fixture invocation fall through to the scheduled worker.
+if (args.Any(arg => arg.StartsWith("--fixture", StringComparison.OrdinalIgnoreCase)))
+{
+    var configuration = Host.CreateApplicationBuilder(Array.Empty<string>()).Configuration;
+    string[] excluded = [
+        "AZURE_KEY_VAULT_URL", "DATABASE_CONNECTION_STRING", "INGESTION_INTERVAL_MINUTES",
+        "APPLICATIONINSIGHTS_CONNECTION_STRING", "ACS_CONNECTION_STRING",
+        "IRACING_USERNAME", "IRACING_PASSWORD", "IRACING_CLIENT_ID", "IRACING_CLIENT_SECRET",
+    ];
+    if (args is not ["--fixture"] || excluded.Any(key => configuration[key] != null))
+    {
+        Console.Error.WriteLine("Run --fixture alone without live configuration.");
+        return 2;
+    }
+
+    var active = Worker.ActiveSeasons([
+        new() { SeasonId = 501, Active = true },
+        new() { SeasonId = 502, Active = false },
+        new() { SeasonId = 503, Active = true },
+    ]);
+    Console.WriteLine($"Synthetic active seasons: {string.Join(",", active.Select(s => s.SeasonId))}");
+    return 0;
+}
+
 var builder = Host.CreateApplicationBuilder(args);
 EvidenceOperationalLogging.Configure(builder.Logging);
 builder.Services.AddSingleton<Fennec.Insights.Core.IEvidencePurposeIssuer, Fennec.Insights.Core.UnavailableEvidencePurposeIssuer>();
@@ -54,6 +78,7 @@ builder.Services.AddHostedService<Worker>();
 
 var host = builder.Build();
 host.Run();
+return 0;
 
 // Key Vault secret names use hyphens (e.g. IRACING-USERNAME); this maps them
 // back to the underscore-style keys the rest of the app expects.
