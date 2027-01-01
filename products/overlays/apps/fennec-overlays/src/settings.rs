@@ -246,14 +246,22 @@ mod tests {
     const LAYOUT_V1: &str = include_str!("../fixtures/layout-v1.toml");
     const THEME_V1: &str = include_str!("../fixtures/theme-v1.toml");
 
-    fn scratch(test: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!(
-            "fennec-overlays-settings-{test}-{}",
-            std::process::id()
-        ));
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(&dir).unwrap();
-        dir
+    #[test]
+    fn settings_scratch_folders_are_removed_independently() {
+        let first = scratch("parallel");
+        let file = AsRef::<Path>::as_ref(&first).join("owned");
+        fs::write(&file, "one").unwrap();
+        let second = scratch("parallel");
+        let other = AsRef::<Path>::as_ref(&second).to_owned();
+        drop(second);
+        assert!(!other.exists());
+        assert!(file.exists());
+        drop(first);
+        assert!(!file.parent().unwrap().exists());
+    }
+
+    fn scratch(test: &str) -> tempfile::TempDir {
+        tempfile::TempDir::with_prefix(format!("fennec-overlays-settings-{test}-")).unwrap()
     }
 
     /// A setting holding a number, "default" being 0.
@@ -264,17 +272,17 @@ mod tests {
     #[test]
     fn a_missing_settings_file_is_written_from_the_default_and_then_kept() {
         let dir = scratch("first-run");
-        let path = file(&dir, "theme.toml", "default\n").unwrap();
+        let path = file(dir.path(), "theme.toml", "default\n").unwrap();
         assert_eq!(fs::read_to_string(&path).unwrap(), "default\n");
         fs::write(&path, "the driver's own\n").unwrap();
-        file(&dir, "theme.toml", "default\n").unwrap();
+        file(dir.path(), "theme.toml", "default\n").unwrap();
         assert_eq!(fs::read_to_string(&path).unwrap(), "the driver's own\n");
     }
 
     #[test]
     fn a_broken_file_keeps_the_last_good_value_until_it_is_fixed() {
         let dir = scratch("last-good");
-        let path = dir.join("number.txt");
+        let path = dir.path().join("number.txt");
         let mut setting = number(Some(path.clone()));
         fs::write(&path, "1").unwrap();
         assert_eq!(setting.load(), Some(1));
@@ -306,7 +314,7 @@ mod tests {
     #[test]
     fn a_file_is_read_again_only_once_it_has_changed() {
         let dir = scratch("unchanged");
-        let path = dir.join("number.txt");
+        let path = dir.path().join("number.txt");
         fs::write(&path, "1").unwrap();
         let mut setting = counted(path.clone());
         assert_eq!(setting.load(), Some(1));
@@ -331,7 +339,7 @@ mod tests {
     #[test]
     fn with_no_good_file_ever_read_the_default_is_used_once() {
         let dir = scratch("default");
-        let path = dir.join("number.txt");
+        let path = dir.path().join("number.txt");
         fs::write(&path, "one").unwrap();
         let mut setting = number(Some(path.clone()));
         assert_eq!(setting.load(), Some(0), "broken at start: the default");
@@ -344,7 +352,7 @@ mod tests {
     #[test]
     fn a_settings_error_names_the_file_and_says_why_once() {
         let dir = scratch("message");
-        let path = dir.join(theme::FILE);
+        let path = dir.path().join(theme::FILE);
         fs::write(&path, "version = 1\nfamily = \n").unwrap();
         let e = read(&path, |text| Ok(theme::parse(text)?)).unwrap_err();
         let message = format!("{e:#}");
@@ -361,11 +369,16 @@ mod tests {
 
     /// A settings folder a driver already has. Writable files show a write to
     /// them; read-only ones show that reading them doesn't depend on one.
-    fn existing_folder(test: &str, layout: &str, theme: &str, read_only: bool) -> PathBuf {
+    fn existing_folder(
+        test: &str,
+        layout: &str,
+        theme: &str,
+        read_only: bool,
+    ) -> tempfile::TempDir {
         let dir = scratch(test);
         for (name, text) in [(layout::FILE, layout), (theme::FILE, theme)] {
-            fs::write(dir.join(name), text).unwrap();
-            set_read_only(&dir.join(name), read_only);
+            fs::write(dir.path().join(name), text).unwrap();
+            set_read_only(&dir.path().join(name), read_only);
         }
         dir
     }
@@ -376,14 +389,13 @@ mod tests {
         fs::set_permissions(path, permissions).unwrap();
     }
 
-    /// Checks the files still hold `layout` and `theme`, and removes them.
+    /// Checks the files still hold `layout` and `theme`, and restores write access.
     fn assert_unchanged(dir: &Path, layout: &str, theme: &str) {
         for (name, text) in [(layout::FILE, layout), (theme::FILE, theme)] {
             let path = dir.join(name);
             assert_eq!(fs::read_to_string(&path).unwrap(), text, "{name} changed");
             set_read_only(&path, false); // Windows won't delete a read-only file.
         }
-        let _ = fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -405,8 +417,8 @@ mod tests {
             };
             let (layout_text, theme_text) = (ending(LAYOUT_V1), ending(THEME_V1));
             let dir = existing_folder(test, &layout_text, &theme_text, read_only);
-            let layout_path = file(&dir, layout::FILE, layout::DEFAULT).unwrap();
-            let theme_path = file(&dir, theme::FILE, theme::DEFAULT).unwrap();
+            let layout_path = file(dir.path(), layout::FILE, layout::DEFAULT).unwrap();
+            let theme_path = file(dir.path(), theme::FILE, theme::DEFAULT).unwrap();
 
             assert_eq!(
                 layout(Some(layout_path)).load(),
@@ -490,7 +502,7 @@ mod tests {
                     },
                 })
             );
-            assert_unchanged(&dir, &layout_text, &theme_text);
+            assert_unchanged(dir.path(), &layout_text, &theme_text);
         }
     }
 
@@ -514,8 +526,8 @@ mod tests {
                 broken[1],
                 read_only,
             );
-            let layout_path = file(&dir, layout::FILE, layout::DEFAULT).unwrap();
-            let theme_path = file(&dir, theme::FILE, theme::DEFAULT).unwrap();
+            let layout_path = file(dir.path(), layout::FILE, layout::DEFAULT).unwrap();
+            let theme_path = file(dir.path(), theme::FILE, theme::DEFAULT).unwrap();
             assert_eq!(
                 layout(Some(layout_path)).load(),
                 Some(layout::parse(layout::DEFAULT).unwrap()),
@@ -526,14 +538,14 @@ mod tests {
                 Some(Style::default()),
                 "{test}"
             );
-            assert_unchanged(&dir, broken[0], broken[1]);
+            assert_unchanged(dir.path(), broken[0], broken[1]);
         }
     }
 
     #[test]
     fn automatic_updates_are_off_whenever_their_file_cannot_be_read() {
         let dir = scratch("updates");
-        let path = file(&dir, updates::FILE, updates::DEFAULT).unwrap();
+        let path = file(dir.path(), updates::FILE, updates::DEFAULT).unwrap();
         assert!(automatic_updates(Some(&path)));
         // As when the driver mistypes "false" while the app runs.
         fs::write(&path, "version = 1\nautomatic = flase\n").unwrap();
@@ -544,7 +556,7 @@ mod tests {
     #[test]
     fn a_broken_layout_keeps_the_last_good_one() {
         let dir = scratch("layout");
-        let path = file(&dir, layout::FILE, layout::DEFAULT).unwrap();
+        let path = file(dir.path(), layout::FILE, layout::DEFAULT).unwrap();
         let mut setting = layout(Some(path.clone()));
         let shipped = layout::parse(layout::DEFAULT).unwrap();
         assert_eq!(setting.load(), Some(shipped));
@@ -568,7 +580,7 @@ mod tests {
     #[test]
     fn a_broken_theme_keeps_the_last_good_one_and_with_none_the_default_is_used() {
         let dir = scratch("theme");
-        let path = dir.join(theme::FILE);
+        let path = dir.path().join(theme::FILE);
         fs::write(&path, "version = 1\n").unwrap();
         let mut setting = theme(Some(path.clone()));
         assert_eq!(
@@ -591,7 +603,7 @@ mod tests {
             "an unknown version: the last good one stays"
         );
 
-        let mut setting = theme(Some(dir.join("missing.toml")));
+        let mut setting = theme(Some(dir.path().join("missing.toml")));
         assert_eq!(
             setting.load(),
             Some(Style::default()),

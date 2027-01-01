@@ -51,12 +51,14 @@ fn hand_over(pc: &Pc, options: &[&str]) -> u32 {
 fn let_it_install(pc: &Pc) -> (String, String) {
     fs::write(pc.folder.join("go"), b"").unwrap();
     let report = pc.wait_for_log();
+    wait_for_the_updater(pc);
     let (arguments, bytes) = report.split_once('\n').unwrap();
     (arguments.to_owned(), bytes.to_owned())
 }
 
-/// Waits for the updater to end, which is when it lets go of the package.
+/// The executable and the staged package must both be free before reuse.
 fn wait_for_the_updater(pc: &Pc) {
+    fennec_update::testing::wait_for_updater(&pc.install());
     let staged = pc.staging().join(package("0.2.0"));
     for _ in 0..600 {
         if OpenOptions::new().write(true).open(&staged).is_ok() {
@@ -65,6 +67,22 @@ fn wait_for_the_updater(pc: &Pc) {
         std::thread::sleep(Duration::from_millis(50));
     }
     panic!("the updater still holds the package");
+}
+
+#[test]
+fn cleanup_waits_for_the_running_updater() {
+    let pc = pc("cleanup");
+    hand_over(&pc, &[]);
+    let folder = pc.folder.clone();
+    // Hold the package open across teardown, even on a fast machine.
+    let go = folder.join("go");
+    let release = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(150));
+        fs::write(go, b"").unwrap();
+    });
+    drop(pc);
+    release.join().unwrap();
+    assert!(!folder.exists(), "the updater folder survived teardown");
 }
 
 /// After the app has exited and before the updater opens the package, nothing
@@ -229,7 +247,6 @@ fn a_version_that_did_not_install_in_one_folder_is_tried_in_another() {
     let pc = pc("two-copies");
     hand_over(&pc, &["--restart"]);
     let_it_install(&pc);
-    wait_for_the_updater(&pc);
     let other = pc.folder.join("other-copy");
     fs::create_dir(&other).unwrap();
 

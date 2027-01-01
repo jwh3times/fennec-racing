@@ -152,7 +152,13 @@ impl Pc {
 
 impl Drop for Pc {
     fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.folder);
+        #[cfg(windows)]
+        fennec_update::testing::wait_for_updater(&self.install());
+        if let Err(error) = fs::remove_dir_all(&self.folder)
+            && !std::thread::panicking()
+        {
+            panic!("cannot remove {}: {error}", self.folder.display());
+        }
     }
 }
 
