@@ -64,6 +64,9 @@ Use a disposable environment to install the parser with `python -m pip install P
   defaults, repository auto-merge setting and scanning evidence as shown by the plan.
   Run `python -B scripts/security.py verify <release-app-id> <snapshot.json>`.
   Investigate any mismatch. Comparing a plan to itself proves nothing about GitHub.
+  The plan covers production, release and signing. Check the optional
+  [Insights rehearsal environment](docs/agents/releases.md#isolated-insights-deployment)
+  separately before enabling it.
 
 ## Live verification at cutover
 

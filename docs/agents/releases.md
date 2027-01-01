@@ -57,9 +57,10 @@ the effective restrictions independently, then set the repository variable
 `INSIGHTS_REHEARSAL_ENABLED` to `true`. Remove it to stop selection on future
 pushes. Cancel or drain pending runs separately.
 
-After repository verification, the coordinator reconstructs the ledger from
-full history, checking dependency exceptions against merged PRs. Only an
-Insights release at the pushed SHA triggers native validation and tests.
+After repository verification, `node scripts/release.mjs insights` reconstructs
+the ledger from full history, checking dependency exceptions against merged
+PRs. It prints `version` and `sha` only for an Insights release at HEAD.
+Empty output skips native validation, tests and deployment in this workflow.
 Only the following serialized deployment job can request an ID token. It
 checks GitHub's signature, validity window, issuer, Azure exchange audience,
 immutable environment subject, owner and repository IDs, workflow, event,
@@ -74,10 +75,10 @@ the same tracked inputs and disposable target without requesting OIDC.
 An Overlays-only merge produces no deployment. Each transfer removes the
 outgoing publisher's authority before stopping the API and draining the
 worker slot. One process controls both permissions in this disposable
-target. The API must
-return Healthy from `/ready` against disposable PostgreSQL 18 before the
-single offline worker may run. Both owners use the same binaries. The
-fixture proves scheduling order only and never writes ingestion data.
+target. The API must return `Healthy` from `/ready` against disposable
+PostgreSQL 18 before the single offline worker may run. Both owners use
+the same binaries. The fixture proves scheduling order only and never
+writes ingestion data.
 
 ### Production handover and reversal
 

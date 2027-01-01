@@ -16,7 +16,10 @@ Unified CI requirements apply throughout the run.
 
 After each push to `main`, [Main verification](../../.github/workflows/main.yml)
 checks repository controls, agent settings, documentation and script tests on
-the merged commit. Wait for it to pass before starting the next ticket.
+the merged commit. When the [Insights rehearsal](releases.md#isolated-insights-deployment)
+is enabled and the commit qualifies, the workflow also validates and tests
+Insights, then runs the disposable deployment. Wait for the whole workflow
+to pass before starting the next ticket.
 
 ## Dependency pull requests
 
