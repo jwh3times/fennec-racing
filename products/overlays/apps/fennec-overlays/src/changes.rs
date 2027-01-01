@@ -66,21 +66,29 @@ impl Changes {
 mod tests {
     use super::*;
 
-    fn scratch(test: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!(
-            "fennec-overlays-changes-{test}-{}",
-            std::process::id()
-        ));
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(&dir).unwrap();
-        dir
+    #[test]
+    fn changes_scratch_folders_are_removed_independently() {
+        let first = scratch("parallel");
+        let file = AsRef::<Path>::as_ref(&first).join("owned");
+        fs::write(&file, "one").unwrap();
+        let second = scratch("parallel");
+        let other = AsRef::<Path>::as_ref(&second).to_owned();
+        drop(second);
+        assert!(!other.exists());
+        assert!(file.exists());
+        drop(first);
+        assert!(!file.parent().unwrap().exists());
+    }
+
+    fn scratch(test: &str) -> tempfile::TempDir {
+        tempfile::TempDir::with_prefix(format!("fennec-overlays-changes-{test}-")).unwrap()
     }
 
     #[test]
     fn a_change_is_reported_once_the_file_has_settled() {
         let dir = scratch("settled");
-        let a = dir.join("a.toml");
-        let b = dir.join("b.toml");
+        let a = dir.path().join("a.toml");
+        let b = dir.path().join("b.toml");
         fs::write(&a, "1").unwrap();
         fs::write(&b, "1").unwrap();
         let mut changes = Changes::new([a.clone(), b.clone()]);
@@ -109,7 +117,7 @@ mod tests {
     #[test]
     fn a_change_and_back_before_it_settles_is_no_change() {
         let dir = scratch("back");
-        let a = dir.join("a.toml");
+        let a = dir.path().join("a.toml");
         fs::write(&a, "1").unwrap();
         let mut changes = Changes::new([a.clone()]);
         let before = stamp(&a);

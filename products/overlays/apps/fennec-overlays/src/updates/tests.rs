@@ -24,6 +24,12 @@ struct Pc {
     automatic: bool,
 }
 
+impl Drop for Pc {
+    fn drop(&mut self) {
+        fennec_update::testing::wait_for_updater(&self.folder.path().join("install"));
+    }
+}
+
 /// The app, running on a [`Pc`].
 struct App {
     sim: Arc<Sim>,
@@ -185,6 +191,18 @@ fn assert_told(events: &[Event], expected: &str) {
         [Event::Notify(text)] => assert!(text.contains(expected), "{text}"),
         other => panic!("{other:?}"),
     }
+}
+
+#[test]
+fn a_restart_leaves_no_updater_folder() {
+    let pc = Pc::with_update_waiting();
+    let folder = pc.folder.path().to_owned();
+    assert_eq!(pc.run(&mut pc.start()), restart("0.2.0"));
+    drop(pc);
+    assert!(
+        !folder.exists(),
+        "the stand-in updater outlived its fixture"
+    );
 }
 
 #[test]

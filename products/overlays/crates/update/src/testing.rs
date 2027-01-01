@@ -25,6 +25,26 @@ mod server;
 
 pub use server::{Manner, Server};
 
+/// Windows denies write access while the stand-in updater is running.
+/// Wait before removing its working directory, even after it wrote its log.
+#[cfg(windows)]
+pub fn wait_for_updater(install: &Path) {
+    let exe = install.join("Update.exe");
+    let deadline = std::time::Instant::now() + Duration::from_secs(30);
+    while let Err(error) = fs::OpenOptions::new().write(true).open(&exe) {
+        if error.kind() == std::io::ErrorKind::NotFound {
+            return;
+        }
+        if std::time::Instant::now() >= deadline {
+            if !std::thread::panicking() {
+                panic!("updater still locked at {}: {error}", exe.display());
+            }
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
 /// How long metadata lasts unless a test says otherwise.
 const FRESH: Duration = Duration::from_secs(24 * 60 * 60);
 
