@@ -46,6 +46,61 @@ its tags. The default baseline is the unified gate merge after planning and both
 A published Overlays release is a prerelease. Installed copies are offered it only after the
 maintainer [promotes those same files](../../products/overlays/docs/promoting-a-release.md).
 
+## Isolated Insights deployment
+
+The [main workflow](../../.github/workflows/main.yml) can run a disposable
+deployment on a GitHub-hosted runner. It never pushes tags, connects to Azure
+or starts scheduled ingestion. Before enabling it, create an empty
+`insights-rehearsal` environment with only the **branch** main allowed and
+admin bypass disabled. Keep it free of secrets and production trust. Verify
+the effective restrictions independently, then set the repository variable
+`INSIGHTS_REHEARSAL_ENABLED` to `true`. Remove it to stop selection on future
+pushes. Cancel or drain pending runs separately.
+
+After repository verification, `node scripts/release.mjs insights` reconstructs
+the ledger from full history, checking dependency exceptions against merged
+PRs. It prints `version` and `sha` only for an Insights release at HEAD.
+Empty output skips native validation, tests and deployment in this workflow.
+Only the following serialized deployment job can request an ID token. It
+checks GitHub's signature, validity window, issuer, Azure exchange audience,
+immutable environment subject, owner and repository IDs, workflow, event,
+main ref and revision. Inspect the run summary for version, SHA, image IDs
+and ownership sequence. The deployment group queues up to 100 pending jobs.
+Rerun a failed or canceled rehearsal at its exact
+revision if evidence is missing. This target has no persistent deployment.
+
+Locally, on a qualifying merge with full history, authenticated GitHub CLI
+and Linux Docker, run `node scripts/deploy-insights.mjs --local`. This uses
+the same tracked inputs and disposable target without requesting OIDC.
+An Overlays-only merge produces no deployment. Each transfer removes the
+outgoing publisher's authority before stopping the API and draining the
+worker slot. One process controls both permissions in this disposable
+target. The API must return `Healthy` from `/ready` against disposable
+PostgreSQL 18 before the single offline worker may run. Both owners use
+the same binaries. The fixture proves scheduling order only and never
+writes ingestion data.
+
+### Production handover and reversal
+
+Keep the original repository authoritative until separate approval. Before
+handover, record the current images, deployment configuration, restore point,
+journal position and rollback compatibility privately. Verify the actual
+production token claims and Azure federation, permissions and denial from
+other environments independently as described in [security](../../SECURITY.md).
+
+1. Disable the outgoing publisher and revoke its deployment access. Drain
+   queued and in-flight releases. Pause its worker trigger, wait for active
+   runs to finish and verify no writer retains access. Stop on ambiguity.
+2. Grant only the incoming publisher access to its intended target. Deploy
+   the validated version and SHA, compare running image digests and require
+   readiness. Verify catalog, demo, account and privacy behavior before
+   authorizing one writer. Observe ingestion and errors for at least 30
+   healthy minutes before proceeding.
+3. On failure keep ingestion paused. With recovery approval, repeat step 1
+   against the replacement **before** restoring original access. Restore
+   compatible images and routing against current data, preserving newer
+   writes, withdrawals and deletions. Repeat step 2 and record the outcome.
+
 ## Rehearse isolation and recovery
 
 Run `node --test scripts/release-isolation.test.mjs` from the suite root with Node 26,

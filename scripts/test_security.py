@@ -143,6 +143,26 @@ class Controls(unittest.TestCase):
             with self.subTest(job=job), self.assertRaises(ValueError):
                 security.workflow(changed)
 
+    def test_insights_deployment(self):
+        config = security.load(".github/workflows/main.yml")
+        security.automation(config)
+        jobs = config["jobs"]
+        deploy = jobs["deploy-insights"]
+        self.assertEqual(deploy["needs"], "validate-insights")
+        self.assertEqual(deploy["concurrency"], {"group": "insights-rehearsal", "queue": "max"})
+        self.assertEqual(config["on"], {"push": {"branches": ["main"]}})
+        self.assertEqual(jobs["validate-insights"]["needs"], "verify")
+        self.assertIn("needs.verify.outputs.version != ''", jobs["validate-insights"]["if"])
+        for job in ("verify", "validate-insights"):
+            self.assertNotIn("id-token", jobs[job].get("permissions", config["permissions"]))
+        for field, value in [("environment", "production"), ("needs", "verify"),
+                             ("permissions", {"contents": "write", "id-token": "write"}),
+                             ("if", "always()")]:
+            changed = deepcopy(config)
+            changed["jobs"]["deploy-insights"][field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                security.automation(changed)
+
     def test_privileged_workflows(self):
         for environment in ("production", "release", "signing"):
             job = {"environment": environment, "if": "github.ref == 'refs/heads/main'",
