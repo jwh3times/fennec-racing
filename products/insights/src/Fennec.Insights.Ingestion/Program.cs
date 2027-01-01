@@ -1,13 +1,18 @@
 using Azure.Extensions.AspNetCore.Configuration.Secrets;
 using Azure.Identity;
+using Azure.Monitor.OpenTelemetry.Exporter;
 using Azure.Security.KeyVault.Secrets;
 using Fennec.Insights.Data;
 using Fennec.Insights.Ingestion;
 using Aydsko.iRacingData;
 using Microsoft.EntityFrameworkCore;
+using OpenTelemetry;
+using OpenTelemetry.Logs;
+using OpenTelemetry.Resources;
 
 // Never let a mixed fixture invocation fall through to the scheduled worker.
-if (args.Any(arg => arg.StartsWith("--fixture", StringComparison.OrdinalIgnoreCase)))
+var fixtureTelemetry = Environment.GetEnvironmentVariable("FENNEC_FIXTURE_TELEMETRY");
+if (fixtureTelemetry != null || args.Any(arg => arg.StartsWith("--fixture", StringComparison.OrdinalIgnoreCase)))
 {
     var configuration = Host.CreateApplicationBuilder(Array.Empty<string>()).Configuration;
     string[] excluded = [
@@ -27,6 +32,22 @@ if (args.Any(arg => arg.StartsWith("--fixture", StringComparison.OrdinalIgnoreCa
         new() { SeasonId = 503, Active = true },
     ]);
     Console.WriteLine($"Synthetic active seasons: {string.Join(",", active.Select(s => s.SeasonId))}");
+    // Only the synthetic completion belongs in the disposable rehearsal resource.
+    if (!string.IsNullOrWhiteSpace(fixtureTelemetry))
+    {
+        Environment.SetEnvironmentVariable("APPLICATIONINSIGHTS_STATSBEAT_DISABLED", "true");
+        using var logs = LoggerFactory.Create(logging => logging.AddOpenTelemetry(options =>
+        {
+            options.SetResourceBuilder(ResourceBuilder.CreateEmpty().AddService("Fennec.Insights.Ingestion"));
+            // A one-shot process has no later batch interval to wait for.
+            options.AddProcessor(new SimpleLogRecordExportProcessor(new AzureMonitorLogExporter(new AzureMonitorExporterOptions
+            {
+                ConnectionString = fixtureTelemetry,
+                DisableOfflineStorage = true,
+            })));
+        }));
+        logs.CreateLogger("Fixture").LogInformation("Synthetic ingestion fixture completed");
+    }
     return 0;
 }
 

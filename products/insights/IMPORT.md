@@ -195,6 +195,17 @@ iRacing client. Extra arguments or live worker settings cause exit 2.
 Keep the scheduled worker paused. This check covers neither persistence nor
 permission to collect Real data.
 
+For an approved telemetry rehearsal, run the same command with network access
+to a disposable Application Insights resource. Pass its connection string
+through the process environment as `FENNEC_FIXTURE_TELEMETRY`. Keep
+`APPLICATIONINSIGHTS_CONNECTION_STRING` and all live settings unset.
+Leave the rehearsal variable unset for normal startup. Its presence requires
+`--fixture`, and a blank value skips export.
+
+Check `AppTraces` for one `Synthetic ingestion fixture completed` message
+under the `Fennec.Insights.Ingestion` role. Verify the alert independently
+at an isolated receiver. Exit 0 confirms only that the fixture completed.
+
 ## Verify independently
 
 Use an isolated checkout with no Overlays directory. For a staged import,
