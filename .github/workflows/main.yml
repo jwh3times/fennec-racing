@@ -77,7 +77,7 @@ jobs:
     environment: insights-rehearsal
     concurrency:
       group: insights-rehearsal
-      cancel-in-progress: false
+      queue: max
     permissions:
       contents: read
       id-token: write

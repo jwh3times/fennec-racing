@@ -1,8 +1,9 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { appendFileSync } from "node:fs";
+import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { deploy } from "./insights-deployment.mjs";
+import { deploy, fencedTarget } from "./insights-deployment.mjs";
 import { authorize } from "./insights-identity.mjs";
 
 const head = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
@@ -13,7 +14,9 @@ if (env.GITHUB_ACTIONS === "true") {
   await authorize(head);
   release = { sha: head, version: env.RELEASE_VERSION };
 } else if (process.argv[2] === "--local") {
-  const selection = execFileSync(process.execPath, ["scripts/release.mjs", "insights"], { encoding: "utf8" });
+  const selection = execFileSync(process.execPath, [join(import.meta.dirname, "release.mjs"), "insights"], {
+    encoding: "utf8",
+  });
   if (!selection) process.exit(0);
   release = Object.fromEntries(selection.trim().split("\n").map(line => line.split("=")));
 } else throw new Error("Use --local for an isolated rehearsal outside Actions");
@@ -44,18 +47,14 @@ async function probe(...args) {
 // same validated build to exercise changing authority independently of versions.
 function isolatedTarget(images) {
   const signingKey = randomBytes(64).toString("base64");
-  function owner(name) {
-    return docker("ps", "-a", "--filter", "name=^/" + name + "$", "--format", '{{.Label "publisher"}}') || null;
-  }
-  return {
-    status: () => ({ publisher: owner(api), writer: owner(worker) }),
+  return fencedTarget({
     disable: () => docker("rm", "-f", api),
     drain: () => docker("rm", worker),
     publish(publisher) {
-      docker("run", "-d", "--name", api, "--network", id, "--label", "publisher=" + publisher,
-        "-e", "ASPNETCORE_ENVIRONMENT=Development", "-e", "JWT_SIGNING_KEY=" + signingKey,
+      execFileSync("docker", ["run", "-d", "--name", api, "--network", id, "--label", "publisher=" + publisher,
+        "-e", "ASPNETCORE_ENVIRONMENT=Development", "-e", "JWT_SIGNING_KEY",
         "-e", "DATABASE_CONNECTION_STRING=Host=" + db + ";Database=postgres;Username=postgres;Password=fixture",
-        images.api);
+        images.api], { env: { ...process.env, JWT_SIGNING_KEY: signingKey } });
     },
     ready: () => probe("wget", "-qO-", "-T", "2", "http://" + api + ":8080/ready"),
     ingest(publisher) {
@@ -63,7 +62,7 @@ function isolatedTarget(images) {
         images.worker, "--fixture");
       if (result !== "Synthetic active seasons: 501,503") throw new Error("Worker fixture failed");
     },
-  };
+  });
 }
 
 const images = { api: build("Dockerfile"), worker: build("ingestion.Dockerfile") };

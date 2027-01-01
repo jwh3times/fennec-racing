@@ -149,7 +149,7 @@ class Controls(unittest.TestCase):
         jobs = config["jobs"]
         deploy = jobs["deploy-insights"]
         self.assertEqual(deploy["needs"], "validate-insights")
-        self.assertEqual(deploy["concurrency"], {"group": "insights-rehearsal", "cancel-in-progress": "false"})
+        self.assertEqual(deploy["concurrency"], {"group": "insights-rehearsal", "queue": "max"})
         self.assertEqual(config["on"], {"push": {"branches": ["main"]}})
         self.assertEqual(jobs["validate-insights"]["needs"], "verify")
         self.assertIn("needs.verify.outputs.version != ''", jobs["validate-insights"]["if"])

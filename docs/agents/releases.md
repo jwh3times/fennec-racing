@@ -64,14 +64,17 @@ Only the following serialized deployment job can request an ID token. It
 checks GitHub's signature, validity window, issuer, Azure exchange audience,
 immutable environment subject, owner and repository IDs, workflow, event,
 main ref and revision. Inspect the run summary for version, SHA, image IDs
-and ownership sequence. Rerun a failed or superseded rehearsal at its exact
+and ownership sequence. The deployment group queues up to 100 pending jobs.
+Rerun a failed or canceled rehearsal at its exact
 revision if evidence is missing. This target has no persistent deployment.
 
 Locally, on a qualifying merge with full history, authenticated GitHub CLI
 and Linux Docker, run `node scripts/deploy-insights.mjs --local`. This uses
 the same tracked inputs and disposable target without requesting OIDC.
 An Overlays-only merge produces no deployment. Each transfer removes the
-outgoing API and worker slot before starting the next API. The API must
+outgoing publisher's authority before stopping the API and draining the
+worker slot. One process controls both permissions in this disposable
+target. The API must
 return Healthy from `/ready` against disposable PostgreSQL 18 before the
 single offline worker may run. Both owners use the same binaries. The
 fixture proves scheduling order only and never writes ingestion data.
