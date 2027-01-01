@@ -19,7 +19,8 @@ public sealed class TelemetryIdentityTests(PostgreSqlFixture postgres)
     {
         var ct = TestContext.Current.CancellationToken;
         var roles = new ConcurrentBag<string>();
-        await using var collector = await StartCollectorAsync(roles, ct);
+        await using var collector = await TelemetryCollector.StartAsync(
+            item => roles.Add(item.GetProperty("tags").GetProperty("ai.cloud.role").GetString()!), ct);
         await using var host = await OrdinaryApiHost.StartAsync(postgres, "fennec-telemetry", ct, new()
         {
             ["APPLICATIONINSIGHTS_CONNECTION_STRING"] =
@@ -33,8 +34,11 @@ public sealed class TelemetryIdentityTests(PostgreSqlFixture postgres)
 
         Assert.All(roles, role => Assert.Equal("Fennec.Insights.Api", role));
     }
+}
 
-    private static async Task<WebApplication> StartCollectorAsync(ConcurrentBag<string> roles, CancellationToken ct)
+internal static class TelemetryCollector
+{
+    internal static async Task<WebApplication> StartAsync(Action<JsonElement> receive, CancellationToken ct)
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
@@ -49,7 +53,7 @@ public sealed class TelemetryIdentityTests(PostgreSqlFixture postgres)
             {
                 if (line.Length == 0) continue;
                 using var item = JsonDocument.Parse(line);
-                roles.Add(item.RootElement.GetProperty("tags").GetProperty("ai.cloud.role").GetString()!);
+                receive(item.RootElement);
                 items++;
             }
             return Results.Json(new { itemsReceived = items, itemsAccepted = items, errors = Array.Empty<object>() });
