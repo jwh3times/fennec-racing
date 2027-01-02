@@ -2,7 +2,10 @@
 
 Part of the agent guide: the root `AGENTS.md` holds the ground rules, development flow, commands and
 testing rules; this file holds the frontend architecture, and loads when work touches `web/`. Edit
-this file, not `web/CLAUDE.md`. Pattern detail stays in the `react-frontend` agent.
+this file, not `web/CLAUDE.md`. The [pinned frontend brief][frontend] uses the names from
+before the [changes since the import](../IMPORT.md#changes-since-the-import).
+
+[frontend]: https://github.com/jwh3times/apexracers/blob/a152fe3d409ddf8d43109faeef7ebdf701d623df/.claude/agents/react-frontend.md
 
 The typed API client is `web/src/services/api.ts`, built on the HTTP core in
 `web/src/services/http.ts`'s `createHttpClient(...).request<T>(path, init)` (attaches auth headers,
@@ -10,15 +13,21 @@ retries once after silent refresh on 401, maps RFC-7807 errors, throws typed `IR
 and `AccountPendingDeletionError` on their two `409` codes). Add endpoints by calling `request` with `{ method, json }` or `{ method, body }`, plus
 an optional `AbortSignal` for cancellable reads — don't reintroduce per-verb helpers. `api.ts` response
 types must stay in sync with `ResponseDtos.cs`.
-Full frontend patterns (auth/`AuthContext`, 401 interceptor, feature flags, **design-token system +
-card pattern, read-only page resources**, Vitest rules) are in the `react-frontend` agent — don't
-duplicate the detailed contracts here.
+
+See the [pinned frontend brief][frontend] for `AuthContext`, the 401 interceptor, feature flags,
+design tokens and [read-only page resources][resources]. Follow its [Vitest rules][testing].
+
+[resources]: https://github.com/jwh3times/apexracers/blob/a152fe3d409ddf8d43109faeef7ebdf701d623df/.claude/agents/react-frontend.md#read-only-page-resources
+[testing]: https://github.com/jwh3times/apexracers/blob/a152fe3d409ddf8d43109faeef7ebdf701d623df/.claude/agents/react-frontend.md#testing
 
 **Design system:** all sizing is fluid via `clamp()` utility classes in `web/src/index.css` (not
 Tailwind breakpoints); use those classes for new UI. Primary accent is **cyan** —
 `text/bg/border-primary-container` for all accent use; never hardcode the old greens (`#00FF88`,
-`#00e479`, green RGBA glows). `primary-fixed-dim` is the allowed dim-accent token. (Class catalog +
-shared `card-shadow`/`scan-texture` pattern: `react-frontend` agent.)
+`#00e479`, green RGBA glows). `primary-fixed-dim` is the allowed dim-accent token. See the
+[class catalog][styling] and the [standard card pattern][cards] for `card-shadow` and `scan-texture`.
+
+[styling]: https://github.com/jwh3times/apexracers/blob/a152fe3d409ddf8d43109faeef7ebdf701d623df/.claude/agents/react-frontend.md#styling
+[cards]: https://github.com/jwh3times/apexracers/blob/a152fe3d409ddf8d43109faeef7ebdf701d623df/.claude/agents/react-frontend.md#standard-card-pattern
 
 ## Routing (`web/src/App.tsx`)
 

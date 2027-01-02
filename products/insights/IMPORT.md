@@ -131,8 +131,10 @@ Dependency updates are not listed.
   again there, and a withdrawal left unconfirmed at the new address isn't retried from the old one.
 - Going back to an ApexRacers build loses more: it can't open links this build emailed, so those
   Users ask for a new one or, for a pending deletion, cancel by signing in. Everyone signs in again
-  there, since this build cleared what that one kept in the browser. Its pages, an open tab
-  included, also don't see a withdrawal started in this build until the server has recorded it.
+  because the production handover deletes every refresh token. In browsers that opened this
+  build, `apexRacersLeftovers.ts` also requests deletion of the ApexRacers sign-in database.
+  ApexRacers pages, including open tabs, don't see a withdrawal started in this build until
+  the server has recorded it.
 - For [suite issue #52](https://github.com/jwh3times/fennec-racing/issues/52), signing in opens the
   page a signed-out User asked for (`signInDestination.ts`, `App.tsx`, `LoginPage.tsx` and
   `SettingsPage.tsx`), and links out of the emailed-link pages load from the server. The redirect
