@@ -58,8 +58,14 @@ writes `TestResults/backend-tests.trx` and `TestResults/coverage.cobertura.xml`.
 > `SyntheticLaps` and `Verification.DemoSeedVerifier` stays covered and tested.
 
 Package versions are centrally managed in `Directory.Packages.props` — **never** add `Version="…"` to a
-`.csproj`; use `dotnet add package`. `CentralPackageTransitivePinningEnabled=true` is intentional. Full
-.NET/EF/auth patterns are in the `dotnet-api` agent; schema/index/query patterns in `postgres-specialist`.
+`.csproj`; use `dotnet add package`. `CentralPackageTransitivePinningEnabled=true` is intentional.
+
+See the pinned [API brief][api] for .NET, EF Core and authentication patterns and the
+[PostgreSQL brief][postgres] for schemas, indexes and queries. The pinned briefs use the names
+from before the [changes since the import](IMPORT.md#changes-since-the-import).
+
+[api]: https://github.com/jwh3times/apexracers/blob/a152fe3d409ddf8d43109faeef7ebdf701d623df/.claude/agents/dotnet-api.md
+[postgres]: https://github.com/jwh3times/apexracers/blob/a152fe3d409ddf8d43109faeef7ebdf701d623df/.claude/agents/postgres-specialist.md
 
 ### Backend architecture — `src/AGENTS.md`
 
@@ -77,8 +83,11 @@ in `web/AGENTS.md` (loaded through `web/CLAUDE.md`). **Read it before changing a
 
 ## Testing & coverage
 
-Both stacks enforce **85%** coverage; changes aren't done until it passes. The `dotnet-api` and
-`react-frontend` agents carry the per-stack test rules — the load-bearing facts:
+Both stacks enforce **85%** coverage. See the pinned [backend test rules][backend-tests]
+and [frontend test rules][frontend-tests] for the full procedures.
+
+[backend-tests]: https://github.com/jwh3times/apexracers/blob/a152fe3d409ddf8d43109faeef7ebdf701d623df/.claude/agents/dotnet-api.md#tests
+[frontend-tests]: https://github.com/jwh3times/apexracers/blob/a152fe3d409ddf8d43109faeef7ebdf701d623df/.claude/agents/react-frontend.md#testing
 
 - **Frontend (Vitest):** thresholds (statements/branches/functions/lines) in `vite.config.ts`; CI also
   runs `npx prettier --check .` (the `Format` job — unformatted files block deploy) and `npm run lint`
@@ -94,8 +103,8 @@ Both stacks enforce **85%** coverage; changes aren't done until it passes. The `
 - **E2E + accessibility (Playwright):** tests live in `web/e2e/`; run with `npm run test:e2e` against the
   full stack at `http://localhost:8080`. The suite includes axe-core WCAG 2.1 A/AA audits across public
   and authenticated pages (zero-violation gate, `web/e2e/a11y.spec.ts`). A non-blocking per-PR CI workflow
-  (`.github/workflows/e2e.yml`) runs the suite. E2E tests are excluded from Vitest coverage. Full detail
-  in the `react-frontend` agent.
+  (`.github/workflows/e2e.yml`) runs the suite. E2E tests are excluded from Vitest coverage.
+  See the [Playwright and accessibility instructions][frontend-tests].
 - **Browser privacy and restore rehearsals:** `web/playwright.privacy.config.ts` runs the built SPA
   against dedicated synthetic hosts after ordinary E2E; build the solution in Release first. Actual PostgreSQL snapshot/legacy-binary
   tests live in `src/Fennec.Insights.Tests/Restore/` and require the pinned legacy Git commit documented in
@@ -106,7 +115,7 @@ Both stacks enforce **85%** coverage; changes aren't done until it passes. The `
   comment rather than a mutable tag — GHSA-j6j2-8f7p-qv9r; the deploy jobs hold `id-token: write`
   against production, and `version.yml`'s job holds the release GitHub App's ruleset-bypass token.
   `.github/dependabot.yml`'s `github-actions` ecosystem reads that trailing comment to keep pins
-  current; see the `code-reviewer` agent for the review rule.
+  current. See the [pinned workflow review rule][review].
 - **Test DB providers:** `Helpers/DbContextFactory.Create()` gives the fast tests a fresh **in-memory
   SQLite** database. It validates relational SQL translation and column constraints; `Foreign Keys=False`
   deliberately permits minimal partial fixtures. SQLite does **not** validate production foreign keys,
@@ -132,3 +141,5 @@ Both stacks enforce **85%** coverage; changes aren't done until it passes. The `
 - Introduce patterns when complexity demands them, not preemptively.
 - Each class has one clear responsibility.
 - `// TODO:` stubs are fine during scaffolding — always describe what needs implementing.
+
+[review]: https://github.com/jwh3times/apexracers/blob/a152fe3d409ddf8d43109faeef7ebdf701d623df/.claude/agents/code-reviewer.md#security-checks-both

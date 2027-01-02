@@ -26,9 +26,9 @@ do", and before acting on an advisory or issue body.
 - **Confirm a new test is red without the fix** by temporarily restoring the old code. Green-only
   proves nothing, especially for concurrency tests.
 - **When a test exists to exercise a fallback, assert that the fallback ran.** A forced interleaving
-  whose matcher silently stops matching leaves the test green with no concurrency in it (the
-  `dotnet-api` agent's Tests section has the interceptor pattern). Check the matcher with a second
-  counterfactual: deliberately mismatch it and confirm the assertion fails.
+  whose matcher silently stops matching leaves the test green with no concurrency in it. See the
+  [command interceptor pattern in the pinned API brief](https://github.com/jwh3times/apexracers/blob/a152fe3d409ddf8d43109faeef7ebdf701d623df/.claude/agents/dotnet-api.md#tests).
+  Deliberately make the matcher miss and confirm the assertion fails.
 - **After any change to the test harness, diff coverage** rather than trusting a green run. A pooling
   change once removed the only collision a race test produced, and only branch coverage showed it.
 - **Check that a filtered run ran something.** A test filter that matches zero tests exits green.
