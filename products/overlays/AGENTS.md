@@ -77,8 +77,9 @@ node packaging/check-recovery.mjs
 `rust-toolchain.toml` pins the compiler (Rust 1.100, the same as `rust-version` in `Cargo.toml`);
 rustup installs it on the first `cargo` run.
 
-Check the release line with `node scripts/check-cargo-version.mjs` and its
-tests with `node --test scripts/check-cargo-version.test.mjs`. Use the
+Run `node scripts/check-cargo-version.mjs` to verify that the workspace version in
+`Cargo.toml` matches `VERSION`. Run the checker's tests with
+`node --test scripts/check-cargo-version.test.mjs`. Use the
 [suite checks](../../docs/agents/open-pr.md) from the monorepo root.
 
 ## Layout
