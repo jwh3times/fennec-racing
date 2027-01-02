@@ -1,17 +1,13 @@
 #!/usr/bin/env node
-// Keeps the Cargo workspace version in step with VERSION, the release line the tag workflow reads
-// (`Version file` in docs/agents/releases.md). This script belongs to this repository; it is not
-// one of the canonical jwh3times/skills scripts.
+// CI's `overlays` job checks that VERSION matches [workspace.package].version in Cargo.toml.
+// Run these commands from `products/overlays/`.
 //
 //   node scripts/check-cargo-version.mjs                  # fails when the two differ
 //   node scripts/check-cargo-version.mjs --set <x.y.z>    # writes <x.y.z> to both
 //
-// `scripts/next-version.mjs` reads a non-JSON version file as one bare version, so it cannot read
-// Cargo.toml; VERSION holds the line, and `[workspace.package].version` in Cargo.toml, which every
-// crate inherits and `fennec-cli --version` reports, must name the same one. CI's `agents` job runs the
-// check. `--set` is the `Bump command` half that edits files; `cargo update --workspace`
-// then refreshes the workspace crates' versions in Cargo.lock. The release workflow runs `--set`
-// with the tag's full version before it builds, so a released binary reports its own tag.
+// Until an Overlays release workflow automates these steps, run `--set` by hand with the full
+// version, then run `cargo update --workspace` to refresh the workspace versions in Cargo.lock.
+// The suite's scripts/release.mjs reads major.minor changes from products/overlays/release-line.
 
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
